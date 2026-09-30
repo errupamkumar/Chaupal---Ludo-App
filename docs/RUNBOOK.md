@@ -1,0 +1,43 @@
+# Chaupal Runbook
+
+For on-call engineers. Each alert in `infra/observability/prometheus/alerts.yml` links to a section here. Sections marked _(to be written)_ are filled in as the relevant feature ships.
+
+## Services
+
+| Deployable | Role | Scales on | Probes (management port) |
+|---|---|---|---|
+| api-app | REST APIs | CPU, request rate | `/actuator/health/liveness`, `/actuator/health/readiness` |
+| realtime-app | WebSocket matches | Active WebSocket connections | same |
+| worker-app | Async jobs | Outbox backlog | same |
+
+Metrics: `/actuator/prometheus`. Logs: ECS JSON on stdout, searchable by `trace.id`. Traces: Tempo via the OpenTelemetry collector.
+
+## Deploy _(to be written with the Helm charts)_
+
+Migrations run first as a pre-deploy job (`CHAUPAL_MIGRATE_ON_START=true` on a one-off api-app pod); apps start with it `false`. Migrations are expand/contract, so the previous release keeps working against the new schema.
+
+## Rollback _(to be written with the Helm charts)_
+
+## Alerts
+
+### high-error-rate
+
+`ApiHighErrorRate`: more than 0.1 % of requests return 5xx for 10 minutes.
+
+1. Grafana → "Chaupal — service overview": which app, which routes (`uri` label).
+2. Search logs for `log.level:ERROR` in that app; follow a `trace.id` into Tempo.
+3. If it started with a deploy, roll back. If a dependency is failing (Postgres, Redis, a provider), check its dashboard and circuit-breaker metrics.
+
+### high-latency
+
+`ApiLatencyP95High`: REST p95 above 300 ms for 10 minutes. Check database connection-pool saturation, slow queries, Redis latency and CPU throttling; scale out api-app if CPU-bound.
+
+### instance-down
+
+`InstanceDown`: Prometheus can't scrape an instance for 2 minutes. Check pod status and recent restarts (`kubectl describe pod`), OOM kills and liveness-probe failures.
+
+### memory-pressure
+
+`JvmHeapNearlyFull`: heap above 90 % for 15 minutes. Take a heap dump if safe, then restart the pod; open an incident if it recurs.
+
+## Common incidents _(to be written as they are learned)_

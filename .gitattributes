@@ -1,0 +1,14 @@
+# Normalise line endings so Windows, macOS and Linux CI produce identical files.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+gradlew.bat text eol=crlf
+
+*.jar binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.ogg binary
+*.ttf binary
+*.docx binary
+*.keystore binary

@@ -1,0 +1,38 @@
+# Secrets — only .env.example is committed
+.env
+.env.*
+!.env.example
+*.keystore
+!debug.keystore
+google-services.json
+service-account*.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# Backend (Gradle / Java)
+.gradle/
+build/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+*.log
+
+# Mobile (React Native / Android)
+node_modules/
+.expo/
+coverage/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/.cxx/
+*.hprof
+.bundle/
+.maestro/tests/
+
+# Load tests
+load-tests/results/
