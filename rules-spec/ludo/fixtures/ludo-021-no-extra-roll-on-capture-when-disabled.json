@@ -1,0 +1,77 @@
+{
+  "id": "ludo-021-no-extra-roll-on-capture-when-disabled",
+  "requirement": "FR-03",
+  "description": "With extraTurnOnCapture false a capture with a 3 ends the turn.",
+  "preset": "quick",
+  "overrides": {
+    "extraTurnOnCapture": false
+  },
+  "dice": [
+    3
+  ],
+  "seed": "3c3a35c76093d5436af70e9b20ffa491422b4f2b13ee13919e3658625e9489a0",
+  "setup": {
+    "tokens": [
+      [
+        2,
+        -1
+      ],
+      [
+        31,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 2,
+          "to": 5
+        },
+        {
+          "type": "captured",
+          "player": 1,
+          "token": 0,
+          "by": 0
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        5,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 1
+  }
+}

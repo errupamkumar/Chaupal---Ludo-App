@@ -1,0 +1,77 @@
+{
+  "id": "ludo-017-illegal-moves-are-rejected",
+  "requirement": "FR-03",
+  "description": "Moves outside legalMoves are rejected and change nothing.",
+  "preset": "quick",
+  "dice": [
+    6
+  ],
+  "seed": "2618821d5d096de56c98b5c09bb89fa1477b55719d61567e6764472b7c5b87f6",
+  "steps": [
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "illegal": true
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "illegal": true
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 5
+      },
+      "illegal": true
+    },
+    {
+      "move": {
+        "type": "jump"
+      },
+      "illegal": true
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "entered",
+          "player": 0,
+          "token": 0
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        0,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 0,
+    "phase": "roll"
+  }
+}

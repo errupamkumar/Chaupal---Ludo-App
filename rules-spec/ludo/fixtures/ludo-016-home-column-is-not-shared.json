@@ -1,0 +1,68 @@
+{
+  "id": "ludo-016-home-column-is-not-shared",
+  "requirement": "FR-03",
+  "description": "Positions 51..55 are in the home column: no capture even if the global formula would match.",
+  "preset": "quick",
+  "dice": [
+    5
+  ],
+  "seed": "d0046d8930cb0b7a5e5b1b8a3a9539c26908fab28cea3388dfda13d09dca66a3",
+  "setup": {
+    "tokens": [
+      [
+        48,
+        -1
+      ],
+      [
+        27,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 5
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 48,
+          "to": 53
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        53,
+        -1
+      ],
+      [
+        27,
+        -1
+      ]
+    ],
+    "current": 1
+  }
+}

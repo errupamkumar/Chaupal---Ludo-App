@@ -1,0 +1,97 @@
+{
+  "id": "ludo-020-sixes-counter-resets",
+  "requirement": "FR-03",
+  "description": "A non-six resets the consecutive-six counter.",
+  "preset": "quick",
+  "dice": [
+    6,
+    2
+  ],
+  "seed": "f49c237f58233de5c10a039209d30513bcefd12659f7c922cb8454cc34d23e15",
+  "setup": {
+    "tokens": [
+      [
+        10,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 10,
+          "to": 16
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 2
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 16,
+          "to": 18
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        18,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 1,
+    "sixesInRow": 0
+  }
+}

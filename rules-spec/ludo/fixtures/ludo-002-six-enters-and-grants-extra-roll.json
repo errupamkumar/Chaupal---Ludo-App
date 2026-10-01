@@ -1,0 +1,68 @@
+{
+  "id": "ludo-002-six-enters-and-grants-extra-roll",
+  "requirement": "FR-03",
+  "description": "A six lets a token enter at position 0 and the same player rolls again.",
+  "preset": "quick",
+  "dice": [
+    6
+  ],
+  "seed": "2618821d5d096de56c98b5c09bb89fa1477b55719d61567e6764472b7c5b87f6",
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "legal": {
+        "player": 0,
+        "moves": [
+          {
+            "type": "move",
+            "token": 0
+          },
+          {
+            "type": "move",
+            "token": 1
+          }
+        ]
+      }
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "entered",
+          "player": 0,
+          "token": 0
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        0,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 0,
+    "phase": "roll",
+    "dice": null,
+    "sixesInRow": 1
+  }
+}

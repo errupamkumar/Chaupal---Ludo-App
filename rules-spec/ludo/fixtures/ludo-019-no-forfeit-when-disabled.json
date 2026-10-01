@@ -1,0 +1,125 @@
+{
+  "id": "ludo-019-no-forfeit-when-disabled",
+  "requirement": "FR-03",
+  "description": "With forfeitAfterConsecutiveSixes 0, a third six is played normally.",
+  "preset": "quick",
+  "overrides": {
+    "forfeitAfterConsecutiveSixes": 0
+  },
+  "dice": [
+    6,
+    6,
+    6
+  ],
+  "seed": "f7ef286d8e5652039fdb2cd07f15a1fd9de6d7d4d4735a9a187a9cdc7e6d95cb",
+  "setup": {
+    "tokens": [
+      [
+        10,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 10,
+          "to": 16
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 16,
+          "to": 22
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 22,
+          "to": 28
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        28,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 0,
+    "phase": "roll",
+    "sixesInRow": 3
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "id": "ludo-003-third-six-forfeits-turn",
+  "requirement": "FR-03",
+  "description": "The third consecutive six forfeits the turn before any move.",
+  "preset": "quick",
+  "dice": [
+    6,
+    6,
+    6
+  ],
+  "seed": "f7ef286d8e5652039fdb2cd07f15a1fd9de6d7d4d4735a9a187a9cdc7e6d95cb",
+  "setup": {
+    "tokens": [
+      [
+        5,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 5,
+          "to": 11
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 11,
+          "to": 17
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        },
+        {
+          "type": "forfeited",
+          "player": 0
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        17,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 1,
+    "phase": "roll",
+    "sixesInRow": 0
+  }
+}

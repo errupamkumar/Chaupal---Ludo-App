@@ -1,0 +1,70 @@
+{
+  "id": "ludo-024-one-step-to-home",
+  "requirement": "FR-03",
+  "description": "A token at 55 reaches home with a 1 and the player rolls again.",
+  "preset": "quick",
+  "dice": [
+    1
+  ],
+  "seed": "5bf567be2534f91fa9c3bb00f679e9439c91449350b1733c0571a6d344e79d85",
+  "setup": {
+    "tokens": [
+      [
+        55,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 55,
+          "to": 56
+        },
+        {
+          "type": "reachedHome",
+          "player": 0,
+          "token": 0
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        56,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 0,
+    "phase": "roll"
+  }
+}

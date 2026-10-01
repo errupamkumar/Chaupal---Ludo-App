@@ -1,0 +1,70 @@
+{
+  "id": "ludo-009-reaching-home-grants-extra-roll",
+  "requirement": "FR-03",
+  "description": "Bringing a token home grants another roll while other tokens remain.",
+  "preset": "quick",
+  "dice": [
+    3
+  ],
+  "seed": "3c3a35c76093d5436af70e9b20ffa491422b4f2b13ee13919e3658625e9489a0",
+  "setup": {
+    "tokens": [
+      [
+        53,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 53,
+          "to": 56
+        },
+        {
+          "type": "reachedHome",
+          "player": 0,
+          "token": 0
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        56,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 0,
+    "phase": "roll"
+  }
+}

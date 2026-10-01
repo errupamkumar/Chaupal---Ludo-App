@@ -1,0 +1,89 @@
+{
+  "id": "ludo-023-choice-between-tokens",
+  "requirement": "FR-03",
+  "description": "Every movable token is offered; the chosen one moves.",
+  "preset": "quick",
+  "dice": [
+    3
+  ],
+  "seed": "3c3a35c76093d5436af70e9b20ffa491422b4f2b13ee13919e3658625e9489a0",
+  "setup": {
+    "tokens": [
+      [
+        10,
+        20
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "legal": {
+        "player": 0,
+        "moves": [
+          {
+            "type": "move",
+            "token": 0
+          },
+          {
+            "type": "move",
+            "token": 1
+          }
+        ]
+      }
+    },
+    {
+      "legal": {
+        "player": 1,
+        "moves": []
+      }
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 1
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 1,
+          "from": 20,
+          "to": 23
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        10,
+        23
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 1
+  }
+}

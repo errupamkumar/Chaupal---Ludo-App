@@ -1,0 +1,58 @@
+{
+  "id": "ludo-008-exact-roll-needed-for-home",
+  "requirement": "FR-03",
+  "description": "A token at 53 cannot move 4; a home token never moves; no move passes the turn.",
+  "preset": "quick",
+  "dice": [
+    4
+  ],
+  "seed": "57a288c832efcc7418685457bc8db656468de537ff15fd2e1a360f7a27778638",
+  "setup": {
+    "tokens": [
+      [
+        53,
+        56
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 4
+        },
+        {
+          "type": "noMove",
+          "player": 0
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        53,
+        56
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 1,
+    "phase": "roll"
+  }
+}

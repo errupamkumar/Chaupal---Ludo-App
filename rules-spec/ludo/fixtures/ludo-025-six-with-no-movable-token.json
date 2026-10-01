@@ -1,0 +1,58 @@
+{
+  "id": "ludo-025-six-with-no-movable-token",
+  "requirement": "FR-03",
+  "description": "A six that no token can use passes the turn and resets the six counter.",
+  "preset": "quick",
+  "dice": [
+    6
+  ],
+  "seed": "2618821d5d096de56c98b5c09bb89fa1477b55719d61567e6764472b7c5b87f6",
+  "setup": {
+    "tokens": [
+      [
+        52,
+        56
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        },
+        {
+          "type": "noMove",
+          "player": 0
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        52,
+        56
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 1,
+    "sixesInRow": 0
+  }
+}

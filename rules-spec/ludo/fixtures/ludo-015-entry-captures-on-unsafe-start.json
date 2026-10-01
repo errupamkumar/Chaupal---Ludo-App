@@ -1,0 +1,72 @@
+{
+  "id": "ludo-015-entry-captures-on-unsafe-start",
+  "requirement": "FR-03",
+  "description": "If start squares are not safe, entering captures an opponent standing there.",
+  "preset": "quick",
+  "overrides": {
+    "safeSquares": []
+  },
+  "dice": [
+    6
+  ],
+  "seed": "2618821d5d096de56c98b5c09bb89fa1477b55719d61567e6764472b7c5b87f6",
+  "setup": {
+    "tokens": [
+      [
+        -1,
+        -1
+      ],
+      [
+        26,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "entered",
+          "player": 0,
+          "token": 0
+        },
+        {
+          "type": "captured",
+          "player": 1,
+          "token": 0,
+          "by": 0
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        0,
+        -1
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 0,
+    "phase": "roll"
+  }
+}

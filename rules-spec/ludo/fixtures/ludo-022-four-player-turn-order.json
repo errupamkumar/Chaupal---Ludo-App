@@ -1,0 +1,125 @@
+{
+  "id": "ludo-022-four-player-turn-order",
+  "requirement": "FR-03",
+  "description": "Classic: four players, seats 0..3, turns cycle 0→1→2→3→0.",
+  "preset": "classic",
+  "dice": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "seed": "af5d9fa87cbbb02f1501a7d1e31ceb82dadbabf8770c265472b3a07eeb35bf11",
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 2
+        },
+        {
+          "type": "noMove",
+          "player": 0
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 1,
+          "value": 3
+        },
+        {
+          "type": "noMove",
+          "player": 1
+        },
+        {
+          "type": "turnChanged",
+          "player": 2
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 2,
+          "value": 4
+        },
+        {
+          "type": "noMove",
+          "player": 2
+        },
+        {
+          "type": "turnChanged",
+          "player": 3
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 3,
+          "value": 5
+        },
+        {
+          "type": "noMove",
+          "player": 3
+        },
+        {
+          "type": "turnChanged",
+          "player": 0
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    ],
+    "current": 0,
+    "phase": "roll"
+  }
+}

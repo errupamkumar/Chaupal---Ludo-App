@@ -1,0 +1,75 @@
+{
+  "id": "ludo-014-configured-entry-roll",
+  "requirement": "FR-03",
+  "description": "With entryRolls [1, 6] a 1 also enters a token; a 1 gives no extra roll.",
+  "preset": "quick",
+  "overrides": {
+    "entryRolls": [
+      1,
+      6
+    ]
+  },
+  "dice": [
+    1
+  ],
+  "seed": "5bf567be2534f91fa9c3bb00f679e9439c91449350b1733c0571a6d344e79d85",
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "legal": {
+        "player": 0,
+        "moves": [
+          {
+            "type": "move",
+            "token": 0
+          },
+          {
+            "type": "move",
+            "token": 1
+          }
+        ]
+      }
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 1
+      },
+      "events": [
+        {
+          "type": "entered",
+          "player": 0,
+          "token": 1
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        -1
+      ]
+    ],
+    "current": 1
+  }
+}

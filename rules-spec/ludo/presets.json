@@ -1,0 +1,24 @@
+{
+  "quick": {
+    "players": 2,
+    "tokensPerPlayer": 2,
+    "entryRolls": [6],
+    "extraTurnOnSix": true,
+    "forfeitAfterConsecutiveSixes": 3,
+    "extraTurnOnCapture": true,
+    "extraTurnOnHome": true,
+    "safeSquares": [0, 8, 13, 21, 26, 34, 39, 47],
+    "endCondition": "firstFinisher"
+  },
+  "classic": {
+    "players": 4,
+    "tokensPerPlayer": 4,
+    "entryRolls": [6],
+    "extraTurnOnSix": true,
+    "forfeitAfterConsecutiveSixes": 3,
+    "extraTurnOnCapture": true,
+    "extraTurnOnHome": true,
+    "safeSquares": [0, 8, 13, 21, 26, 34, 39, 47],
+    "endCondition": "allButOne"
+  }
+}

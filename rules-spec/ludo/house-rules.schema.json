@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chaupal.app/rules-spec/ludo/house-rules.schema.json",
+  "title": "Ludo house rules (engine version 1)",
+  "description": "Configuration for the Ludo engine. See rules-spec/ludo/RULES.md section 2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "players",
+    "tokensPerPlayer",
+    "entryRolls",
+    "extraTurnOnSix",
+    "forfeitAfterConsecutiveSixes",
+    "extraTurnOnCapture",
+    "extraTurnOnHome",
+    "safeSquares",
+    "endCondition"
+  ],
+  "properties": {
+    "players": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 4
+    },
+    "tokensPerPlayer": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "entryRolls": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 6
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "extraTurnOnSix": {
+      "type": "boolean"
+    },
+    "forfeitAfterConsecutiveSixes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "extraTurnOnCapture": {
+      "type": "boolean"
+    },
+    "extraTurnOnHome": {
+      "type": "boolean"
+    },
+    "safeSquares": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 51
+      },
+      "uniqueItems": true
+    },
+    "endCondition": {
+      "enum": [
+        "firstFinisher",
+        "allButOne"
+      ]
+    }
+  },
+  "if": {
+    "properties": {
+      "forfeitAfterConsecutiveSixes": {
+        "const": 1
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "entryRolls": {
+        "contains": {
+          "type": "integer",
+          "maximum": 5
+        }
+      }
+    }
+  }
+}

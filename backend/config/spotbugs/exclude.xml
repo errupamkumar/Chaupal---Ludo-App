@@ -6,4 +6,10 @@
     <Bug pattern="EI_EXPOSE_REP2"/>
     <Class name="~.*(Controller|Service|Config|Configuration|Handler|Properties)"/>
   </Match>
+  <!-- Rules-engine records copy every list with List.copyOf in their compact constructors, so the
+       returned lists are already unmodifiable; SpotBugs cannot see that (EI_EXPOSE_REP). -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP"/>
+    <Package name="~com\.chaupal\.rules(\..*)?"/>
+  </Match>
 </FindBugsFilter>
