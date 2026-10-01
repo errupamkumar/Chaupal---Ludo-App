@@ -1,0 +1,8 @@
+# Full local stack. Usage (from the repo root):
+#   docker compose up -d                          infrastructure: Postgres, Redis, observability
+#   docker compose --profile apps up -d --build   + api-app, realtime-app, worker-app
+#   docker compose --profile kafka up -d          + Redpanda (Kafka API) for event externalization
+name: chaupal
+
+include:
+  - infra/docker/compose.yaml

@@ -1,0 +1,14 @@
+# Local development against docker-compose (infra/docker). Not used in staging or prod.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:${CHAUPAL_PG_PORT:5433}/chaupal
+    username: chaupal
+    password: ${CHAUPAL_LOCAL_DB_PASSWORD:chaupal-local}
+  data:
+    redis:
+      host: localhost
+      port: ${CHAUPAL_REDIS_PORT:6380}
+management:
+  tracing:
+    sampling:
+      probability: 1.0

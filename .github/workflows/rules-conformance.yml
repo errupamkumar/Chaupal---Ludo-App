@@ -1,0 +1,32 @@
+# Both rules engines must pass every fixture in rules-spec/ (ADR-0007).
+name: rules-conformance
+
+on:
+  push:
+    branches: [main]
+    paths: ["rules-spec/**", "backend/modules/rules*/**", "mobile/src/games/**", ".github/workflows/rules-conformance.yml"]
+  pull_request:
+    paths: ["rules-spec/**", "backend/modules/rules*/**", "mobile/src/games/**", ".github/workflows/rules-conformance.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v5
+      - working-directory: backend
+        run: ./gradlew test -PincludeTags=conformance --no-daemon
+
+  typescript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - working-directory: mobile
+        run: npm ci && npm run test:conformance

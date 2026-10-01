@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files:
+  - /etc/prometheus/alerts.yml
+scrape_configs:
+  # Apps inside docker-compose (profile "apps").
+  - job_name: chaupal-compose
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["api-app:9080", "realtime-app:9090", "worker-app:9095"]
+  # Apps run from the IDE or Gradle on the host.
+  - job_name: chaupal-host
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:9080", "host.docker.internal:9090", "host.docker.internal:9095"]

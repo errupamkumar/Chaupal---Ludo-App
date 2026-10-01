@@ -6,7 +6,7 @@ Source of truth: [BRD.md](BRD.md) · Build rules: [BUILD_PROMPT.md](BUILD_PROMPT
 
 | Milestone | State | Notes |
 |---|---|---|
-| M0 Foundations | **In progress — blocked by network outage** | See M0 status below |
+| M0 Foundations | **In progress** — backend green and running locally; mobile skeleton and review pending | See M0 status below |
 | M1 Walking skeleton | Planned | Plan below |
 | M2 BRD Phase 1 (MVP) | Not started | |
 | M3 BRD Phase 2 | Not started | |
@@ -113,10 +113,10 @@ Goal: guest sign-in → language picker → offline Ludo vs computer → result;
 | Task | State | Notes |
 |---|---|---|
 | M0-T1 Repo hygiene | Written | git initialised; `.gitignore`, `.gitattributes`, `.editorconfig`, README, CONTRIBUTING, CHANGELOG, ADR template |
-| M0-T2 Backend build | Written, **not built** | Gradle wrapper 9.8.0 (jar SHA-256 verified against gradle.org), version catalog, convention plugins (java, module, critical-module with PIT, app), Checkstyle and SpotBugs config |
-| M0-T3 Backend skeleton | Written, **not built** | `platform` module (deployment roles, Clock, common config, Testcontainers fixtures, shared smoke test), 3 apps, `architecture-tests` (Modulith verify, ArchUnit rules) |
-| M0-T4 Mobile skeleton | Not started | Needs npm + Android SDK downloads |
-| M0-T5 Local stack | Written; `docker compose config` passes | Images not pulled |
+| M0-T2 Backend build | **Done — `./gradlew build` green** | Gradle wrapper 9.8.0 (jar SHA-256 verified against gradle.org), version catalog, convention plugins (java, module, critical-module with PIT, app), Checkstyle and SpotBugs config |
+| M0-T3 Backend skeleton | **Done — 22 tests green; apps run locally** | `platform` module (deployment roles, Clock, common config, Testcontainers fixtures, shared smoke test), 3 apps, `architecture-tests` (Modulith verify, ArchUnit rules) |
+| M0-T4 Mobile skeleton | Not started | Android SDK now installed (platforms 36/37.0, build-tools 36/37, NDK 27.1, CMake, emulator, API 26 image) |
+| M0-T5 Local stack | Postgres + Redis verified; observability images not yet pulled | Host ports 5433/6380 avoid the native PostgreSQL/Redis on this machine |
 | M0-T6 CI | Written | Not linted (`actionlint` needs a download) |
 | M0-T7 Observability | Written | `promtool check rules` not run (needs the Prometheus image) |
 | M0-T8 Docs | Done | ARCHITECTURE, ADR-0001…0008, TRACEABILITY, RUNBOOK skeleton |
@@ -124,7 +124,6 @@ Goal: guest sign-in → language picker → offline Ludo vs computer → result;
 
 ### To verify once the network is back
 
-- Boot 4.1 property names used in config: `management.opentelemetry.tracing.export.otlp.endpoint` (compose env), structured-logging ECS field `service.name`, `spring.mvc.problemdetails.enabled`.
 - Docker image tags pinned from memory (Redpanda v24.2.7, OTel collector 0.111.0, Tempo 2.6.0, Prometheus v2.54.1, Grafana 11.2.0) and GitHub Action versions (`trivy-action@0.28.0`, `*/v5`); bump to current.
 - Add Gradle dependency locking so the Trivy filesystem scan sees backend dependencies.
 - Plugin compatibility with Gradle 9.8 and the configuration cache (PIT, SpotBugs).
@@ -133,3 +132,13 @@ Goal: guest sign-in → language picker → offline Ludo vs computer → result;
 
 - 2026-10-01 `docker compose config --quiet` → OK; services: postgres, redis, redpanda, otel-collector, tempo, prometheus, grafana, api-app, realtime-app, worker-app.
 - 2026-10-01 `gradle-wrapper.jar` SHA-256 `238e777f…21abd5` matches https://services.gradle.org/distributions/gradle-9.8.0-wrapper.jar.sha256.
+- 2026-10-01 11:40 `./gradlew build` → BUILD SUCCESSFUL. Tests: 22 run, 0 failed, 0 skipped (platform 6, architecture 7, 3 app smoke tests × 3 apps against Testcontainers Postgres 16 + Redis 7). `platform` coverage: line 100 %, branch 100 %. Spotless, Checkstyle, SpotBugs, Error Prone + NullAway (-Werror) clean.
+- 2026-10-01 11:45 local run (`--spring.profiles.active=local`, compose Postgres :5433, Redis :6380): `/actuator/health` UP on :9080 (api), :9090 (realtime), :9095 (worker); `/v3/api-docs` and Swagger UI served by api-app; Prometheus metrics tagged `application="api-app"`.
+
+### Issues found and fixed while making the build green
+
+- VS Code's Java "Gradle Build Server" imported `build-logic` standalone with Gradle 8.9 and deleted its generated accessors mid-build. Fix: standalone builds of build-logic write to `build-ide/`; workspace settings exclude it from import.
+- Test-fixture source sets had no BOM → all source sets now get the Spring Boot and Modulith BOMs.
+- `chaupal-common.yml` set `management.server.port`, and imported files override the importer, so all apps fought over :9090. Port now set per app only. **Follow-up:** add a test that boots an app with its real ports config (smoke tests override the port with 0, which is why they missed this).
+- Ports clashing on this machine: native PostgreSQL on 5432 and a Windows service on 8090 → compose uses 5433/6380, realtime-app uses 8081.
+- `~/.testcontainers.properties` set to Docker Desktop's pipe (`dockerDesktopLinuxEngine`); documented for other Windows developers in README (to do).

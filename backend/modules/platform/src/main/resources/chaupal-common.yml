@@ -1,0 +1,52 @@
+# Defaults shared by api-app, realtime-app and worker-app. Imported by each app's application.yml.
+# Imported values take precedence over the importing file, so nothing an app needs to set
+# differently (ports, roles, names) may appear here.
+# 12-factor: environment-specific values (URLs, credentials) come from environment variables,
+# e.g. SPRING_DATASOURCE_URL, SPRING_DATA_REDIS_HOST. Nothing secret lives in this file.
+spring:
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  jackson:
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
+  flyway:
+    locations: classpath:db/migration
+    # Runs at startup in local/test; staging/prod run migrations as a pre-deploy job (RUNBOOK).
+    enabled: ${CHAUPAL_MIGRATE_ON_START:true}
+
+server:
+  shutdown: graceful
+
+management:
+  # management.server.port is set per app: actuator lives on a separate port that is never
+  # exposed through the public ingress.
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  otlp:
+    metrics:
+      export:
+        # Metrics are scraped from /actuator/prometheus; only traces go over OTLP.
+        enabled: false
+  tracing:
+    sampling:
+      probability: ${CHAUPAL_TRACE_SAMPLING:0.1}
+
+logging:
+  structured:
+    format:
+      console: ecs

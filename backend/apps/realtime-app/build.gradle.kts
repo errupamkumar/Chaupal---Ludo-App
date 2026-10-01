@@ -1,0 +1,14 @@
+plugins { id("chaupal.app-conventions") }
+
+description = "WebSocket match server: matchmaking, rooms, turn engine, presence."
+
+dependencies {
+  implementation(project(":platform"))
+  implementation(libs.spring.boot.starter.webmvc)
+  implementation(libs.spring.boot.starter.websocket)
+  implementation(libs.bundles.runtime.common)
+  runtimeOnly(libs.postgresql)
+  runtimeOnly(libs.flyway.postgresql)
+
+  testImplementation(testFixtures(project(":platform")))
+}

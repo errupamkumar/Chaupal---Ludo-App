@@ -1,0 +1,67 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "rules-spec/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "rules-spec/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v5
+      # build = compile (Error Prone, NullAway, -Werror) + Spotless + Checkstyle + SpotBugs
+      #       + unit/integration tests (Testcontainers) + coverage gates + PIT on critical modules
+      - run: ./gradlew build --no-daemon
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: backend-reports
+          path: |
+            backend/**/build/reports/
+            backend/**/build/test-results/
+          retention-days: 14
+
+  images:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        app: [api-app, realtime-app, worker-app]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: infra/docker/backend.Dockerfile
+          build-args: APP=${{ matrix.app }}
+          tags: chaupal/${{ matrix.app }}:${{ github.sha }}
+          push: false
+          load: true
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+      - name: Scan image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: chaupal/${{ matrix.app }}:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true

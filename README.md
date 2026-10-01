@@ -31,7 +31,7 @@ Or run the three backend apps in containers: `docker compose --profile apps up -
 | Service | URL |
 |---|---|
 | api-app | http://localhost:8080 (actuator on :9080) |
-| realtime-app | http://localhost:8090 (actuator on :9090) |
+| realtime-app | http://localhost:8081 (actuator on :9090) |
 | Grafana | http://localhost:3000 |
 | Prometheus | http://localhost:9091 |
 

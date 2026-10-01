@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every exclusion needs a one-line reason. -->
+<FindBugsFilter>
+  <!-- Spring injects collaborators through constructors; storing them is intended (EI_EXPOSE_REP2). -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+    <Class name="~.*(Controller|Service|Config|Configuration|Handler|Properties)"/>
+  </Match>
+</FindBugsFilter>

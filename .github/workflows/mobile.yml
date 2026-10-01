@@ -1,0 +1,57 @@
+name: mobile
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", "rules-spec/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", "rules-spec/**", ".github/workflows/mobile.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test -- --coverage
+      - run: npm audit --omit=dev --audit-level=high
+
+  android:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v5
+      - run: npm ci
+      - name: Release bundle (AAB)
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease --no-daemon
+      - name: Size budget (NFR-Size)
+        run: npm run size:check
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android-aab
+          path: mobile/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14

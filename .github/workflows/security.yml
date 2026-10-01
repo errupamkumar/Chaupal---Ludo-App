@@ -1,0 +1,24 @@
+name: security
+
+on:
+  pull_request:
+  schedule:
+    - cron: "30 2 * * 1" # weekly, Monday 08:00 IST
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies-and-secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Vulnerabilities, secrets and misconfiguration in the repository
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
