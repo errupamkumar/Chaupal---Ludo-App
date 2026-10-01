@@ -1,9 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../app/navigation';
+import { Confetti } from '../../core/design/Confetti';
 import { Screen } from '../../core/design/Screen';
 import { colors, typography } from '../../core/design/tokens';
 import { SEAT_COLORS } from '../../games/ludo/board/geometry';
@@ -70,47 +71,51 @@ export function OnlineGameScreen({ navigation }: Props) {
       : null;
 
   return (
-    <LudoTable
-      players={game.tokens.map((tokens, player) => ({
-        name: name(player),
-        avatar: player === online.you ? '🙂' : '🧑',
-        seat: game.seats[player] ?? 0,
-        tokens,
-      }))}
-      current={online.phase === 'over' ? null : game.current}
-      turnLabel={t('ludo.turn')}
-      board={{
-        game,
-        movableTokens: movable,
-        onTokenPress: token => service.move({ type: 'move', token }),
-        tokenLabel: (player, token) =>
-          t('ludo.token', {
-            color: t(`colors.${SEAT_COLORS[game.seats[player] ?? 0]}`),
-            number: token + 1,
-          }),
-      }}
-      dice={{
-        value: shownDice(game, online.lastRoll),
-        rollKey: online.lastRoll,
-        enabled: canRoll(online),
-        color: currentColor,
-        label: t('ludo.roll'),
-        onRoll: () => service.move({ type: 'roll' }),
-      }}
-      notice={headline}
-      noticeKey={online.seq}
-      instruction={instruction}
-      warning={online.connection === 'reconnecting' ? t('online.reconnecting') : null}
-      leaveLabel={online.phase === 'over' ? t('result.home') : t('ludo.leave')}
-      onLeave={() => {
-        service.leave();
-        navigation.navigate('Home');
-      }}
-      accent={currentColor}
-    />
+    <View style={styles.fill}>
+      <LudoTable
+        players={game.tokens.map((tokens, player) => ({
+          name: name(player),
+          avatar: player === online.you ? '🙂' : '🧑',
+          seat: game.seats[player] ?? 0,
+          tokens,
+        }))}
+        current={online.phase === 'over' ? null : game.current}
+        turnLabel={t('ludo.turn')}
+        board={{
+          game,
+          movableTokens: movable,
+          onTokenPress: token => service.move({ type: 'move', token }),
+          tokenLabel: (player, token) =>
+            t('ludo.token', {
+              color: t(`colors.${SEAT_COLORS[game.seats[player] ?? 0]}`),
+              number: token + 1,
+            }),
+        }}
+        dice={{
+          value: shownDice(game, online.lastRoll),
+          rollKey: online.lastRoll,
+          enabled: canRoll(online),
+          color: currentColor,
+          label: t('ludo.roll'),
+          onRoll: () => service.move({ type: 'roll' }),
+        }}
+        notice={headline}
+        noticeKey={online.seq}
+        instruction={instruction}
+        warning={online.connection === 'reconnecting' ? t('online.reconnecting') : null}
+        leaveLabel={online.phase === 'over' ? t('result.home') : t('ludo.leave')}
+        onLeave={() => {
+          service.leave();
+          navigation.navigate('Home');
+        }}
+        accent={currentColor}
+      />
+      {winner !== undefined && winner === online.you && <Confetti />}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   info: { ...typography.body, color: colors.ink, textAlign: 'center' },
 });

@@ -22,7 +22,14 @@ export function Screen({
         </View>
       )}
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+        // Taps on buttons work while the keyboard is open (no tap spent just closing it).
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
       ) : (
         children
       )}

@@ -6,8 +6,8 @@ Source of truth: [BRD.md](BRD.md) · Build rules: [BUILD_PROMPT.md](BUILD_PROMPT
 
 | Milestone | State | Notes |
 |---|---|---|
-| M0 Foundations | **Mostly done** — open items listed under "M0/M1 status" | Review in progress |
-| M1 Walking skeleton | **Playable** — offline and online Ludo verified on an emulator; open items listed below | Review in progress |
+| M0 Foundations | **Mostly done** — open items listed under "M0/M1 status" | Two independent reviews; all critical/major findings fixed or accepted with a documented limit |
+| M1 Walking skeleton | **Playable** — offline and online Ludo verified on an emulator, festive UI pass done; open items listed below | Awaiting go-ahead for M2 |
 | M2 BRD Phase 1 (MVP) | Not started | |
 | M3 BRD Phase 2 | Not started | |
 | M4 BRD Phase 3 | Not started | |
@@ -122,7 +122,7 @@ The earlier network outage (02:45–10:00) is over; everything below was built a
 | M0-T6 CI | 🟡 Written, not run | No GitHub remote yet. ☐ actionlint; ☐ first green CI run |
 | M0-T7 Observability | 🟡 Written | ☐ `promtool check rules`; ☐ dashboards provisioned in compose |
 | M0-T8 Docs | ✅ Done | ARCHITECTURE, ADR-0001…0008, TRACEABILITY, RUNBOOK skeleton, AsyncAPI, OpenAPI export |
-| M0-T9 Review | ⏳ Running | Independent reviewer subagent on `5fba134..HEAD` |
+| M0-T9 Review | ✅ Done | Two rounds by an independent reviewer subagent. Round 1 (C1, C2, M1–M8) fixed in `919eca4`; round 2 (re-check plus new findings) fixed in `d9f8a8c`. Accepted with documented limits: single realtime replica (RUNBOOK, ADR-0008), release domain placeholder (F-07) |
 
 ### Milestone 1
 
@@ -133,11 +133,22 @@ The earlier network outage (02:45–10:00) is over; everything below was built a
 | M1-T3 Java Ludo engine | ✅ | 26/26 fixtures, 18/18 traces, jqwik properties; PIT **98 %**, line coverage **99 %** |
 | M1-T4 TS Ludo engine | 🟡 | 26/26 fixtures, 18/18 traces, fast-check properties. ☐ differential test target was ≥ 1,000 random games; 18 full recorded games (≈ 2,600 moves) replayed so far — raise to 1,000 in CI |
 | M1-T5 Ludo AI | ✅ (TS) | Always legal; 90 % vs random in 4-token games. Java bot for disconnected players arrives with FR-08 bot takeover (M2) |
-| M1-T6 Guest identity | 🟡 | Guest sign-in, JWT, rotation, reuse revokes family — integration-tested. ☐ rate limiting (Bucket4j) not yet added |
+| M1-T6 Guest identity | ✅ | Guest sign-in, JWT, rotation, reuse revokes family — integration-tested. Per-IP sign-in/refresh limits (sized for carrier-grade NAT), real client IP via forwarded headers. ☐ purge of expired refresh tokens (F-10) |
 | M1-T7 Realtime match | ✅ | Two-client test plays a full match; illegal, out-of-turn, duplicate (stale seq) rejected; resume returns current state; seed hidden; 8 KB message cap |
 | M1-T8 Match persistence | ✅ | Modulith outbox → `match.match_records`; `MatchRecordWriterTest` proves one row under redelivery and that a stored record replays to the same ranking; verified with a live 140-move match. Listener runs in realtime-app while Kafka is off (ADR-0006) |
-| M1-T9 Mobile flow | 🟡 | Language picker, home, offline vs computer, result, online lobby + game; reconnect/backoff/resume unit-tested. Verified by hand on the emulator (offline match; online match vs `tools/friend-bot.mjs`). ☐ Maestro E2E flow; ☐ two real devices |
-| M1-T10 Review and record | ⏳ | Reviewer running; TRACEABILITY updated |
+| M1-T9 Mobile flow | 🟡 | Language picker, home, offline vs computer, result, online lobby + game; reconnect/backoff/resume unit-tested. Festive UI pass (see "UI/UX pass" below) verified screen by screen on the emulator. ☐ Maestro E2E flow; ☐ two real devices |
+| M1-T10 Review and record | ✅ | See M0-T9; TRACEABILITY, PROGRESS, CHANGELOG updated |
+
+### UI/UX pass (2026-10-01, 15:00–17:15 IST)
+
+Goal: look and feel of a festive village fair that reads well in sunlight on a 5-inch, 2 GB phone.
+
+- Design system: Poppins (Devanagari + Latin, OFL) bundled; parchment / maroon / marigold / indigo / leaf palette; 3D press-down buttons with icon badge and subtitle; toran (festive bunting) header drawn in Skia; all touch targets ≥ 48 dp.
+- Home and language picker redesigned (mode cards with time and token count, language swatches with "listen").
+- Game table: wooden-framed board, shaded pawns, square-by-square hop animation, pulsing ring on movable tokens, tumbling dice with a glow when it is your turn, player strip with active-player highlight, animated notices, vibration on capture, home and win. Same table for offline and online play.
+- Result screen: trophy (win) or dice (loss) badge, cheer line, ranking cards with medals and seat colours, one-off confetti on a win (skipped when the system asks for reduced motion). Online wins get the same confetti.
+- Online lobby: 6 large digit tiles for the room code (easy to read aloud), "send the code to a friend" through the Android share sheet (no SDK), code entry as tiles; while the keyboard is open only the code card is shown, and the keyboard closes by itself when all 6 digits are in. Clear error card; the "connecting" card no longer shows next to an error.
+- Screens keep taps working while the keyboard is open (`keyboardShouldPersistTaps`).
 
 ### Not yet started (Definition of Done items)
 
@@ -155,12 +166,15 @@ The earlier network outage (02:45–10:00) is over; everything below was built a
 | F-01 | Test that boots each app with its real port config |
 | F-02 | Two-app migration test against one database (missed the `*:future` case) |
 | F-03 | jOOQ code generation once schemas grow |
-| F-04 | Bucket4j rate limits on auth and WebSocket messages |
+| F-04 | ✅ Done without Bucket4j: in-process token bucket / window limiters on sign-in, refresh, WebSocket messages and wrong room codes (per player and per address) |
 | F-05 | Redis snapshot restore on a different node (ADR-0008 failover) |
-| F-06 | Turn timer + bot takeover for disconnected players (FR-08) |
+| F-06 | 🟡 Turn timer done (30 s; 10 s while disconnected; the seat then plays its first legal move). ☐ Smart bot takeover (Java bot) for disconnected players (FR-08, M2) |
 | F-07 | Build-time endpoint configuration for release |
 | F-08 | Encrypt refresh token with Android Keystore |
 | F-09 | jOOQ edition vs PostgreSQL 16 support |
+| F-10 | Purge expired and revoked refresh tokens (scheduled job in worker-app) |
+| F-11 | Match snapshot written on every move is O(moves); switch to append-only event log or periodic snapshots before 4-player load tests |
+| F-12 | Enforce the single realtime replica (deployment `replicas: 1` + startup lease) until ADR-0008 lands |
 
 ## Evidence log
 
@@ -168,6 +182,10 @@ The earlier network outage (02:45–10:00) is over; everything below was built a
 - 2026-10-01 `gradle-wrapper.jar` SHA-256 `238e777f…21abd5` matches https://services.gradle.org/distributions/gradle-9.8.0-wrapper.jar.sha256.
 - 2026-10-01 11:40 `./gradlew build` → BUILD SUCCESSFUL. Tests: 22 run, 0 failed, 0 skipped (platform 6, architecture 7, 3 app smoke tests × 3 apps against Testcontainers Postgres 16 + Redis 7). `platform` coverage: line 100 %, branch 100 %. Spotless, Checkstyle, SpotBugs, Error Prone + NullAway (-Werror) clean.
 - 2026-10-01 11:45 local run (`--spring.profiles.active=local`, compose Postgres :5433, Redis :6380): `/actuator/health` UP on :9080 (api), :9090 (realtime), :9095 (worker); `/v3/api-docs` and Swagger UI served by api-app; Prometheus metrics tagged `application="api-app"`.
+
+- 2026-10-01 16:37 commit `d9f8a8c`: backend `./gradlew build` → **180** tests, 0 failed; mobile **174** tests, 94.5 % lines.
+- 2026-10-01 17:15 mobile `jest --coverage` → **179** tests passed, 95.7 % lines / 89.1 % branches; `tsc --noEmit` and `eslint --max-warnings 0` clean.
+- 2026-10-01 16:45–17:10 emulator (API 26, 2 GB, Hindi): lobby (empty, typing, full code, wrong code → "इस कोड का कोई रूम नहीं"), room 503481 created → share sheet opened → friend-bot joined → online table shown; offline quick games played to the end: loss screen and win screen with confetti captured.
 
 ### Issues found and fixed while making the build green
 
@@ -187,3 +205,10 @@ The earlier network outage (02:45–10:00) is over; everything below was built a
 - Android SDK packages were never installed by the first attempts (licences piped into a `.bat` were ignored); fixed by feeding answers from a file.
 - NDK linking failed: with a space in the SDK path, CMake used the 8.3 short name `CLANG_~1.EXE`, so clang ran in C mode and skipped libc++. Fixed by a junction `D:\AndroidSdk` (no spaces).
 - Jackson drops polymorphic `"type"` ids when serialising a plain `List` (type erasure); all event/move lists are now written with explicit element types (tests and server).
+
+### Issues found during the UI pass
+
+- Backend apps run from `build/libs/*.jar` broke (`NoClassDefFoundError` in logback) after a rebuild replaced the jars under the running JVMs. Local runs now start from a copy of the jars.
+- The emulator's GPU screenshot path failed (`GL_FRAMEBUFFER_COMPLETE_OES`); restarted with `-gpu swiftshader_indirect`.
+- `uiautomator dump` cannot get an idle state while animations run (dice glow, pulsing tokens, confetti); UI checks tap by coordinates during play.
+- A fully transparent `TextInput` is hidden from TalkBack on Android; the code input uses 1 % opacity instead.

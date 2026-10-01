@@ -46,7 +46,9 @@
     "otherWon": "{{name}} won",
     "place": "Place {{place}}",
     "playAgain": "Play again",
-    "home": "Home"
+    "home": "Home",
+    "cheer": "Well played!",
+    "tryAgain": "So close! One more game?"
   },
   "online": {
     "playFriend": "Play with a friend",
@@ -66,6 +68,10 @@
     },
     "playFriendSub": "Room code · play from anywhere",
     "share": "Send the code to a friend",
-    "shareMessage": "Come play Ludo with me on Chaupal! Room code: {{code}}"
+    "shareMessage": "Come play Ludo with me on Chaupal! Room code: {{code}}",
+    "yourCode": "Your room code",
+    "createSub": "Get a code to send your friend",
+    "enterCode": "Got a code from a friend?",
+    "or": "or"
   }
 }
