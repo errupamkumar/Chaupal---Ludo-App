@@ -4,6 +4,9 @@ description = "WebSocket match server: matchmaking, rooms, turn engine, presence
 
 dependencies {
   implementation(project(":platform"))
+  implementation(project(":identity"))
+  implementation(project(":match"))
+  runtimeOnly(project(":rules-ludo"))
   implementation(libs.spring.boot.starter.webmvc)
   implementation(libs.spring.boot.starter.websocket)
   implementation(libs.bundles.runtime.common)

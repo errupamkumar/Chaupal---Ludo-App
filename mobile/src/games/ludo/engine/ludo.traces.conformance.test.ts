@@ -8,11 +8,7 @@ import { createHash } from 'crypto';
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { uniform, type RngState } from '../../core/rng';
-import {
-  listSpecFiles,
-  readSpecJson,
-  RULES_SPEC_DIR,
-} from '../../core/rulesSpec.test-helpers';
+import { listSpecFiles, readSpecJson, RULES_SPEC_DIR } from '../../core/rulesSpec.test-helpers';
 import { apply, initialState, isTerminal, legalMoves } from './ludo';
 import type { LudoConfig, LudoEvent, LudoMove } from './types';
 
@@ -24,10 +20,7 @@ interface Trace {
   events: LudoEvent[][];
 }
 
-const presets = readSpecJson<Record<string, LudoConfig>>(
-  'ludo',
-  'presets.json',
-);
+const presets = readSpecJson<Record<string, LudoConfig>>('ludo', 'presets.json');
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 
 function record(id: string, config: LudoConfig): Trace {
@@ -78,10 +71,7 @@ const TRACE_DIR = join(RULES_SPEC_DIR, 'ludo', 'traces');
 if (process.env.GENERATE_LUDO_TRACES === '1') {
   mkdirSync(TRACE_DIR, { recursive: true });
   for (const trace of plannedTraces()) {
-    writeFileSync(
-      join(TRACE_DIR, `${trace.id}.json`),
-      JSON.stringify(trace) + '\n',
-    );
+    writeFileSync(join(TRACE_DIR, `${trace.id}.json`), JSON.stringify(trace) + '\n');
   }
 }
 
@@ -94,16 +84,13 @@ describe('FR-03 Ludo differential traces (conformance)', () => {
     expect(traces.length).toBeGreaterThanOrEqual(18);
   });
 
-  it.each(traces.map(t => [t.id, t] as const))(
-    '%s replays identically',
-    (_, trace) => {
-      let state = initialState(trace.config, trace.seed);
-      trace.moves.forEach((move, i) => {
-        const applied = apply(state, move);
-        expect(applied.events).toEqual(trace.events[i]);
-        state = applied.state;
-      });
-      expect(isTerminal(state)).toBe(true);
-    },
-  );
+  it.each(traces.map(t => [t.id, t] as const))('%s replays identically', (_, trace) => {
+    let state = initialState(trace.config, trace.seed);
+    trace.moves.forEach((move, i) => {
+      const applied = apply(state, move);
+      expect(applied.events).toEqual(trace.events[i]);
+      state = applied.state;
+    });
+    expect(isTerminal(state)).toBe(true);
+  });
 });

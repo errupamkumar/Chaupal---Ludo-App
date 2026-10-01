@@ -2,10 +2,7 @@ import { readSpecJson } from '../../core/rulesSpec.test-helpers';
 import { InvalidConfigError, validateConfig } from './config';
 import type { LudoConfig } from './types';
 
-const presets = readSpecJson<Record<string, LudoConfig>>(
-  'ludo',
-  'presets.json',
-);
+const presets = readSpecJson<Record<string, LudoConfig>>('ludo', 'presets.json');
 const quick = presets.quick as LudoConfig;
 
 describe('FR-03 Ludo house-rule validation (house-rules.schema.json)', () => {

@@ -52,22 +52,14 @@ export function globalSquare(seat: number, position: number): number {
 }
 
 /** §4 */
-export function canMove(
-  config: LudoConfig,
-  position: number,
-  dice: number,
-): boolean {
+export function canMove(config: LudoConfig, position: number, dice: number): boolean {
   if (position === YARD) {
     return config.entryRolls.includes(dice);
   }
   return position < HOME && position + dice <= HOME;
 }
 
-function movableTokens(
-  state: LudoState,
-  player: number,
-  dice: number,
-): number[] {
+function movableTokens(state: LudoState, player: number, dice: number): number[] {
   const tokens = state.tokens[player] ?? [];
   return tokens.flatMap((position, token) =>
     canMove(state.config, position, dice) ? [token] : [],
@@ -92,28 +84,20 @@ function isLegal(state: LudoState, move: LudoMove): boolean {
   return legalMoves(state, state.current).some(
     legal =>
       legal.type === move.type &&
-      (legal.type === 'roll' ||
-        (move.type === 'move' && legal.token === move.token)),
+      (legal.type === 'roll' || (move.type === 'move' && legal.token === move.token)),
   );
 }
 
 /** §4–§7 */
-export function apply(
-  state: LudoState,
-  move: LudoMove,
-): Applied<LudoState, LudoEvent> {
+export function apply(state: LudoState, move: LudoMove): Applied<LudoState, LudoEvent> {
   if (!isLegal(state, move)) {
     throw new IllegalMoveError(
-      `illegal move ${JSON.stringify(move)} for player ${
-        state.current
-      } in phase ${state.phase}`,
+      `illegal move ${JSON.stringify(move)} for player ${state.current} in phase ${state.phase}`,
     );
   }
   const events: LudoEvent[] = [];
   const next =
-    move.type === 'roll'
-      ? applyRoll(state, events)
-      : applyMove(state, move.token, events);
+    move.type === 'roll' ? applyRoll(state, events) : applyMove(state, move.token, events);
   return { state: next, events };
 }
 
@@ -138,11 +122,7 @@ function applyRoll(state: LudoState, events: LudoEvent[]): LudoState {
 }
 
 /** §6 */
-function applyMove(
-  state: LudoState,
-  token: number,
-  events: LudoEvent[],
-): LudoState {
+function applyMove(state: LudoState, token: number, events: LudoEvent[]): LudoState {
   const player = state.current;
   const dice = state.dice ?? 0;
   const from = state.tokens[player]?.[token] ?? YARD;
@@ -150,9 +130,7 @@ function applyMove(
   const tokens = state.tokens.map(row => [...row]);
   setPosition(tokens, player, token, to);
   events.push(
-    from === YARD
-      ? { type: 'entered', player, token }
-      : { type: 'moved', player, token, from, to },
+    from === YARD ? { type: 'entered', player, token } : { type: 'moved', player, token, from, to },
   );
 
   const captured = captureAt(state, tokens, player, to, events);
@@ -185,12 +163,7 @@ function applyMove(
   return endTurn(moved, events);
 }
 
-function setPosition(
-  tokens: number[][],
-  player: number,
-  token: number,
-  position: number,
-): void {
+function setPosition(tokens: number[][], player: number, token: number, position: number): void {
   const row = tokens[player];
   if (row) {
     row[token] = position;
@@ -279,13 +252,7 @@ export function result(state: LudoState): LudoResult {
   return { ranking: rankingOf(state) };
 }
 
-export const ludoRules: GameRules<
-  LudoConfig,
-  LudoState,
-  LudoMove,
-  LudoEvent,
-  LudoResult
-> = {
+export const ludoRules: GameRules<LudoConfig, LudoState, LudoMove, LudoEvent, LudoResult> = {
   id: 'ludo',
   initialState,
   legalMoves,

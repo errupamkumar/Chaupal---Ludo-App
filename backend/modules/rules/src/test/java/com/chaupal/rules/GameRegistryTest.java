@@ -33,6 +33,11 @@ class GameRegistryTest {
   private record FakeGame(String id) implements GameRules<String, String, String, String, String> {
 
     @Override
+    public int playerCount(String config) {
+      return 2;
+    }
+
+    @Override
     public String initialState(String config, String seed) {
       return config;
     }

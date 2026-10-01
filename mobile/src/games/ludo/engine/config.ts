@@ -25,11 +25,7 @@ const KEYS: readonly (keyof LudoConfig)[] = [
 ];
 
 function isIntIn(value: unknown, min: number, max: number): boolean {
-  return (
-    Number.isInteger(value) &&
-    (value as number) >= min &&
-    (value as number) <= max
-  );
+  return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 
 function isUniqueIntArray(value: unknown, min: number, max: number): boolean {
@@ -57,9 +53,7 @@ export function validateConfig(config: unknown): asserts config is LudoConfig {
     throw new InvalidConfigError('config must be an object');
   }
   const record = config as Record<string, unknown>;
-  const unknownKey = Object.keys(record).find(
-    key => !(KEYS as readonly string[]).includes(key),
-  );
+  const unknownKey = Object.keys(record).find(key => !(KEYS as readonly string[]).includes(key));
   if (unknownKey !== undefined) {
     throw new InvalidConfigError(`unknown house rule "${unknownKey}"`);
   }
@@ -68,16 +62,11 @@ export function validateConfig(config: unknown): asserts config is LudoConfig {
       throw new InvalidConfigError(`missing house rule "${key}"`);
     }
     if (!RULES[key](record[key])) {
-      throw new InvalidConfigError(
-        `invalid value for "${key}": ${JSON.stringify(record[key])}`,
-      );
+      throw new InvalidConfigError(`invalid value for "${key}": ${JSON.stringify(record[key])}`);
     }
   }
   const valid = record as unknown as LudoConfig;
-  if (
-    valid.forfeitAfterConsecutiveSixes === 1 &&
-    valid.entryRolls.every(roll => roll === 6)
-  ) {
+  if (valid.forfeitAfterConsecutiveSixes === 1 && valid.entryRolls.every(roll => roll === 6)) {
     throw new InvalidConfigError(
       'when every six forfeits the turn, entryRolls needs a value other than 6',
     );

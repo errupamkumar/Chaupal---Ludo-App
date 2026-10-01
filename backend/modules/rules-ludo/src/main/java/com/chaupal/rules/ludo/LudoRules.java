@@ -33,6 +33,11 @@ public final class LudoRules
     return ID;
   }
 
+  @Override
+  public int playerCount(LudoConfig config) {
+    return config.players();
+  }
+
   /** §3 */
   @Override
   public LudoState initialState(LudoConfig config, String seed) {

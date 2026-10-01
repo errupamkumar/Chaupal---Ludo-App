@@ -4,6 +4,7 @@ description = "REST APIs: auth, profile, social, shop, village, config, admin."
 
 dependencies {
   implementation(project(":platform"))
+  implementation(project(":identity"))
   implementation(libs.spring.boot.starter.webmvc)
   implementation(libs.spring.boot.starter.validation)
   implementation(libs.springdoc.webmvc.ui)

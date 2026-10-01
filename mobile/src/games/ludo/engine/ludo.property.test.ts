@@ -3,18 +3,9 @@ import { uniform, type RngState } from '../../core/rng';
 import { IllegalMoveError } from '../../core/types';
 import { readSpecJson } from '../../core/rulesSpec.test-helpers';
 import { apply, initialState, isTerminal, legalMoves, result } from './ludo';
-import {
-  HOME,
-  YARD,
-  type LudoConfig,
-  type LudoMove,
-  type LudoState,
-} from './types';
+import { HOME, YARD, type LudoConfig, type LudoMove, type LudoState } from './types';
 
-const presets = readSpecJson<Record<string, LudoConfig>>(
-  'ludo',
-  'presets.json',
-);
+const presets = readSpecJson<Record<string, LudoConfig>>('ludo', 'presets.json');
 
 const configArb: fc.Arbitrary<LudoConfig> = fc
   .record({
@@ -31,23 +22,13 @@ const configArb: fc.Arbitrary<LudoConfig> = fc
     safeSquares: fc.uniqueArray(fc.integer({ min: 0, max: 51 }), {
       maxLength: 8,
     }),
-    endCondition: fc.constantFrom(
-      'firstFinisher' as const,
-      'allButOne' as const,
-    ),
+    endCondition: fc.constantFrom('firstFinisher' as const, 'allButOne' as const),
   })
-  .filter(
-    c =>
-      !(
-        c.forfeitAfterConsecutiveSixes === 1 && c.entryRolls.every(r => r === 6)
-      ),
-  );
+  .filter(c => !(c.forfeitAfterConsecutiveSixes === 1 && c.entryRolls.every(r => r === 6)));
 
 const seedArb = fc
   .uint8Array({ minLength: 32, maxLength: 32 })
-  .map(bytes =>
-    Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''),
-  );
+  .map(bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''));
 
 const MAX_PLIES = 20_000;
 
@@ -95,9 +76,7 @@ describe('FR-03 Ludo engine properties (random legal games)', () => {
         expect(isTerminal(state)).toBe(true);
         states.forEach(s => expectValidState(s, config));
         const ranking = [...result(state).ranking].sort((a, b) => a - b);
-        expect(ranking).toEqual(
-          Array.from({ length: config.players }, (_, i) => i),
-        );
+        expect(ranking).toEqual(Array.from({ length: config.players }, (_, i) => i));
       }),
       { numRuns: 100 },
     );
@@ -120,11 +99,7 @@ describe('FR-03 Ludo engine properties (random legal games)', () => {
   it('only the current player has legal moves (CR-8)', () => {
     fc.assert(
       fc.property(seedArb, seedArb, (seed, policySeed) => {
-        const { states } = playOut(
-          presets.classic as LudoConfig,
-          seed,
-          policySeed,
-        );
+        const { states } = playOut(presets.classic as LudoConfig, seed, policySeed);
         for (const s of states) {
           for (let player = 0; player < s.tokens.length; player++) {
             if (player !== s.current) {
@@ -142,9 +117,7 @@ describe('FR-03 Ludo engine properties (random legal games)', () => {
       fc.property(seedArb, fc.integer({ min: -2, max: 6 }), (seed, token) => {
         const state = initialState(presets.quick as LudoConfig, seed);
         const snapshot = JSON.stringify(state);
-        expect(() => apply(state, { type: 'move', token })).toThrow(
-          IllegalMoveError,
-        );
+        expect(() => apply(state, { type: 'move', token })).toThrow(IllegalMoveError);
         expect(JSON.stringify(state)).toBe(snapshot);
       }),
       { numRuns: 50 },

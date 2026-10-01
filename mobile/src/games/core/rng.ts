@@ -48,20 +48,17 @@ export function drawWord(rng: RngState): [number, RngState] {
   const block = Math.floor(rng.counter / WORDS_PER_BLOCK);
   const index = rng.counter % WORDS_PER_BLOCK;
   const bytes = blockBytes(rng.seed, block);
-  const word = new DataView(
-    bytes.buffer,
-    bytes.byteOffset,
-    bytes.byteLength,
-  ).getUint32(4 * index, false);
+  const word = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(
+    4 * index,
+    false,
+  );
   return [word, { seed: rng.seed, counter: rng.counter + 1 }];
 }
 
 /** Uniform integer in [0, n) by rejection sampling. */
 export function uniform(rng: RngState, n: number): [number, RngState] {
   if (!Number.isInteger(n) || n < 1 || n > TWO_32) {
-    throw new RangeError(
-      `uniform bound must be an integer in [1, 2^32], got ${n}`,
-    );
+    throw new RangeError(`uniform bound must be an integer in [1, 2^32], got ${n}`);
   }
   const limit = TWO_32 - (TWO_32 % n);
   let state = rng;

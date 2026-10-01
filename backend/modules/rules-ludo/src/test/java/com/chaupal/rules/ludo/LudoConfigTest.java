@@ -73,5 +73,6 @@ class LudoConfigTest {
     assertThat(ludo.types().event()).isEqualTo(LudoEvent.class);
     assertThat(ludo.types().state()).isEqualTo(LudoState.class);
     assertThat(ludo.types().result()).isEqualTo(LudoResult.class);
+    assertThat(new LudoRules().playerCount(LudoFixtures.preset("classic"))).isEqualTo(4);
   }
 }

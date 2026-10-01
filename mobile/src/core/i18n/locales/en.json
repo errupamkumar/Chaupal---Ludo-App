@@ -1,0 +1,45 @@
+{
+  "appName": "Chaupal",
+  "language": {
+    "title": "Choose your language",
+    "listen": "Listen",
+    "sample": "Welcome to Chaupal. Let's play!"
+  },
+  "home": {
+    "greeting": "Welcome to the chaupal!",
+    "playComputer": "Play Ludo with the computer",
+    "quick": "Quick game: you and the computer, 2 tokens each",
+    "classic": "Classic game: you and 3 computer players",
+    "changeLanguage": "Language",
+    "resume": "Continue your game"
+  },
+  "ludo": {
+    "you": "You",
+    "computer": "Computer {{number}}",
+    "yourTurn": "Your turn: roll the dice",
+    "pickToken": "Tap a glowing token",
+    "waiting": "{{name}} is playing…",
+    "roll": "Roll the dice",
+    "rolled": "{{name}} rolled {{value}}",
+    "captured": "Token cut!",
+    "reachedHome": "A token reached home!",
+    "noMove": "No move possible",
+    "forfeited": "Three sixes: turn lost",
+    "leave": "Leave game",
+    "token": "{{color}} token {{number}}"
+  },
+  "colors": {
+    "red": "Red",
+    "green": "Green",
+    "yellow": "Yellow",
+    "blue": "Blue"
+  },
+  "result": {
+    "title": "Game over",
+    "youWon": "You won!",
+    "otherWon": "{{name}} won",
+    "place": "Place {{place}}",
+    "playAgain": "Play again",
+    "home": "Home"
+  }
+}

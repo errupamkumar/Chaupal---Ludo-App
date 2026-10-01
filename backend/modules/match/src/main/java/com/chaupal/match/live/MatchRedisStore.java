@@ -1,0 +1,55 @@
+package com.chaupal.match.live;
+
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.UUID;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Component;
+
+/**
+ * Redis keys of live matches (ADR-0008). Every key has a TTL so abandoned rooms and matches expire.
+ *
+ * <ul>
+ *   <li>{@code room:{code}} → match id, reserved with SET NX so codes are unique across nodes
+ *   <li>{@code match:{id}:snapshot} → full match snapshot, written after every turn
+ * </ul>
+ */
+@Component
+class MatchRedisStore {
+
+  static final Duration ROOM_TTL = Duration.ofMinutes(30);
+  static final Duration SNAPSHOT_TTL = Duration.ofHours(2);
+  private static final int MAX_CODE_ATTEMPTS = 20;
+  private static final SecureRandom RANDOM = new SecureRandom();
+
+  private final StringRedisTemplate redis;
+
+  MatchRedisStore(StringRedisTemplate redis) {
+    this.redis = redis;
+  }
+
+  /** Reserves a fresh 6-digit room code for the match. */
+  String reserveRoomCode(UUID matchId) {
+    for (int attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
+      String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+      Boolean reserved =
+          redis.opsForValue().setIfAbsent(roomKey(code), matchId.toString(), ROOM_TTL);
+      if (Boolean.TRUE.equals(reserved)) {
+        return code;
+      }
+    }
+    throw new IllegalStateException("could not reserve a unique room code");
+  }
+
+  void releaseRoomCode(String code) {
+    redis.delete(roomKey(code));
+  }
+
+  void saveSnapshot(UUID matchId, String snapshotJson) {
+    redis.opsForValue().set("match:" + matchId + ":snapshot", snapshotJson, SNAPSHOT_TTL);
+  }
+
+  private static String roomKey(String code) {
+    return "room:" + code;
+  }
+}

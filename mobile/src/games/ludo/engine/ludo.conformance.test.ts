@@ -14,17 +14,12 @@ interface Fixture {
   preset: string;
   overrides?: Partial<LudoConfig>;
   seed: string;
-  setup?: Partial<
-    Pick<LudoState, 'tokens' | 'current' | 'finished' | 'sixesInRow'>
-  >;
+  setup?: Partial<Pick<LudoState, 'tokens' | 'current' | 'finished' | 'sixesInRow'>>;
   steps: Step[];
   expect: Partial<LudoState>;
 }
 
-const presets = readSpecJson<Record<string, LudoConfig>>(
-  'ludo',
-  'presets.json',
-);
+const presets = readSpecJson<Record<string, LudoConfig>>('ludo', 'presets.json');
 const fixtures = listSpecFiles('ludo', 'fixtures').map(name =>
   readSpecJson<Fixture>('ludo', 'fixtures', name),
 );
@@ -53,9 +48,7 @@ describe('FR-03 Ludo conformance with rules-spec/ludo/fixtures', () => {
           moves: step.legal.moves,
         });
       } else if ('illegal' in step) {
-        expect(() => apply(state, step.move as LudoMove)).toThrow(
-          IllegalMoveError,
-        );
+        expect(() => apply(state, step.move as LudoMove)).toThrow(IllegalMoveError);
       } else {
         const result = apply(state, step.move);
         expect({ where, events: result.events }).toEqual({

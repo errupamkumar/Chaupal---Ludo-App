@@ -17,6 +17,9 @@ public interface GameRules<C, S, M, E, R> {
   /** Stable identifier, e.g. {@code "ludo"}; also the folder name under {@code rules-spec/}. */
   String id();
 
+  /** How many players a match with this configuration seats. */
+  int playerCount(C config);
+
   S initialState(C config, String seed);
 
   List<M> legalMoves(S state, int player);

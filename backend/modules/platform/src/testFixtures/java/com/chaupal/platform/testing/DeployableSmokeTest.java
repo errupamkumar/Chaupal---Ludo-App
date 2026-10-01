@@ -2,6 +2,8 @@ package com.chaupal.platform.testing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,6 +13,8 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -24,6 +28,16 @@ import org.springframework.web.client.RestClient;
 @ExtendWith(OutputCaptureExtension.class)
 @Tag("NFR-Reliability")
 public abstract class DeployableSmokeTest {
+
+  private static final SecureRandom RANDOM = new SecureRandom();
+
+  /** A random signing key per test run; apps that verify JWTs refuse to start without one. */
+  @DynamicPropertySource
+  static void jwtSecret(DynamicPropertyRegistry registry) {
+    byte[] key = new byte[48];
+    RANDOM.nextBytes(key);
+    registry.add("chaupal.identity.jwt.secret", () -> Base64.getEncoder().encodeToString(key));
+  }
 
   private final String applicationName;
 
