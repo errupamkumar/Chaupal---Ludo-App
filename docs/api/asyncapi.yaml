@@ -1,0 +1,138 @@
+asyncapi: 3.0.0
+info:
+  title: Chaupal realtime match protocol
+  version: 1.0.0
+  description: |
+    WebSocket protocol between the Chaupal app and `realtime-app` (FR-07, FR-08, CR-8).
+
+    * Connect to `/ws/v1` with header `Authorization: Bearer <access token>` (from `POST /api/v1/auth/guest`).
+      Connections without a valid token are refused at the HTTP upgrade.
+    * Every message is an **Envelope** (`type`, `version`, optional `matchId`, `seq`, `traceId`, and `payload`).
+    * The server is authoritative: it rolls the dice from a seed it keeps secret until the match ends,
+      checks each move against the engine's legal moves, and rejects moves whose `seq` is not the latest
+      (duplicates, replays and out-of-order messages).
+    * Messages are limited to 8 KB. Idle connections close after 120 s; clients send `ping` every 10 s.
+    * After a reconnect, a client sends `match.resume` to get the current state.
+servers:
+  local:
+    host: localhost:8085
+    protocol: ws
+    pathname: /ws/v1
+channels:
+  match:
+    address: /ws/v1
+    messages:
+      roomCreate: { $ref: '#/components/messages/roomCreate' }
+      roomJoin: { $ref: '#/components/messages/roomJoin' }
+      matchMove: { $ref: '#/components/messages/matchMove' }
+      matchResume: { $ref: '#/components/messages/matchResume' }
+      ping: { $ref: '#/components/messages/ping' }
+      roomCreated: { $ref: '#/components/messages/roomCreated' }
+      matchUpdate: { $ref: '#/components/messages/matchUpdate' }
+      pong: { $ref: '#/components/messages/pong' }
+      error: { $ref: '#/components/messages/error' }
+operations:
+  sendRoomCreate:
+    action: send
+    channel: { $ref: '#/channels/match' }
+    messages: [{ $ref: '#/channels/match/messages/roomCreate' }]
+  sendRoomJoin:
+    action: send
+    channel: { $ref: '#/channels/match' }
+    messages: [{ $ref: '#/channels/match/messages/roomJoin' }]
+  sendMove:
+    action: send
+    channel: { $ref: '#/channels/match' }
+    messages: [{ $ref: '#/channels/match/messages/matchMove' }]
+  sendResume:
+    action: send
+    channel: { $ref: '#/channels/match' }
+    messages: [{ $ref: '#/channels/match/messages/matchResume' }]
+  sendPing:
+    action: send
+    channel: { $ref: '#/channels/match' }
+    messages: [{ $ref: '#/channels/match/messages/ping' }]
+  receiveUpdates:
+    action: receive
+    channel: { $ref: '#/channels/match' }
+    messages:
+      - { $ref: '#/channels/match/messages/roomCreated' }
+      - { $ref: '#/channels/match/messages/matchUpdate' }
+      - { $ref: '#/channels/match/messages/pong' }
+      - { $ref: '#/channels/match/messages/error' }
+components:
+  schemas:
+    Envelope:
+      type: object
+      required: [type, version, payload]
+      properties:
+        type: { type: string }
+        version: { type: integer, const: 1 }
+        matchId: { type: string, format: uuid }
+        seq: { type: integer, description: 'On match.move: the seq of the last match.update the client saw.' }
+        traceId: { type: string }
+        payload: { type: object }
+    LudoConfig:
+      description: House rules; schema in rules-spec/ludo/house-rules.schema.json.
+      type: object
+    LudoMove:
+      oneOf:
+        - { type: object, required: [type], properties: { type: { const: roll } } }
+        - { type: object, required: [type, token], properties: { type: { const: move }, token: { type: integer } } }
+    MatchView:
+      type: object
+      required: [matchId, code, you, players, capacity, seq]
+      properties:
+        matchId: { type: string, format: uuid }
+        code: { type: string, pattern: '^\d{6}$' }
+        you: { type: integer, description: Seat of the receiving player }
+        players: { type: integer }
+        capacity: { type: integer }
+        seq: { type: integer, description: Sequence number to send back with the next move }
+        state: { type: object, description: 'Public game state (RULES.md §3) without "rng". Absent until the room is full.' }
+        events: { type: array, description: 'Events of the move just applied (RULES.md §9)' }
+        legal: { type: array, items: { $ref: '#/components/schemas/LudoMove' }, description: Moves this player may make now }
+        over: { type: boolean }
+  messages:
+    roomCreate:
+      name: room.create
+      summary: Create a private room; the creator takes seat 0.
+      payload:
+        type: object
+        required: [game, config]
+        properties:
+          game: { type: string, example: ludo }
+          config: { $ref: '#/components/schemas/LudoConfig' }
+    roomJoin:
+      name: room.join
+      payload: { type: object, required: [code], properties: { code: { type: string, pattern: '^\d{6}$' } } }
+    matchMove:
+      name: match.move
+      summary: Envelope must carry matchId and seq.
+      payload: { type: object, required: [move], properties: { move: { $ref: '#/components/schemas/LudoMove' } } }
+    matchResume:
+      name: match.resume
+      summary: Envelope must carry matchId; the server replies with match.update (events empty).
+      payload: { type: object }
+    ping:
+      name: ping
+      payload: { type: object }
+    roomCreated:
+      name: room.created
+      payload: { $ref: '#/components/schemas/MatchView' }
+    matchUpdate:
+      name: match.update
+      summary: Sent to every player when the match starts and after each move, and on resume.
+      payload: { $ref: '#/components/schemas/MatchView' }
+    pong:
+      name: pong
+      payload: { type: object }
+    error:
+      name: error
+      payload:
+        type: object
+        required: [code, message]
+        properties:
+          code:
+            enum: [BAD_REQUEST, UNKNOWN_GAME, INVALID_CONFIG, ROOM_NOT_FOUND, ROOM_FULL, NOT_IN_MATCH, NOT_STARTED, STALE_SEQ, ILLEGAL_MOVE]
+          message: { type: string }

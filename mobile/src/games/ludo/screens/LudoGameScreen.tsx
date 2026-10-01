@@ -5,6 +5,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { RootStackParamList } from '../../../app/navigation';
 import { BigButton } from '../../../core/design/BigButton';
+import { IconButton } from '../../../core/design/IconButton';
 import { Screen } from '../../../core/design/Screen';
 import { colors, spacing, typography } from '../../../core/design/tokens';
 import { Dice } from '../board/Dice';
@@ -72,7 +73,8 @@ export function LudoGameScreen({ navigation }: Props) {
     );
   }
 
-  const boardSize = Math.min(width - 2 * spacing.m, height * 0.6);
+  // Banner (~110), dice row (~100), gaps and system bars (~110) stay visible on 5-inch phones.
+  const boardSize = Math.min(width - 2 * spacing.m, height - 320);
   const currentColor = colors.seat[SEAT_COLORS[game.seats[game.current] ?? 0] ?? 'red'];
   const humanToRoll = currentController(match) === 'human' && game.phase === 'roll';
   const notice = eventMessage(match.lastEvents);
@@ -97,20 +99,22 @@ export function LudoGameScreen({ navigation }: Props) {
             })
           }
         />
-        <Dice
-          value={shownDice(game, match.lastEvents)}
-          enabled={humanToRoll}
-          color={currentColor}
-          label={t('ludo.roll')}
-          onRoll={() => dispatch(moveRequested({ type: 'roll' }))}
-        />
-        <BigButton
-          icon="🏠"
-          label={t('ludo.leave')}
-          variant="plain"
-          onPress={() => navigation.navigate('Home')}
-          testID="leave-game"
-        />
+        <View style={styles.diceRow}>
+          <IconButton
+            icon="🏠"
+            label={t('ludo.leave')}
+            onPress={() => navigation.navigate('Home')}
+            testID="leave-game"
+          />
+          <Dice
+            value={shownDice(game, match.lastRoll)}
+            enabled={humanToRoll}
+            color={currentColor}
+            label={t('ludo.roll')}
+            onRoll={() => dispatch(moveRequested({ type: 'roll' }))}
+          />
+          <View style={styles.spacer} />
+        </View>
       </View>
     </Screen>
   );
@@ -118,6 +122,13 @@ export function LudoGameScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', gap: spacing.s, padding: spacing.m },
+  diceRow: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  spacer: { width: 56 },
   banner: {
     alignSelf: 'stretch',
     borderWidth: 4,

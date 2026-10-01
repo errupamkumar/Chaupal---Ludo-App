@@ -51,6 +51,13 @@ export function HomeScreen({ navigation }: Props) {
         testID="play-classic"
       />
       <BigButton
+        icon="📶"
+        label={t('online.playFriend')}
+        variant="secondary"
+        onPress={() => navigation.navigate('OnlineLobby')}
+        testID="play-online"
+      />
+      <BigButton
         icon="🌐"
         label={t('home.changeLanguage')}
         variant="plain"

@@ -6,6 +6,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { IllegalMoveError } from '../../core/types';
 import { chooseMove } from '../ai/ludoBot';
+import { latestRoll, type LastRoll } from './status';
 import { apply, initialState, isTerminal, legalMoves, result } from '../engine/ludo';
 import type { LudoConfig, LudoEvent, LudoMove, LudoState } from '../engine/types';
 
@@ -16,6 +17,7 @@ export interface LudoMatchState {
   readonly controllers: readonly Controller[];
   readonly lastEvents: readonly LudoEvent[];
   readonly moveCount: number;
+  readonly lastRoll: LastRoll | null;
   readonly error: string | null;
 }
 
@@ -24,6 +26,7 @@ export const initialLudoMatch: LudoMatchState = {
   controllers: [],
   lastEvents: [],
   moveCount: 0,
+  lastRoll: null,
   error: null,
 };
 
@@ -59,6 +62,7 @@ const ludoMatchSlice = createSlice({
           game: applied.state,
           lastEvents: applied.events,
           moveCount: state.moveCount + 1,
+          lastRoll: latestRoll(applied.events, state.lastRoll),
           error: null,
         };
       } catch (error) {

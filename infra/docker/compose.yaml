@@ -10,6 +10,7 @@ x-app: &app
     SPRING_DATA_REDIS_HOST: redis
     MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
     CHAUPAL_TRACE_SAMPLING: "1.0"
+    CHAUPAL_IDENTITY_JWT_SECRET: ${CHAUPAL_IDENTITY_JWT_SECRET:?set CHAUPAL_IDENTITY_JWT_SECRET in .env}
     JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
   depends_on:
     postgres: { condition: service_healthy }
@@ -99,12 +100,11 @@ services:
   realtime-app:
     <<: *app
     build: { context: ../../backend, dockerfile: ../infra/docker/backend.Dockerfile, args: { APP: realtime-app } }
-    ports: ["8081:8081"]
+    ports: ["8085:8085"]
     environment:
       <<: *app-env
-      PORT: "8081"
+      PORT: "8085"
       MANAGEMENT_PORT: "9090"
-      CHAUPAL_MIGRATE_ON_START: "false"
 
   worker-app:
     <<: *app
@@ -113,7 +113,6 @@ services:
       <<: *app-env
       PORT: "8095"
       MANAGEMENT_PORT: "9095"
-      CHAUPAL_MIGRATE_ON_START: "false"
 
 volumes:
   postgres-data:

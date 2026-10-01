@@ -13,8 +13,11 @@ import {
   type Cell,
 } from './geometry';
 
+/** What the board draws; the RNG is not needed (and is hidden in online play). */
+export type BoardState = Pick<LudoState, 'config' | 'seats' | 'tokens' | 'current'>;
+
 export interface LudoBoardProps {
-  readonly game: LudoState;
+  readonly game: BoardState;
   readonly size: number;
   /** Tokens of the current player that may be tapped (highlighted). */
   readonly movableTokens: readonly number[];
@@ -38,33 +41,31 @@ function seatColor(seat: number): string {
 }
 
 function starPath(cx: number, cy: number, r: number) {
-  const path = Skia.Path.Make();
+  const builder = Skia.PathBuilder.Make();
   for (let i = 0; i < 10; i++) {
     const radius = i % 2 === 0 ? r : r * 0.45;
     const angle = (Math.PI / 5) * i - Math.PI / 2;
     const x = cx + radius * Math.cos(angle);
     const y = cy + radius * Math.sin(angle);
     if (i === 0) {
-      path.moveTo(x, y);
+      builder.moveTo(x, y);
     } else {
-      path.lineTo(x, y);
+      builder.lineTo(x, y);
     }
   }
-  path.close();
-  return path;
+  return builder.close().build();
 }
 
 function triangle(points: readonly [number, number][], cell: number) {
-  const path = Skia.Path.Make();
+  const builder = Skia.PathBuilder.Make();
   points.forEach(([x, y], i) =>
-    i === 0 ? path.moveTo(x * cell, y * cell) : path.lineTo(x * cell, y * cell),
+    i === 0 ? builder.moveTo(x * cell, y * cell) : builder.lineTo(x * cell, y * cell),
   );
-  path.close();
-  return path;
+  return builder.close().build();
 }
 
 /** Spreads tokens that share a cell so each stays visible and tappable. */
-function placeTokens(game: LudoState, cell: number): PlacedToken[] {
+function placeTokens(game: BoardState, cell: number): PlacedToken[] {
   const byCell = new Map<string, { player: number; token: number; at: Cell }[]>();
   game.tokens.forEach((row, player) =>
     row.forEach((position, token) => {

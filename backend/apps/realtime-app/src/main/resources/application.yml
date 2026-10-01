@@ -8,7 +8,7 @@ chaupal:
   roles: realtime
 
 server:
-  port: ${PORT:8081}
+  port: ${PORT:8085} # not 8081: React Native's Metro bundler uses it
 
 management:
   server:

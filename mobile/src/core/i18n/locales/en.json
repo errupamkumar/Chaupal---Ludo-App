@@ -41,5 +41,22 @@
     "place": "Place {{place}}",
     "playAgain": "Play again",
     "home": "Home"
+  },
+  "online": {
+    "playFriend": "Play with a friend (room code)",
+    "create": "Create a room",
+    "join": "Join with a code",
+    "codeLabel": "Room code",
+    "shareCode": "Tell your friend this code: {{code}}",
+    "waiting": "Waiting for your friend…",
+    "connecting": "Connecting…",
+    "reconnecting": "Connection lost, reconnecting…",
+    "friend": "Friend",
+    "errors": {
+      "OFFLINE": "Could not reach the server. Check your internet.",
+      "ROOM_NOT_FOUND": "No room with that code",
+      "ROOM_FULL": "That room is full",
+      "generic": "Something went wrong, please try again"
+    }
   }
 }

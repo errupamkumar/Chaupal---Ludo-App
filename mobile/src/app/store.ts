@@ -1,12 +1,14 @@
 import { configureStore } from '@reduxjs/toolkit';
 import type { KeyValueStore } from '../core/storage/kvStore';
 import { settingsReducer } from '../features/settings/settingsSlice';
+import { onlineReducer } from '../features/online/onlineSlice';
 import { ludoMatchReducer } from '../games/ludo/match/ludoMatchSlice';
 import { loadPersisted, savePersisted } from './persistence';
 
 export function createAppStore(storage: KeyValueStore) {
   const store = configureStore({
-    reducer: { settings: settingsReducer, ludoMatch: ludoMatchReducer },
+    // Online state is not persisted: after a restart the server is the source of truth.
+    reducer: { settings: settingsReducer, ludoMatch: ludoMatchReducer, online: onlineReducer },
     preloadedState: loadPersisted(storage),
   });
   let saved = store.getState();

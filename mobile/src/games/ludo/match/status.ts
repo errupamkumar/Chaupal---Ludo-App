@@ -41,11 +41,21 @@ export function turnMessage(
   return { key: game.phase === 'move' ? 'ludo.pickToken' : 'ludo.yourTurn' };
 }
 
-/** The dice face to show: the pending value, else the last roll. */
-export function shownDice(game: LudoState, events: readonly LudoEvent[]): number | null {
-  if (game.dice !== null) {
-    return game.dice;
-  }
+export interface LastRoll {
+  readonly player: number;
+  readonly value: number;
+}
+
+/** The latest roll among `events`, else the previous one: the dice keeps showing it. */
+export function latestRoll(
+  events: readonly LudoEvent[],
+  previous: LastRoll | null,
+): LastRoll | null {
   const rolled = [...events].reverse().find(event => event.type === 'rolled');
-  return rolled?.type === 'rolled' ? rolled.value : null;
+  return rolled?.type === 'rolled' ? { player: rolled.player, value: rolled.value } : previous;
+}
+
+/** The dice face to show: the pending value, else the last roll of anyone. */
+export function shownDice(game: Pick<LudoState, 'dice'>, lastRoll: LastRoll | null): number | null {
+  return game.dice ?? lastRoll?.value ?? null;
 }
