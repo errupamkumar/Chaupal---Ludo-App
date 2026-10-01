@@ -1,0 +1,359 @@
+{
+  "description": "House-rule configs that every Ludo engine must reject (RULES.md \u00a72, house-rules.schema.json).",
+  "cases": [
+    {
+      "name": "unknown key",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher",
+        "blocks": true
+      }
+    },
+    {
+      "name": "missing endCondition",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ]
+      }
+    },
+    {
+      "name": "missing extraTurnOnSix",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "missing entryRolls",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "null safeSquares",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": null,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "1 player",
+      "config": {
+        "players": 1,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "5 players",
+      "config": {
+        "players": 5,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "0 tokens",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 0,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "empty entry rolls",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "entry roll 7",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          7
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "duplicate entry rolls",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6,
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "forfeit after 7 sixes",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 7,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "safe square 52",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          52
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "unknown end condition",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "never"
+      }
+    },
+    {
+      "name": "unwinnable: entry only on six but every six forfeits",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 1,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    }
+  ]
+}

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
@@ -31,6 +33,19 @@ class MatchRedisStoreTest {
     when(values.setIfAbsent(anyString(), anyString(), any(Duration.class)))
         .thenReturn(false, false, true);
     assertThat(store().reserveRoomCode(UUID.randomUUID())).matches("\\d{6}");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void releasesACodeOnlyThroughTheOwnerCheckingScript() {
+    StringRedisTemplate redis = mock(StringRedisTemplate.class);
+    UUID matchId = UUID.randomUUID();
+    new MatchRedisStore(redis).releaseRoomCode("123456", matchId);
+    verify(redis)
+        .execute(
+            any(org.springframework.data.redis.core.script.RedisScript.class),
+            eq(java.util.List.of("room:123456")),
+            eq(matchId.toString()));
   }
 
   @Test

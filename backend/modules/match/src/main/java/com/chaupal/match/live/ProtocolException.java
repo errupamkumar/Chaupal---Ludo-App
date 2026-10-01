@@ -15,7 +15,11 @@ public class ProtocolException extends RuntimeException {
     NOT_IN_MATCH,
     NOT_STARTED,
     STALE_SEQ,
-    ILLEGAL_MOVE
+    ILLEGAL_MOVE,
+    RATE_LIMITED,
+    JOIN_LOCKED,
+    ROOM_EXPIRED,
+    INTERNAL
   }
 
   private final Code code;

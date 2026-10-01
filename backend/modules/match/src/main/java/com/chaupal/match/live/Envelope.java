@@ -9,7 +9,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
  * JSON tree so the codec can later switch to Protobuf without touching game logic.
  */
 public record Envelope(
-    String type,
+    @Nullable String type,
     int version,
     @Nullable String matchId,
     @Nullable Long seq,
@@ -22,6 +22,7 @@ public record Envelope(
   public static final String ROOM_CREATE = "room.create";
 
   public static final String ROOM_JOIN = "room.join";
+  public static final String ROOM_LEAVE = "room.leave";
   public static final String MATCH_MOVE = "match.move";
   public static final String MATCH_RESUME = "match.resume";
   public static final String PING = "ping";

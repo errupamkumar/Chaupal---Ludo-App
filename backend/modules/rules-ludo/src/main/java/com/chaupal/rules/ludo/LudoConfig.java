@@ -29,6 +29,9 @@ public record LudoConfig(
   }
 
   public LudoConfig {
+    if (entryRolls == null || safeSquares == null || endCondition == null) {
+      throw new InvalidConfigException("entryRolls, safeSquares and endCondition are required");
+    }
     requireRange("players", players, 2, 4);
     requireRange("tokensPerPlayer", tokensPerPlayer, 1, 4);
     requireRange("forfeitAfterConsecutiveSixes", forfeitAfterConsecutiveSixes, 0, 6);

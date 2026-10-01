@@ -113,4 +113,12 @@ describe('FR-01 guest sign-in client', () => {
     client.signOut();
     expect(storage.getString(SESSION_KEY)).toBeUndefined();
   });
+
+  it('shares one sign-in between parallel callers (no self-inflicted token reuse)', async () => {
+    const { fn } = fakeFetch([{ status: 201, body: tokens('p1') }]);
+    const client = new AuthClient('http://api', createMemoryStore(), fn, () => 1_000);
+    const [a, b] = await Promise.all([client.session(), client.session()]);
+    expect(a).toEqual(b);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
 });

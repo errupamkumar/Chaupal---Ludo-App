@@ -174,4 +174,38 @@ describe('FR-08 match socket', () => {
     ]);
     expect(backoffDelay(3, () => 0)).toBe(2000);
   });
+
+  it('drops a half-open connection after missed pongs, then reconnects', async () => {
+    const { client, sockets, timers } = setup();
+    await client.connect();
+    sockets[0]!.onopen?.();
+    const beat = timers.intervals[0]!.fn;
+    beat(); // ping 1
+    beat(); // ping 2
+    expect(sockets[0]!.closed).toBe(false);
+    beat(); // no pong for two beats: close
+    expect(sockets[0]!.closed).toBe(true);
+
+    sockets[0]!.onclose?.();
+    expect(timers.timeouts).toHaveLength(1); // reconnect scheduled
+  });
+
+  it('counts any message as proof of life', async () => {
+    const { client, sockets, timers } = setup();
+    await client.connect();
+    sockets[0]!.onopen?.();
+    const beat = timers.intervals[0]!.fn;
+    beat();
+    beat();
+    sockets[0]!.receive({ type: 'pong', version: 1, payload: {} });
+    beat();
+    expect(sockets[0]!.closed).toBe(false);
+  });
+
+  it('does not send before the connection is open', async () => {
+    const { client, sockets } = setup();
+    await client.connect();
+    expect(client.send('ping', {})).toBe(false);
+    expect(sockets[0]!.sent).toHaveLength(0);
+  });
 });

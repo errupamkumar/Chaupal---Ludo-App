@@ -40,4 +40,26 @@ describe('NFR-Offline app state persistence', () => {
     expect(loaded.settings.language).toBeNull();
     expect(loaded.ludoMatch.game).toBeNull();
   });
+
+  it('drops a saved offline match whose rules, seed or seats no longer make sense', () => {
+    const storage = createMemoryStore();
+    const first = createAppStore(storage);
+    first.dispatch(offlineMatchStarted({ config: quick, seed, controllers: ['human', 'bot'] }));
+    const saved = JSON.parse(storage.getString(PERSIST_KEY) as string);
+
+    writeJson(storage, PERSIST_KEY, {
+      ...saved,
+      ludoMatch: { ...saved.ludoMatch, game: { ...saved.ludoMatch.game, config: { players: 9 } } },
+    });
+    expect(loadPersisted(storage).ludoMatch.game).toBeNull();
+
+    writeJson(storage, PERSIST_KEY, {
+      ...saved,
+      ludoMatch: { ...saved.ludoMatch, controllers: ['human'] },
+    });
+    expect(loadPersisted(storage).ludoMatch.game).toBeNull();
+
+    writeJson(storage, PERSIST_KEY, saved);
+    expect(loadPersisted(storage).ludoMatch.game).not.toBeNull();
+  });
 });

@@ -33,6 +33,7 @@ class MatchRecordWriter {
   private static final Field<JSONB> MOVES = field(name("moves"), SQLDataType.JSONB);
   private static final Field<JSONB> PLAYERS = field(name("players"), SQLDataType.JSONB);
   private static final Field<JSONB> RANKING = field(name("ranking"), SQLDataType.JSONB);
+  private static final Field<String> OUTCOME = field(name("outcome"), SQLDataType.VARCHAR);
   private static final Field<OffsetDateTime> FINISHED_AT =
       field(name("finished_at"), SQLDataType.TIMESTAMPWITHTIMEZONE);
 
@@ -47,7 +48,7 @@ class MatchRecordWriter {
   @ApplicationModuleListener
   void on(MatchFinished finished) {
     dsl.insertInto(RECORDS)
-        .columns(MATCH_ID, GAME, SEED, CONFIG, MOVES, PLAYERS, RANKING, FINISHED_AT)
+        .columns(MATCH_ID, GAME, SEED, CONFIG, MOVES, PLAYERS, RANKING, OUTCOME, FINISHED_AT)
         .values(
             finished.matchId(),
             finished.game(),
@@ -56,6 +57,7 @@ class MatchRecordWriter {
             JSONB.valueOf(finished.moves()),
             JSONB.valueOf(json.writeValueAsString(finished.players())),
             JSONB.valueOf(json.writeValueAsString(finished.ranking())),
+            finished.outcome(),
             OffsetDateTime.ofInstant(finished.finishedAt(), ZoneOffset.UTC))
         .onConflictDoNothing()
         .execute();

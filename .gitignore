@@ -19,6 +19,8 @@ Thumbs.db
 .gradle/
 build/
 build-ide/
+# VS Code Java extension output
+bin/
 out/
 !gradle/wrapper/gradle-wrapper.jar
 *.log

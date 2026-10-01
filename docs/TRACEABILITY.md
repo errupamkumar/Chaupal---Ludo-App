@@ -8,14 +8,14 @@ Status: **Planned** · **In progress** · **Done** (tests green) · **Deferred**
 
 | ID | Requirement (short) | Milestone | Modules | Code | Tests | Status |
 |---|---|---|---|---|---|---|
-| FR-01 | One-tap sign-in (Google, OTP auto-read, Truecaller); guest play | M1 (guest), M2 (Google, OTP, Truecaller) | identity; mobile `features/onboarding` | | | Planned |
-| FR-02 | Language picker with voice sample; switch any time | M1 | mobile `core/i18n`, `features/onboarding` | | | Planned |
-| FR-03 | Ludo with desi house rules | M1 | rules (ludo); mobile `games/ludo` | | | Planned |
+| FR-01 | One-tap sign-in (Google, OTP auto-read, Truecaller); guest play | M1 (guest), M2 (Google, OTP, Truecaller) | identity; mobile `core/network` | `AuthService`, `AuthController`, `IdentityRepository`; `authClient.ts` | `GuestAuthIntegrationTest`, `JwtPropertiesTest`; `authClient.test.ts` | In progress (guest done) |
+| FR-02 | Language picker with voice sample; switch any time | M1 | mobile `core/i18n`, `features/onboarding` | `languages.ts`, `i18n.ts`, `LanguagePickerScreen`, `settingsSlice` | `i18n.test.ts` (all keys in all languages), `store.test.ts` | In progress (voice sample stubbed) |
+| FR-03 | Ludo with desi house rules | M1 | rules, rules-ludo; mobile `games/ludo` | `rules-spec/ludo/*`; `LudoRules`, `LudoConfig`; `ludo.ts`, `config.ts` | `LudoConformanceTest`, `LudoTracesConformanceTest`, `LudoPropertiesTest`, `LudoConfigTest`; `ludo.conformance.test.ts`, `ludo.traces.conformance.test.ts`, `ludo.property.test.ts`, `config.test.ts` | Done |
 | FR-04 | Chaupar (cowries) and Bagh-Bakri | M2 | rules (chaupar, baghbakri); mobile `games/*` | | | Planned |
 | FR-05 | Snakes & Ladders (family/kids) | M2 | rules (snakesladders); mobile `games/snakesladders` | | | Planned |
-| FR-06 | Offline vs computer (3 levels) and pass-and-play | M1 (Ludo, 1 level), M2 (all) | mobile `games/*/ai`, `features/play` | | | Planned |
-| FR-07 | Online 2–4 matchmaking and private rooms by 6-digit code | M1 (private room), M2 (matchmaking) | matchmaking, match; realtime-app | | | Planned |
-| FR-08 | Reconnect within 60 s; bot plays meanwhile | M1 (resume by seq), M2 (bot turn) | match; mobile `core/network` | | | Planned |
+| FR-06 | Offline vs computer (3 levels) and pass-and-play | M1 (Ludo, 1 level), M2 (all) | mobile `games/ludo/ai`, `games/ludo/match` | `ludoBot.ts`, `ludoMatchSlice.ts`, `LudoGameScreen`, `LudoResultScreen` | `ludoBot.test.ts`, `ludoMatchSlice.test.ts`, `status.test.ts`, `presets.test.ts` | In progress (1 level, no pass-and-play yet) |
+| FR-07 | Online 2–4 matchmaking and private rooms by 6-digit code | M1 (private room), M2 (matchmaking) | match; realtime-app; mobile `features/online` | `MatchService`, `LiveMatch`, `MatchWebSocketHandler`, `MatchRedisStore`; `onlineService.ts`, `OnlineLobbyScreen` | `OnlineMatchIntegrationTest`, `LiveMatchTest`, `MatchRedisStoreTest`; `onlineSlice.test.ts`, `onlineService.test.ts` | In progress (private rooms done) |
+| FR-08 | Reconnect within 60 s; bot plays meanwhile | M1 (resume by seq), M2 (bot turn) | match; mobile `core/network` | `match.resume` handling; `matchSocket.ts` | `OnlineMatchIntegrationTest` (resume), `matchSocket.test.ts` | In progress (resume done, bot takeover F-06) |
 | FR-09 | Rewarded ads; interstitials ≤ 1 per 3 matches | M2 | ads, economy; mobile `core/sdk/ads` | | | Planned |
 | FR-10 | Daily login reward; free daily league tickets | M2 | economy, liveops | | | Planned |
 | FR-11 | Voice chat in private rooms and with friends; mute/report | M3 | moderation; mobile `core/sdk/voice` | | | Planned |
@@ -40,10 +40,10 @@ Status: **Planned** · **In progress** · **Done** (tests green) · **Deferred**
 | NFR-Devices | Android 8.0+ (API 26), 2 GB RAM | minSdk 26; low-end emulator profile; device lab list | M1 onward | Planned |
 | NFR-Performance | Cold start ≤ 5 s; ≥ 30 fps; battery ≤ 8 %/30 min | Macrobenchmark / Flashlight on low-end profile | M1 onward | Planned |
 | NFR-Network | Playable on unstable 3G; ≤ 1 MB per online Ludo match | Delta protocol; bandwidth test with network shaping | M1–M2 | Planned |
-| NFR-Offline | Offline modes fully offline; progress syncs later | Maestro flow with network disabled; sync-queue tests | M1–M2 | Planned |
+| NFR-Offline | Offline modes fully offline; progress syncs later | Offline match needs no network; state persisted in MMKV (`store.test.ts`); verified on emulator. Sync queue in M2 | M1–M2 | In progress |
 | NFR-Reliability | Crash-free ≥ 99.5 %; ANR < 0.47 % | Crashlytics dashboards; probes and smoke tests (`DeployableSmokeTest`) | M0 onward | In progress |
 | NFR-Backend | India region; p95 < 150 ms; 50k concurrent | Load tests (Gatling/k6) at scaled ratio | M2 onward | Planned |
-| NFR-Security | Server-authoritative dice/shuffles; anti-cheat; ASVS L2 | Engine move validation tests; seq replay tests; security scans | M1 onward | Planned |
+| NFR-Security | Server-authoritative dice/shuffles; anti-cheat; ASVS L2 | JWT on every API/WebSocket call; refresh rotation + reuse revocation; 8 KB message cap; seq replay protection. Rate limits pending (F-04) | M1 onward | In progress |
 | NFR-Privacy | DPDP: consent, minimisation, deletion, no contact upload | Consent flow tests; deletion job tests; data inventory | M2–M3 | Planned |
 | NFR-Accessibility | ≥ 48 dp targets; 5-inch readable; icon + voice prompt | Component tests; lint rule on touch targets; manual checklist | M1 onward | Planned |
 
@@ -58,5 +58,5 @@ Status: **Planned** · **In progress** · **Done** (tests green) · **Deferred**
 | CR-5 | No paid random loot boxes; exact contents shown | Catalogue schema requires fixed contents; tests | M3 | Planned |
 | CR-6 | Under-18: no stranger voice, daily spend cap, playtime reminders | Compliance module tests | M3 | Planned |
 | CR-7 | DPDP: consent, minimisation, deletion within SLA, no contact upload | Deletion job tests; ArchUnit (no contacts permission use) | M2–M3 | Planned |
-| CR-8 | Dice, shuffles and outcomes server-authoritative online | Realtime integration tests (client-sent results rejected) | M1 | Planned |
+| CR-8 | Dice, shuffles and outcomes server-authoritative online | Server rolls from a hidden seed; moves checked against legalMoves + seq; `OnlineMatchIntegrationTest`, `LiveMatchTest` (seed hidden, out-of-turn, stale seq); engine property `onlyTheCurrentPlayerMayAct` | M1 | Done |
 | CR-9 | Rewarded "extra dice roll" only offline vs computer (decision Q3, 2026-10-01) | Ads placement config schema + compliance test | M2 | Planned |

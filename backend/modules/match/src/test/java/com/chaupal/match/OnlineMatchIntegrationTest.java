@@ -26,7 +26,13 @@ import tools.jackson.databind.node.ObjectNode;
 /** Two real WebSocket clients play an online match through the server (FR-07, CR-8). */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {"chaupal.roles=realtime", "management.server.port=0"})
+    properties = {
+      "chaupal.roles=realtime",
+      "management.server.port=0",
+      // test bots play far faster than people; the default limits are tested separately
+      "chaupal.match.message-burst=10000",
+      "chaupal.match.messages-per-second=10000"
+    })
 @Import(InfrastructureContainers.class)
 @Tag("FR-07")
 @Tag("CR-8")
@@ -173,8 +179,9 @@ class OnlineMatchIntegrationTest {
       Room room = createRoom(host);
       friend.send("room.join", null, null, payload(Map.of("code", room.code())));
       friend.awaitType("match.update");
+      // A full room frees its code at once, so the code no longer finds anything.
       third.send("room.join", null, null, payload(Map.of("code", room.code())));
-      assertThat(errorCode(third)).isEqualTo("ROOM_FULL");
+      assertThat(errorCode(third)).isEqualTo("ROOM_NOT_FOUND");
 
       third.sendRaw("{not json");
       assertThat(errorCode(third)).isEqualTo("BAD_REQUEST");
@@ -232,6 +239,22 @@ class OnlineMatchIntegrationTest {
       await().atMost(Duration.ofSeconds(5)).until(() -> !first.isOpen());
       second.send("ping", null, null, payload(Map.of()));
       second.awaitType("pong");
+    }
+  }
+
+  @Test
+  void leavingHandsTheSeatToAutomaticPlayAndTheMatchContinues() throws Exception {
+    try (TestPlayer host = guest();
+        TestPlayer friend = guest()) {
+      Room room = createRoom(host);
+      friend.send("room.join", null, null, payload(Map.of("code", room.code())));
+      friend.awaitType("match.update");
+      host.awaitType("match.update");
+
+      host.send("room.leave", room.matchId(), null, payload(Map.of()));
+      // The host's turns are now played by the server; the friend keeps receiving updates.
+      JsonNode update = friend.await(m -> m.path("payload").path("left").toString().contains("0"));
+      assertThat(update.path("payload").path("left").get(0).asInt()).isZero();
     }
   }
 

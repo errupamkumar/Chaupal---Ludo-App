@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param ranking seats in finishing order
  * @param config the house rules as JSON
  * @param moves the move log as a JSON array
+ * @param outcome {@code COMPLETED}, or {@code ABANDONED} when no human was playing any more
  */
 public record MatchFinished(
     UUID matchId,
@@ -21,6 +22,7 @@ public record MatchFinished(
     String moves,
     List<String> players,
     List<Integer> ranking,
+    String outcome,
     Instant finishedAt) {
 
   public MatchFinished {

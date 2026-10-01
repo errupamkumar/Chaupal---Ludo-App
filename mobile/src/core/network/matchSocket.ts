@@ -46,6 +46,8 @@ export const HEARTBEAT_MS = 10_000;
 export const BACKOFF_BASE_MS = 500;
 export const BACKOFF_MAX_MS = 8_000;
 export const PROTOCOL_VERSION = 1;
+/** Heartbeats without a pong before the connection is treated as dead (half-open sockets). */
+export const MAX_MISSED_PONGS = 2;
 
 /** Delay before reconnect attempt `attempt` (0-based): 0.5 s doubling to 8 s, 50–100 % jitter. */
 export function backoffDelay(attempt: number, random: () => number): number {
@@ -62,6 +64,8 @@ const defaultTimers: Timers = {
 
 export class MatchSocket {
   private socket: SocketLike | null = null;
+  private open = false;
+  private missedPongs = 0;
   private heartbeat: unknown = null;
   private reconnectTimer: unknown = null;
   private attempt = 0;
@@ -102,8 +106,9 @@ export class MatchSocket {
     socket.onerror = () => undefined; // onclose follows and handles reconnection
   }
 
+  /** Sends if the connection is open (React Native's WebSocket throws while still connecting). */
   send(type: string, payload: unknown, extra: { matchId?: string; seq?: number } = {}): boolean {
-    if (!this.socket) {
+    if (!this.socket || !this.open) {
       return false;
     }
     const envelope: Envelope = { type, version: PROTOCOL_VERSION, ...extra, payload };
@@ -114,6 +119,7 @@ export class MatchSocket {
   close(): void {
     this.closedByUser = true;
     this.stopTimers();
+    this.open = false;
     this.socket?.close();
     this.socket = null;
     this.options.onStatus('closed');
@@ -121,11 +127,23 @@ export class MatchSocket {
 
   private opened(): void {
     this.attempt = 0;
+    this.open = true;
+    this.missedPongs = 0;
     this.options.onStatus('open');
-    this.heartbeat = this.timers.setInterval(() => this.send('ping', {}), HEARTBEAT_MS);
+    this.heartbeat = this.timers.setInterval(() => this.beat(), HEARTBEAT_MS);
     if (this.resumeMatchId) {
       this.send('match.resume', {}, { matchId: this.resumeMatchId });
     }
+  }
+
+  /** Sends a ping; after too many unanswered pings, drops the half-open socket to reconnect. */
+  private beat(): void {
+    if (this.missedPongs >= MAX_MISSED_PONGS) {
+      this.socket?.close();
+      return;
+    }
+    this.missedPongs += 1;
+    this.send('ping', {});
   }
 
   private received(data: unknown): void {
@@ -134,6 +152,7 @@ export class MatchSocket {
     }
     try {
       const envelope = JSON.parse(data) as Envelope;
+      this.missedPongs = 0; // any message proves the connection is alive
       if (envelope.type !== 'pong') {
         this.options.onMessage(envelope);
       }
@@ -147,6 +166,7 @@ export class MatchSocket {
       return; // an old socket closing after a reconnect
     }
     this.socket = null;
+    this.open = false;
     this.stopTimers();
     if (!this.closedByUser) {
       this.scheduleReconnect();

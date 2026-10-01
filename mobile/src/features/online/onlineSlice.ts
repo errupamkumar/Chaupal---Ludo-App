@@ -58,7 +58,24 @@ interface UpdatePayload {
   over?: boolean;
 }
 
+/** Errors that only mean "you were a moment late"; the next update fixes the screen. */
+const SILENT_ERRORS = ['STALE_SEQ', 'RATE_LIMITED'];
+
+/** Updates from another match (one we left) or older than what we have are ignored. */
+function isRelevant(state: OnlineState, update: UpdatePayload): boolean {
+  if (state.phase === 'idle') {
+    return false;
+  }
+  if (state.matchId !== null && update.matchId !== state.matchId) {
+    return false;
+  }
+  return state.seq === null || update.seq >= state.seq;
+}
+
 function applyUpdate(state: OnlineState, update: UpdatePayload): OnlineState {
+  if (!isRelevant(state, update)) {
+    return state;
+  }
   const started = update.state !== undefined;
   return {
     ...state,
@@ -94,8 +111,10 @@ const onlineSlice = createSlice({
         case 'room.created':
         case 'match.update':
           return applyUpdate(state, payload as unknown as UpdatePayload);
-        case 'error':
-          return { ...state, error: String(payload.code ?? 'UNKNOWN') };
+        case 'error': {
+          const code = String(payload.code ?? 'UNKNOWN');
+          return SILENT_ERRORS.includes(code) ? state : { ...state, error: code };
+        }
         default:
           return state;
       }

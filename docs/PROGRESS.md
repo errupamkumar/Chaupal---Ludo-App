@@ -6,8 +6,8 @@ Source of truth: [BRD.md](BRD.md) · Build rules: [BUILD_PROMPT.md](BUILD_PROMPT
 
 | Milestone | State | Notes |
 |---|---|---|
-| M0 Foundations | **In progress** — backend green and running locally; mobile skeleton and review pending | See M0 status below |
-| M1 Walking skeleton | Planned | Plan below |
+| M0 Foundations | **Mostly done** — open items listed under "M0/M1 status" | Review in progress |
+| M1 Walking skeleton | **Playable** — offline and online Ludo verified on an emulator; open items listed below | Review in progress |
 | M2 BRD Phase 1 (MVP) | Not started | |
 | M3 BRD Phase 2 | Not started | |
 | M4 BRD Phase 3 | Not started | |
@@ -106,27 +106,61 @@ Goal: guest sign-in → language picker → offline Ludo vs computer → result;
 
 ---
 
-## M0 status (2026-10-01, 03:30 IST)
+## M0/M1 status (2026-10-01, 14:00 IST)
 
-**Blocker:** from about 02:45 the Wi-Fi link dropped to 4–8 KB/s in total (measured on the adapter; no local process was using the bandwidth). Gradle 9.8.0 (~140 MB), the backend dependencies and the Android SDK packages cannot download at that rate, so **nothing below has been compiled or tested yet.** Two resumable downloads keep running: the Gradle distribution (`curl -C -` into `~/.gradle/wrapper/dists`) and the Android SDK install.
+The earlier network outage (02:45–10:00) is over; everything below was built and run.
 
-| Task | State | Notes |
+### Milestone 0
+
+| Task | State | Evidence / open items |
 |---|---|---|
-| M0-T1 Repo hygiene | Written | git initialised; `.gitignore`, `.gitattributes`, `.editorconfig`, README, CONTRIBUTING, CHANGELOG, ADR template |
-| M0-T2 Backend build | **Done — `./gradlew build` green** | Gradle wrapper 9.8.0 (jar SHA-256 verified against gradle.org), version catalog, convention plugins (java, module, critical-module with PIT, app), Checkstyle and SpotBugs config |
-| M0-T3 Backend skeleton | **Done — 22 tests green; apps run locally** | `platform` module (deployment roles, Clock, common config, Testcontainers fixtures, shared smoke test), 3 apps, `architecture-tests` (Modulith verify, ArchUnit rules) |
-| M0-T4 Mobile skeleton | Not started | Android SDK now installed (platforms 36/37.0, build-tools 36/37, NDK 27.1, CMake, emulator, API 26 image) |
-| M0-T5 Local stack | Postgres + Redis verified; observability images not yet pulled | Host ports 5433/6380 avoid the native PostgreSQL/Redis on this machine |
-| M0-T6 CI | Written | Not linted (`actionlint` needs a download) |
-| M0-T7 Observability | Written | `promtool check rules` not run (needs the Prometheus image) |
-| M0-T8 Docs | Done | ARCHITECTURE, ADR-0001…0008, TRACEABILITY, RUNBOOK skeleton |
-| M0-T9 Review | Not started | After everything is green |
+| M0-T1 Repo hygiene | ✅ Done | Conventional Commits in git history |
+| M0-T2 Backend build | ✅ Done | `./gradlew build` green; Spotless failures observed and fixed; coverage + PIT gates enforced |
+| M0-T3 Backend skeleton | ✅ Done | Modulith verify + ArchUnit pass; probes and Prometheus verified; ECS JSON logs carry `traceId` (seen in api-app log). ☐ "no currency transfer" ArchUnit rule moves to M2 with the economy module (nothing to check yet) |
+| M0-T4 Mobile skeleton | ✅ Done | RN 0.87, New Arch, TS strict, ESLint/Prettier/Jest green; `assembleDebug` built; app runs on an API 26 emulator in Hindi. SDK interfaces are added with the feature that uses them (voice stub now; ads, billing, analytics, crash, push in M2–M3) to avoid dead code |
+| M0-T5 Local stack | 🟡 Partly | Postgres + Redis used daily. ☐ observability images and the three app images not yet built/pulled in compose; ☐ non-root image check |
+| M0-T6 CI | 🟡 Written, not run | No GitHub remote yet. ☐ actionlint; ☐ first green CI run |
+| M0-T7 Observability | 🟡 Written | ☐ `promtool check rules`; ☐ dashboards provisioned in compose |
+| M0-T8 Docs | ✅ Done | ARCHITECTURE, ADR-0001…0008, TRACEABILITY, RUNBOOK skeleton, AsyncAPI, OpenAPI export |
+| M0-T9 Review | ⏳ Running | Independent reviewer subagent on `5fba134..HEAD` |
 
-### To verify once the network is back
+### Milestone 1
 
-- Docker image tags pinned from memory (Redpanda v24.2.7, OTel collector 0.111.0, Tempo 2.6.0, Prometheus v2.54.1, Grafana 11.2.0) and GitHub Action versions (`trivy-action@0.28.0`, `*/v5`); bump to current.
-- Add Gradle dependency locking so the Trivy filesystem scan sees backend dependencies.
-- Plugin compatibility with Gradle 9.8 and the configuration cache (PIT, SpotBugs).
+| Task | State | Evidence / open items |
+|---|---|---|
+| M1-T1 Ludo rules spec | ✅ | RULES.md, schema (with cross-field rule found by property testing), presets, **26** hand-written fixtures |
+| M1-T2 Deterministic RNG | ✅ | HMAC-SHA256 counter mode (ADR-0007, chosen over PCG32 for unpredictability); vectors from an independent Node implementation pass in Java and TS |
+| M1-T3 Java Ludo engine | ✅ | 26/26 fixtures, 18/18 traces, jqwik properties; PIT **98 %**, line coverage **99 %** |
+| M1-T4 TS Ludo engine | 🟡 | 26/26 fixtures, 18/18 traces, fast-check properties. ☐ differential test target was ≥ 1,000 random games; 18 full recorded games (≈ 2,600 moves) replayed so far — raise to 1,000 in CI |
+| M1-T5 Ludo AI | ✅ (TS) | Always legal; 90 % vs random in 4-token games. Java bot for disconnected players arrives with FR-08 bot takeover (M2) |
+| M1-T6 Guest identity | 🟡 | Guest sign-in, JWT, rotation, reuse revokes family — integration-tested. ☐ rate limiting (Bucket4j) not yet added |
+| M1-T7 Realtime match | ✅ | Two-client test plays a full match; illegal, out-of-turn, duplicate (stale seq) rejected; resume returns current state; seed hidden; 8 KB message cap |
+| M1-T8 Match persistence | ✅ | Modulith outbox → `match.match_records`; `MatchRecordWriterTest` proves one row under redelivery and that a stored record replays to the same ranking; verified with a live 140-move match. Listener runs in realtime-app while Kafka is off (ADR-0006) |
+| M1-T9 Mobile flow | 🟡 | Language picker, home, offline vs computer, result, online lobby + game; reconnect/backoff/resume unit-tested. Verified by hand on the emulator (offline match; online match vs `tools/friend-bot.mjs`). ☐ Maestro E2E flow; ☐ two real devices |
+| M1-T10 Review and record | ⏳ | Reviewer running; TRACEABILITY updated |
+
+### Not yet started (Definition of Done items)
+
+- Release AAB, base download size per ABI (≤ 30 MB), cold start and fps on the low-end profile.
+- Load test (from M2).
+- Hindi and Bhojpuri strings need review by native speakers.
+- Refresh token stored unencrypted in MMKV (follow-up F-08: Android Keystore).
+- Release endpoints (India region) — app currently points at `10.0.2.2` dev addresses (F-07).
+- jOOQ open-source edition warns that PostgreSQL 16 is older than it officially supports; decide: upgrade Postgres pin, or accept (follow-up F-09).
+
+### Follow-ups
+
+| ID | Item |
+|---|---|
+| F-01 | Test that boots each app with its real port config |
+| F-02 | Two-app migration test against one database (missed the `*:future` case) |
+| F-03 | jOOQ code generation once schemas grow |
+| F-04 | Bucket4j rate limits on auth and WebSocket messages |
+| F-05 | Redis snapshot restore on a different node (ADR-0008 failover) |
+| F-06 | Turn timer + bot takeover for disconnected players (FR-08) |
+| F-07 | Build-time endpoint configuration for release |
+| F-08 | Encrypt refresh token with Android Keystore |
+| F-09 | jOOQ edition vs PostgreSQL 16 support |
 
 ## Evidence log
 
@@ -140,5 +174,16 @@ Goal: guest sign-in → language picker → offline Ludo vs computer → result;
 - VS Code's Java "Gradle Build Server" imported `build-logic` standalone with Gradle 8.9 and deleted its generated accessors mid-build. Fix: standalone builds of build-logic write to `build-ide/`; workspace settings exclude it from import.
 - Test-fixture source sets had no BOM → all source sets now get the Spring Boot and Modulith BOMs.
 - `chaupal-common.yml` set `management.server.port`, and imported files override the importer, so all apps fought over :9090. Port now set per app only. **Follow-up:** add a test that boots an app with its real ports config (smoke tests override the port with 0, which is why they missed this).
-- Ports clashing on this machine: native PostgreSQL on 5432 and a Windows service on 8090 → compose uses 5433/6380, realtime-app uses 8081.
+- Ports clashing on this machine: native PostgreSQL on 5432 and a Windows service on 8090 → compose uses 5433/6380. realtime-app later moved to **8085** because React Native's Metro bundler owns 8081 (the emulator loads bundles from the host at 10.0.2.2:8081).
 - `~/.testcontainers.properties` set to Docker Desktop's pipe (`dockerDesktopLinuxEngine`); documented for other Windows developers in README (to do).
+- 2026-10-01 12:00 shared engines: Java `:rules` PIT 96 %, `:rules-ludo` PIT 98 % / line 99 %; TS 26/26 fixtures + 18/18 traces.
+- 2026-10-01 13:00 `./gradlew build` → BUILD SUCCESSFUL, **129** backend tests, 0 failed (incl. `OnlineMatchIntegrationTest`: two WebSocket clients play a full match; record lands in Postgres).
+- 2026-10-01 13:20 `assembleDebug -PreactNativeArchitectures=x86_64` → BUILD SUCCESSFUL (after fixing the space-in-path clang issue with a `D:\AndroidSdk` junction).
+- 2026-10-01 13:30–13:40 emulator (API 26, 2 GB RAM): app runs in Hindi; offline Ludo turn cycle works; online room 568258 created in the app, joined by friend-bot, 25 turns played (32 rolls, 17 moves seen by the friend).
+- 2026-10-01 13:45 mobile `jest` → **137** tests passed; `tsc --noEmit` and `eslint --max-warnings 0` clean.
+
+### More issues found and fixed
+
+- Android SDK packages were never installed by the first attempts (licences piped into a `.bat` were ignored); fixed by feeding answers from a file.
+- NDK linking failed: with a space in the SDK path, CMake used the 8.3 short name `CLANG_~1.EXE`, so clang ran in C mode and skipped libc++. Fixed by a junction `D:\AndroidSdk` (no spaces).
+- Jackson drops polymorphic `"type"` ids when serialising a plain `List` (type erasure); all event/move lists are now written with explicit element types (tests and server).

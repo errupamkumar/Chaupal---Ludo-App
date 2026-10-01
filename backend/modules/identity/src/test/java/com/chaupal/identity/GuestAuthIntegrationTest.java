@@ -32,7 +32,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** FR-01 guest sign-in, JWT access and refresh-token rotation with reuse detection. */
-@SpringBootTest(properties = "chaupal.roles=api")
+@SpringBootTest(
+    properties = {
+      "chaupal.roles=api",
+      "chaupal.identity.rate-limit.guest-per-minute=1000",
+      "chaupal.identity.rate-limit.refresh-per-minute=1000"
+    })
 @AutoConfigureMockMvc
 @Import({PostgresContainer.class, GuestAuthIntegrationTest.TestClock.class})
 @Tag("FR-01")

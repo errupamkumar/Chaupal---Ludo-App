@@ -12,6 +12,10 @@ For on-call engineers. Each alert in `infra/observability/prometheus/alerts.yml`
 
 Metrics: `/actuator/prometheus`. Logs: ECS JSON on stdout, searchable by `trace.id`. Traces: Tempo via the OpenTelemetry collector.
 
+## Known limitations
+
+- **realtime-app must run as exactly one replica** until ADR-0008 (match ownership and failover) is implemented (F-05). Restarting it ends all live matches; players see "connection lost" and their matches are gone. Deploy realtime-app outside peak hours.
+
 ## Deploy _(to be written with the Helm charts)_
 
 Migrations run first as a pre-deploy job (`CHAUPAL_MIGRATE_ON_START=true` on a one-off api-app pod); apps start with it `false`. Migrations are expand/contract, so the previous release keeps working against the new schema.

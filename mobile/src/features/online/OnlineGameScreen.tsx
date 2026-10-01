@@ -26,18 +26,20 @@ export function OnlineGameScreen({ navigation }: Props) {
   const game = online.game;
   const movable = myMovableTokens(online);
 
-  // Like offline play: with a single token to move, play it automatically.
+  // Like offline play: with a single token to move, play it automatically. Keyed on the update's
+  // seq so the timer starts once per update, not on every render (the service also sends at most
+  // one move per seq).
+  const onlyToken = movable.length === 1 ? movable[0] : undefined;
   useEffect(() => {
-    const only = movable[0];
-    if (movable.length !== 1 || only === undefined) {
+    if (onlyToken === undefined) {
       return undefined;
     }
     const timer = setTimeout(
-      () => service.move({ type: 'move', token: only }),
+      () => service.move({ type: 'move', token: onlyToken }),
       TIMING.forcedMoveMs,
     );
     return () => clearTimeout(timer);
-  }, [online.seq, movable, service]);
+  }, [online.seq, onlyToken, service]);
 
   if (!game) {
     return (

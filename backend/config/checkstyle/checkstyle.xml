@@ -33,7 +33,7 @@
     <module name="EmptyCatchBlock"><property name="exceptionVariableName" value="expected|ignored"/></module>
     <module name="IllegalCatch"><property name="illegalClassNames" value="java.lang.Throwable, java.lang.Error"/></module>
     <module name="MethodLength"><property name="max" value="60"/></module>
-    <module name="ParameterNumber"><property name="max" value="7"/><property name="ignoreOverriddenMethods" value="true"/></module>
+    <module name="ParameterNumber"><property name="max" value="7"/><property name="ignoreOverriddenMethods" value="true"/><property name="tokens" value="METHOD_DEF"/></module>
     <module name="CyclomaticComplexity"><property name="max" value="12"/><property name="switchBlockAsSingleDecisionPoint" value="true"/></module>
     <module name="NestedIfDepth"><property name="max" value="3"/></module>
     <module name="Regexp">

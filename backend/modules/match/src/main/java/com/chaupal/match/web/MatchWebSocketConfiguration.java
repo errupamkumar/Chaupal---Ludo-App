@@ -1,10 +1,12 @@
 package com.chaupal.match.web;
 
 import com.chaupal.match.live.MatchService;
+import com.chaupal.match.live.MatchSettings;
 import com.chaupal.platform.runtime.ConditionalOnDeploymentRole;
 import com.chaupal.platform.runtime.DeploymentRole;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
@@ -25,18 +27,27 @@ class MatchWebSocketConfiguration implements WebSocketConfigurer {
   private final MatchService matches;
   private final PlayerConnections connections;
   private final JsonMapper json;
+  private final MatchSettings settings;
+  private final Clock clock;
 
   MatchWebSocketConfiguration(
-      MatchService matches, PlayerConnections connections, JsonMapper json) {
+      MatchService matches,
+      PlayerConnections connections,
+      JsonMapper json,
+      MatchSettings settings,
+      Clock clock) {
     this.matches = matches;
     this.connections = connections;
     this.json = json;
+    this.settings = settings;
+    this.clock = clock;
   }
 
   @Override
   public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
     // Native app clients send no Origin header; browsers from other origins are refused.
-    registry.addHandler(new MatchWebSocketHandler(matches, connections, json), "/ws/v1");
+    registry.addHandler(
+        new MatchWebSocketHandler(matches, connections, json, settings, clock), "/ws/v1");
   }
 
   @Bean

@@ -5,6 +5,8 @@
 import { isLanguageCode } from '../core/i18n/languages';
 import { readJson, writeJson, type KeyValueStore } from '../core/storage/kvStore';
 import { initialSettings, type SettingsState } from '../features/settings/settingsSlice';
+import { isValidSeed } from '../games/core/rng';
+import { validateConfig } from '../games/ludo/engine/config';
 import { initialLudoMatch, type LudoMatchState } from '../games/ludo/match/ludoMatchSlice';
 
 export const PERSIST_KEY = 'app-state';
@@ -25,11 +27,28 @@ export function loadPersisted(store: KeyValueStore): PersistedState {
     return { settings: initialSettings, ludoMatch: initialLudoMatch };
   }
   const language = saved.settings?.language;
-  const match = saved.ludoMatch;
   return {
     settings: { language: isLanguageCode(language) ? language : null },
-    ludoMatch: match?.game && Array.isArray(match.controllers) ? match : initialLudoMatch,
+    ludoMatch: restorableMatch(saved.ludoMatch) ?? initialLudoMatch,
   };
+}
+
+/** A saved offline match is restored only if its rules, seed and seats still make sense. */
+function restorableMatch(match: Partial<LudoMatchState> | undefined): LudoMatchState | null {
+  const game = match?.game;
+  if (!match || !game || !Array.isArray(match.controllers)) {
+    return null;
+  }
+  try {
+    validateConfig(game.config);
+  } catch {
+    return null;
+  }
+  const consistent =
+    isValidSeed(game.rng?.seed ?? '') &&
+    match.controllers.length === game.config.players &&
+    game.tokens.length === game.config.players;
+  return consistent ? { ...initialLudoMatch, ...match, game } : null;
 }
 
 export function savePersisted(store: KeyValueStore, state: PersistedState): void {

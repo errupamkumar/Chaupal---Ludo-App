@@ -32,6 +32,9 @@ export const SESSION_KEY = 'auth-session';
 const REFRESH_MARGIN_MS = 60_000;
 
 export class AuthClient {
+  /** One sign-in or refresh at a time: parallel refreshes would look like token reuse. */
+  private inFlight: Promise<Session> | null = null;
+
   constructor(
     private readonly baseUrl: string,
     private readonly storage: KeyValueStore,
@@ -40,7 +43,16 @@ export class AuthClient {
   ) {}
 
   /** A valid session: the stored one, a refreshed one, or a new guest account. */
-  async session(): Promise<Session> {
+  session(): Promise<Session> {
+    if (!this.inFlight) {
+      this.inFlight = this.resolveSession().finally(() => {
+        this.inFlight = null;
+      });
+    }
+    return this.inFlight;
+  }
+
+  private async resolveSession(): Promise<Session> {
     const stored = readJson<Session>(this.storage, SESSION_KEY);
     if (stored && stored.expiresAt - REFRESH_MARGIN_MS > this.now()) {
       return stored;

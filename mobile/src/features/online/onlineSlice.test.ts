@@ -75,6 +75,7 @@ describe('FR-07 online match state', () => {
 
   it('offers the tokens the server allows and ends when the server says so', () => {
     const moving = reduce(
+      onlineStarted(),
       serverMessageReceived(
         envelope('match.update', {
           matchId: 'm1',
@@ -116,6 +117,7 @@ describe('FR-07 online match state', () => {
   it('records server errors, connection changes and failures, and resets on leave', () => {
     const errored = reduce(
       connectionChanged('open'),
+      onlineStarted(),
       serverMessageReceived(envelope('error', { code: 'ROOM_NOT_FOUND' })),
     );
     expect(errored).toMatchObject({ connection: 'open', error: 'ROOM_NOT_FOUND' });
@@ -127,5 +129,36 @@ describe('FR-07 online match state', () => {
     const failed = onlineReducer(onlineReducer(errored, onlineStarted()), onlineFailed('OFFLINE'));
     expect(failed).toMatchObject({ phase: 'idle', error: 'OFFLINE' });
     expect(onlineReducer(failed, onlineLeft())).toEqual(initialOnline);
+  });
+
+  it('ignores updates from another match, older updates, and updates when not playing online', () => {
+    const update = (matchId: string, seq: number) =>
+      serverMessageReceived(
+        envelope('match.update', {
+          matchId,
+          you: 0,
+          seq,
+          players: 2,
+          capacity: 2,
+          state: publicState,
+          legal: [{ type: 'roll' }],
+        }),
+      );
+    expect(reduce(update('m1', 1))).toEqual(initialOnline);
+
+    const playing = reduce(onlineStarted(), update('m1', 5));
+    expect(onlineReducer(playing, update('m-old', 9))).toBe(playing);
+    expect(onlineReducer(playing, update('m1', 4))).toBe(playing);
+    expect(onlineReducer(playing, update('m1', 5)).seq).toBe(5); // resume re-sends the same seq
+  });
+
+  it('keeps quiet about errors that only mean the move came a moment late', () => {
+    const playing = reduce(onlineStarted());
+    expect(
+      onlineReducer(playing, serverMessageReceived(envelope('error', { code: 'STALE_SEQ' }))),
+    ).toBe(playing);
+    expect(
+      onlineReducer(playing, serverMessageReceived(envelope('error', { code: 'RATE_LIMITED' }))),
+    ).toBe(playing);
   });
 });

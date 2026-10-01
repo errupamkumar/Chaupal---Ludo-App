@@ -1,6 +1,8 @@
 # ADR-0008: Realtime match ownership and message routing (preliminary)
 
-- Status: Proposed — to be confirmed with load tests in M2
+- Status: Proposed — to be implemented and load-tested in M2 (follow-up F-05)
+
+> **Current state (Milestone 1):** `realtime-app` runs as a **single node**. Matches live in that node's memory; every turn is snapshotted to Redis (seed + config + move log, enough to rebuild the match), but no node reads the snapshots yet. Running two or more realtime replicas is not supported until this ADR is implemented: joins and broadcasts would go to the wrong node, and a restart loses live matches.
 - Date: 2026-10-01
 - Requirements: FR-07, FR-08, NFR-Backend (50k concurrent, p95 < 150 ms), NFR-Network
 

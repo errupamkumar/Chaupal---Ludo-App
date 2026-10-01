@@ -99,4 +99,35 @@ describe('FR-07 online service', () => {
     await expect(service.createRoom(QUICK_CONFIG)).rejects.toThrow('offline');
     expect(store.getState().online.error).toBe('OFFLINE');
   });
+
+  it('sends one move per update, leaves with room.leave, and stops resuming finished matches', async () => {
+    const { store, sockets, service } = setup();
+    await service.joinRoom('424242');
+    const update = (seq: number, over: boolean) =>
+      sockets[0]!.onmessage?.({
+        data: JSON.stringify({
+          type: 'match.update',
+          version: 1,
+          payload: { matchId: 'm1', you: 1, seq, players: 2, capacity: 2, legal: [], over },
+        }),
+      });
+    update(3, false);
+    service.move({ type: 'roll' });
+    service.move({ type: 'roll' }); // double tap: same update, not sent again
+    expect(sockets[0]!.sent.filter(m => m.type === 'match.move')).toHaveLength(1);
+
+    update(4, false);
+    service.move({ type: 'move', token: 0 });
+    expect(sockets[0]!.sent.filter(m => m.type === 'match.move')).toHaveLength(2);
+
+    service.leave();
+    expect(sockets[0]!.sent.at(-1)).toMatchObject({ type: 'room.leave', matchId: 'm1' });
+    expect(store.getState().online.phase).toBe('idle');
+  });
+
+  it('connects once even when the player taps twice', async () => {
+    const { sockets, service } = setup();
+    await Promise.all([service.joinRoom('111111'), service.joinRoom('111111')]);
+    expect(sockets).toHaveLength(1);
+  });
 });
