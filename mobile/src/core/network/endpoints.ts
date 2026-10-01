@@ -37,8 +37,8 @@ export function resolveEndpoints(isDev: boolean, scriptUrl: string | undefined |
   if (!isDev) {
     return RELEASE_ENDPOINTS;
   }
-  const host = hostOf(scriptUrl);
-  return devEndpoints(!host || host === 'localhost' ? EMULATOR_HOST : host);
+  // localhost means a USB phone using `adb reverse`; the emulator's bundle URL already says 10.0.2.2.
+  return devEndpoints(hostOf(scriptUrl) ?? EMULATOR_HOST);
 }
 
 export const endpoints: Endpoints = resolveEndpoints(

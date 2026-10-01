@@ -9,6 +9,7 @@ import com.chaupal.match.live.ProtocolException;
 import com.chaupal.match.live.ProtocolException.Code;
 import com.chaupal.platform.ratelimit.TokenBucket;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.security.Principal;
 import java.time.Clock;
 import java.time.Instant;
@@ -69,6 +70,7 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
         session.getId(),
         new TokenBucket(settings.messageBurst(), settings.messagesPerSecond(), clock));
     connections.connected(player, session);
+    matches.connectionChanged(player, true);
   }
 
   @Override
@@ -76,7 +78,9 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
     buckets.remove(session.getId());
     PlayerId player = playerOf(session);
     if (player != null) {
-      connections.disconnected(player, session);
+      if (connections.disconnected(player, session)) {
+        matches.connectionChanged(player, false);
+      }
     }
   }
 
@@ -98,7 +102,7 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
       return;
     }
     try {
-      dispatch(player, json.readValue(message.getPayload(), Envelope.class));
+      dispatch(player, json.readValue(message.getPayload(), Envelope.class), addressOf(session));
     } catch (ProtocolException e) {
       connections.send(player, Envelope.error(e));
     } catch (JacksonException | IllegalArgumentException e) {
@@ -111,7 +115,7 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
     }
   }
 
-  private void dispatch(PlayerId player, Envelope in) {
+  private void dispatch(PlayerId player, Envelope in, String address) {
     if (in.version() != Envelope.VERSION) {
       throw new ProtocolException(Code.BAD_REQUEST, "unsupported version " + in.version());
     }
@@ -123,7 +127,7 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
     switch (type) {
       case Envelope.ROOM_CREATE ->
           matches.createRoom(player, text(payload, "game"), required(payload, "config"));
-      case Envelope.ROOM_JOIN -> matches.joinRoom(player, text(payload, "code"));
+      case Envelope.ROOM_JOIN -> matches.joinRoom(player, text(payload, "code"), address);
       case Envelope.ROOM_LEAVE -> matches.leave(player, matchId(in));
       case Envelope.MATCH_MOVE ->
           matches.move(player, matchId(in), required(payload, "move"), required(in.seq()));
@@ -134,6 +138,11 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
               Envelope.of(Envelope.PONG, null, null, JsonNodeFactory.instance.objectNode()));
       default -> throw new ProtocolException(Code.BAD_REQUEST, "unknown type " + type);
     }
+  }
+
+  private static String addressOf(WebSocketSession session) {
+    InetSocketAddress remote = session.getRemoteAddress();
+    return remote == null ? "unknown" : remote.getAddress().getHostAddress();
   }
 
   private boolean tokenExpired(WebSocketSession session) {

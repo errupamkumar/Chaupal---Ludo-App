@@ -1,6 +1,6 @@
 import { readSpecJson } from '../../core/rulesSpec.test-helpers';
 import type { LudoConfig } from '../engine/types';
-import { CENTER, TRACK, cellFor, homeColumn, yardSpot } from './geometry';
+import { CENTER, TRACK, cellFor, homeColumn, hopPath, yardSpot } from './geometry';
 
 const presets = readSpecJson<Record<string, LudoConfig>>('ludo', 'presets.json');
 const key = (c: { x: number; y: number }) => `${c.x},${c.y}`;
@@ -69,5 +69,13 @@ describe('FR-03 Ludo board geometry', () => {
     expect(cellFor(0, -1, 0)).toEqual(yardSpot(0, 0));
     expect(yardSpot(2, 3)).toEqual({ x: 12.5, y: 12.5 });
     expect(yardSpot(1, 9)).toEqual({ x: 11.5, y: 2.5 });
+  });
+
+  it('lists every square a token hops over, and glides straight in or out of the yard', () => {
+    expect(hopPath(0, 0, 3, 0)).toEqual([TRACK[1], TRACK[2], TRACK[3]]);
+    expect(hopPath(0, 49, 52, 0)).toEqual([TRACK[49 + 1], homeColumn(0)[0], homeColumn(0)[1]]);
+    expect(hopPath(2, -1, 0, 1)).toEqual([TRACK[26]]);
+    expect(hopPath(2, 30, -1, 1)).toEqual([yardSpot(2, 1)]);
+    expect(hopPath(1, 5, 5, 0)).toEqual([]);
   });
 });

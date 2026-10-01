@@ -354,6 +354,106 @@
         ],
         "endCondition": "firstFinisher"
       }
+    },
+    {
+      "name": "players as a string",
+      "config": {
+        "players": "2",
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "fractional players",
+      "config": {
+        "players": 2.5,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "boolean as a string",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": "true",
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "entry roll as a string",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          "6"
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher"
+      }
     }
   ]
 }

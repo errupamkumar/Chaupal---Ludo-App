@@ -65,12 +65,20 @@ export class OnlineService {
       getAccessToken: async () => (await this.auth.session()).accessToken,
       factory: this.deps.socketFactory,
       onMessage: message => {
+        if (message.type === 'error') {
+          this.lastSentSeq = null; // the move did not count; let the player try again
+        }
         dispatch(serverMessageReceived(message));
         const { matchId, phase } = this.deps.getState();
         // Resume the current match after reconnects, but not once it is over (FR-08).
         socket.followMatch(phase === 'over' ? null : matchId);
       },
-      onStatus: status => dispatch(connectionChanged(status)),
+      onStatus: status => {
+        if (status === 'open') {
+          this.lastSentSeq = null; // a move sent into a dead socket may be retried
+        }
+        dispatch(connectionChanged(status));
+      },
     });
     this.socket = socket;
     await socket.connect();
@@ -109,7 +117,7 @@ export class OnlineService {
   }
 
   async joinRoom(code: string): Promise<void> {
-    this.deps.dispatch(onlineStarted());
+    this.deps.dispatch(onlineStarted({ joinCode: code }));
     this.lastSentSeq = null;
     await this.whenOpen(socket => socket.send('room.join', { code }));
   }

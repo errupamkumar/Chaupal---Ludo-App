@@ -1,38 +1,75 @@
 /**
- * Design tokens. High contrast for outdoor sunlight on 5-inch screens (BRD Art and audio);
- * every touch target is at least 48 dp (NFR-Accessibility).
+ * Design tokens. A warm, festive "village fair" palette (maroon, marigold, indigo, leaf green on
+ * parchment), high contrast for outdoor sunlight on 5-inch screens (BRD Art and audio). Every touch
+ * target is at least 48 dp (NFR-Accessibility). Poppins covers Devanagari and Latin (OFL licence,
+ * android/app/src/main/assets/fonts).
  */
 export const colors = {
-  background: '#FFF6E5',
-  surface: '#FFFFFF',
-  ink: '#2B2118',
-  inkMuted: '#5C4A3A',
-  primary: '#B23A1E',
-  primaryInk: '#FFFFFF',
-  secondary: '#1F5C99',
-  secondaryInk: '#FFFFFF',
-  border: '#2B2118',
+  background: '#FFF4DE',
+  backgroundDeep: '#FBE6BF',
+  surface: '#FFFDF8',
+  ink: '#2B1D14',
+  inkMuted: '#6B5444',
+  inkOnDark: '#FFFFFF',
+  primary: '#B3261E',
+  primaryDark: '#7A1712',
+  secondary: '#2E3A87',
+  secondaryDark: '#1C2456',
+  marigold: '#F4A300',
+  marigoldDark: '#B87500',
+  leaf: '#2F7D32',
+  leafDark: '#1D5220',
+  border: '#2B1D14',
   boardCell: '#FFFDF7',
+  boardFrame: '#8B4A1C',
   seat: {
     red: '#D32F2F',
     green: '#2E7D32',
-    yellow: '#F9A825',
-    blue: '#1565C0',
+    yellow: '#F2A900',
+    blue: '#1E5BB8',
   },
-  highlight: '#FFEB3B',
+  seatDark: {
+    red: '#8E1B1B',
+    green: '#1B4F1E',
+    yellow: '#9A6B00',
+    blue: '#123A75',
+  },
+  highlight: '#FFE14D',
+  danger: '#C62828',
+} as const;
+
+export const fonts = {
+  medium: 'Poppins-Medium',
+  semibold: 'Poppins-SemiBold',
+  bold: 'Poppins-Bold',
+  extrabold: 'Poppins-ExtraBold',
 } as const;
 
 export const spacing = { xs: 4, s: 8, m: 16, l: 24, xl: 32 } as const;
 
+export const radii = { s: 10, m: 16, l: 22, round: 999 } as const;
+
 export const sizes = {
   minTouch: 48,
-  bigButtonHeight: 72,
-  dice: 88,
+  bigButtonHeight: 76,
+  dice: 92,
+  buttonDepth: 6,
 } as const;
 
+/** Text styles. Custom fonts carry their own weight, so no fontWeight is set (Android). */
 export const typography = {
-  title: { fontSize: 32, fontWeight: '800' as const },
-  heading: { fontSize: 22, fontWeight: '700' as const },
-  body: { fontSize: 18, fontWeight: '500' as const },
-  button: { fontSize: 20, fontWeight: '700' as const },
+  display: { fontFamily: fonts.extrabold, fontSize: 44, lineHeight: 60 },
+  title: { fontFamily: fonts.extrabold, fontSize: 30, lineHeight: 44 },
+  heading: { fontFamily: fonts.bold, fontSize: 21, lineHeight: 32 },
+  body: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 26 },
+  caption: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
+  button: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 28 },
+} as const;
+
+/** A darker shade for 3D button edges and shadows. */
+export const shade = {
+  primary: colors.primaryDark,
+  secondary: colors.secondaryDark,
+  marigold: colors.marigoldDark,
+  leaf: colors.leafDark,
 } as const;

@@ -18,9 +18,9 @@ describe('backend endpoints', () => {
     });
   });
 
-  it('falls back to the emulator host when the bundle URL says localhost or nothing', () => {
+  it('keeps localhost for USB phones (adb reverse) and falls back to the emulator host', () => {
     expect(resolveEndpoints(true, 'http://localhost:8081/index.bundle')).toEqual(
-      devEndpoints('10.0.2.2'),
+      devEndpoints('localhost'),
     );
     expect(resolveEndpoints(true, null)).toEqual(devEndpoints('10.0.2.2'));
   });

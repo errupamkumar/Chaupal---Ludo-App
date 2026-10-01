@@ -16,11 +16,13 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Private rooms and live matches (FR-07, FR-08). Each match has its own lock, so messages for one
@@ -47,6 +49,7 @@ public class MatchService {
   private final MeterRegistry meters;
   private final MatchSettings settings;
   private final WindowLimiter<PlayerId> failedJoins;
+  private final WindowLimiter<String> failedJoinsByAddress;
   private final Map<UUID, LiveMatch<?, ?, ?, ?, ?>> byId = new ConcurrentHashMap<>();
   private final Map<String, UUID> waitingByCode = new ConcurrentHashMap<>();
   private final Map<PlayerId, UUID> openRoomByCreator = new ConcurrentHashMap<>();
@@ -70,6 +73,8 @@ public class MatchService {
     this.settings = settings;
     this.failedJoins =
         new WindowLimiter<>(settings.failedJoinsPerWindow(), settings.failedJoinWindow(), clock);
+    this.failedJoinsByAddress =
+        new WindowLimiter<>(settings.failedJoinsPerAddress(), settings.failedJoinWindow(), clock);
     Gauge.builder("chaupal.match.live", byId, Map::size)
         .description("Rooms and matches held in memory on this node")
         .register(meters);
@@ -85,8 +90,9 @@ public class MatchService {
             .find(gameId)
             .orElseThrow(() -> new ProtocolException(Code.UNKNOWN_GAME, "unknown game " + gameId));
     UUID previous = openRoomByCreator.remove(creator);
-    if (previous != null) {
-      closeWaitingRoom(previous);
+    LiveMatch<?, ?, ?, ?, ?> previousRoom = previous == null ? null : byId.get(previous);
+    if (previousRoom != null) {
+      run(previousRoom, this::closeWaitingRoom);
     }
     UUID matchId = UUID.randomUUID();
     String code = store.reserveRoomCode(matchId);
@@ -104,15 +110,20 @@ public class MatchService {
     run(match, m -> seat(m, creator, Envelope.ROOM_CREATED));
   }
 
-  /** Joins a room by code; when the room fills, the match starts and everyone gets the state. */
-  public void joinRoom(PlayerId player, String code) {
-    if (failedJoins.isBlocked(player)) {
+  /**
+   * Joins a room by code; when the room fills, the match starts and everyone gets the state. Wrong
+   * codes are limited per player and per network address, so codes cannot be guessed by minting new
+   * guest accounts (review finding C2).
+   */
+  public void joinRoom(PlayerId player, String code, String address) {
+    if (failedJoins.isBlocked(player) || failedJoinsByAddress.isBlocked(address)) {
       throw new ProtocolException(Code.JOIN_LOCKED, "too many wrong codes; try again later");
     }
     UUID matchId = waitingByCode.get(code);
     LiveMatch<?, ?, ?, ?, ?> match = matchId == null ? null : byId.get(matchId);
     if (match == null) {
-      failedJoins.tryAcquire(player); // guessing codes is limited (review finding C2)
+      failedJoins.tryAcquire(player);
+      failedJoinsByAddress.tryAcquire(address);
       throw new ProtocolException(Code.ROOM_NOT_FOUND, "no room with that code");
     }
     run(match, m -> seat(m, player, Envelope.MATCH_UPDATE));
@@ -138,6 +149,23 @@ public class MatchService {
   public void leave(PlayerId player, UUID matchId) {
     LiveMatch<?, ?, ?, ?, ?> match = find(matchId);
     run(match, m -> leaveMatch(m, player));
+  }
+
+  /**
+   * A player's connection opened or closed. While disconnected, their turns are played after the
+   * shorter {@link MatchSettings#disconnectedTurnTimeout()} so the others are not kept waiting.
+   */
+  public void connectionChanged(PlayerId player, boolean connected) {
+    for (LiveMatch<?, ?, ?, ?, ?> match : List.copyOf(byId.values())) {
+      if (match.isSeated(player)) {
+        run(
+            match,
+            m -> {
+              m.setConnected(player, connected);
+              return List.of();
+            });
+      }
+    }
   }
 
   /**
@@ -168,15 +196,13 @@ public class MatchService {
       return List.of();
     }
     if (match.waitingSince(now, settings.waitingRoomTtl())) {
-      List<Outgoing> out = broadcast(match, Envelope.error(roomExpired()));
-      closeWaitingRoom(match.id());
-      return out;
+      return closeWaitingRoom(match);
     }
     if (match.idleSince(now, settings.abandonAfter())) {
       match.abandon(now);
       return finishAndBroadcast(match, List.of());
     }
-    if (match.turnExpired(now, settings.turnTimeout())) {
+    if (match.turnExpired(now, settings.turnTimeout(), settings.disconnectedTurnTimeout())) {
       meters.counter("chaupal.match.auto_moves").increment();
       return commitAndBroadcast(match, match.prepareAutomaticMove());
     }
@@ -197,9 +223,14 @@ public class MatchService {
     if (!wasStarted) {
       // The room is full: free its code at once so codes are never held by running matches.
       waitingByCode.remove(match.code(), match.id());
-      store.releaseRoomCode(match.code(), match.id());
       openRoomByCreator.values().remove(match.id());
-      store.saveSnapshot(match.id(), match.snapshotJson(null, json));
+      try {
+        store.releaseRoomCode(match.code(), match.id());
+        store.saveSnapshot(match.id(), match.snapshotJson(null, json));
+      } catch (RuntimeException e) {
+        // The match has started in memory; a Redis hiccup must not hide that from the players.
+        log.warn("could not record the start of match {} in Redis", match.id(), e);
+      }
       meters.counter("chaupal.match.started", "game", match.gameId()).increment();
       log.info("match started matchId={} game={}", match.id(), match.gameId());
     }
@@ -225,11 +256,8 @@ public class MatchService {
       LiveMatch<C, S, M, E, R> match, PlayerId player) {
     match.leave(player);
     if (!match.isStarted()) {
-      if (match.isEmpty()) {
-        openRoomByCreator.remove(player, match.id());
-        closeWaitingRoom(match.id());
-      }
-      return List.of();
+      openRoomByCreator.remove(player, match.id());
+      return match.isEmpty() ? closeWaitingRoom(match) : updates(match, List.of());
     }
     if (match.everyoneLeft() && !match.isOver()) {
       match.abandon(clock.instant());
@@ -247,6 +275,23 @@ public class MatchService {
   private <C, S, M, E, R> List<Outgoing> finishAndBroadcast(
       LiveMatch<C, S, M, E, R> match, List<E> events) {
     LiveMatch.Outcome outcome = match.outcome();
+    try {
+      publishFinished(match, outcome);
+    } catch (RuntimeException e) {
+      // Players still see the end of their match; the missing record is counted and alerted on.
+      meters.counter("chaupal.match.record_failures").increment();
+      log.error("could not record finished match {}", match.id(), e);
+    }
+    meters
+        .counter(
+            "chaupal.match.finished", "game", match.gameId(), "outcome", String.valueOf(outcome))
+        .increment();
+    log.info("match finished matchId={} outcome={} moves={}", match.id(), outcome, match.seq() - 1);
+    return updates(match, events); // the match stays readable until the retention period ends
+  }
+
+  private <C, S, M, E, R> void publishFinished(
+      LiveMatch<C, S, M, E, R> match, LiveMatch.@Nullable Outcome outcome) {
     finishedPublisher.publish(
         new MatchFinished(
             match.id(),
@@ -258,19 +303,16 @@ public class MatchService {
             match.ranking(json),
             String.valueOf(outcome),
             clock.instant()));
-    meters
-        .counter(
-            "chaupal.match.finished", "game", match.gameId(), "outcome", String.valueOf(outcome))
-        .increment();
-    log.info("match finished matchId={} outcome={} moves={}", match.id(), outcome, match.seq() - 1);
-    return updates(match, events); // the match stays readable until the retention period ends
   }
 
   private <C, S, M, E, R> List<Outgoing> updates(LiveMatch<C, S, M, E, R> match, List<E> events) {
     List<PlayerId> players = match.players();
     List<Outgoing> out = new ArrayList<>(players.size());
     for (int seat = 0; seat < players.size(); seat++) {
-      out.add(new Outgoing(players.get(seat), update(match, seat, events)));
+      PlayerId player = players.get(seat);
+      if (!match.hasLeft(player)) { // someone who left may already be in another room
+        out.add(new Outgoing(player, update(match, seat, events)));
+      }
     }
     return out;
   }
@@ -284,21 +326,23 @@ public class MatchService {
         match.viewFor(seat, events, json));
   }
 
-  private static List<Outgoing> broadcast(LiveMatch<?, ?, ?, ?, ?> match, Envelope envelope) {
-    return match.players().stream().map(p -> new Outgoing(p, envelope)).toList();
-  }
-
-  private void closeWaitingRoom(UUID matchId) {
-    LiveMatch<?, ?, ?, ?, ?> match = byId.get(matchId);
-    if (match != null && !match.isStarted()) {
-      byId.remove(matchId);
-      waitingByCode.remove(match.code(), matchId);
-      store.releaseRoomCode(match.code(), matchId);
+  /**
+   * Closes a room that has not started (call under its lock) and tells anyone still waiting in it.
+   * Rechecks isStarted because a join may have filled the room in the meantime.
+   */
+  private List<Outgoing> closeWaitingRoom(LiveMatch<?, ?, ?, ?, ?> match) {
+    if (match.isStarted()) {
+      return List.of();
     }
-  }
-
-  private static ProtocolException roomExpired() {
-    return new ProtocolException(Code.ROOM_EXPIRED, "nobody joined in time; the room closed");
+    byId.remove(match.id(), match);
+    waitingByCode.remove(match.code(), match.id());
+    openRoomByCreator.values().remove(match.id());
+    store.releaseRoomCode(match.code(), match.id());
+    ObjectNode payload = json.createObjectNode();
+    payload.put("code", Code.ROOM_EXPIRED.name());
+    payload.put("message", "the room closed");
+    Envelope closed = Envelope.of(Envelope.ERROR, match.id().toString(), null, payload);
+    return match.players().stream().map(p -> new Outgoing(p, closed)).toList();
   }
 
   private LiveMatch<?, ?, ?, ?, ?> find(UUID matchId) {

@@ -79,7 +79,15 @@ describe('FR-07 online service', () => {
       data: JSON.stringify({
         type: 'match.update',
         version: 1,
-        payload: { matchId: 'm1', you: 1, seq: 3, players: 2, capacity: 2, legal: [] },
+        payload: {
+          matchId: 'm1',
+          code: '424242',
+          you: 1,
+          seq: 3,
+          players: 2,
+          capacity: 2,
+          legal: [],
+        },
       }),
     });
     service.move({ type: 'roll' });
@@ -108,7 +116,16 @@ describe('FR-07 online service', () => {
         data: JSON.stringify({
           type: 'match.update',
           version: 1,
-          payload: { matchId: 'm1', you: 1, seq, players: 2, capacity: 2, legal: [], over },
+          payload: {
+            matchId: 'm1',
+            code: '424242',
+            you: 1,
+            seq,
+            players: 2,
+            capacity: 2,
+            legal: [],
+            over,
+          },
         }),
       });
     update(3, false);
@@ -129,5 +146,31 @@ describe('FR-07 online service', () => {
     const { sockets, service } = setup();
     await Promise.all([service.joinRoom('111111'), service.joinRoom('111111')]);
     expect(sockets).toHaveLength(1);
+  });
+
+  it('lets a move be retried after the server refused it', async () => {
+    const { sockets, service } = setup();
+    await service.joinRoom('424242');
+    sockets[0]!.onmessage?.({
+      data: JSON.stringify({
+        type: 'match.update',
+        version: 1,
+        payload: {
+          matchId: 'm1',
+          code: '424242',
+          you: 1,
+          seq: 3,
+          players: 2,
+          capacity: 2,
+          legal: [],
+        },
+      }),
+    });
+    service.move({ type: 'roll' });
+    sockets[0]!.onmessage?.({
+      data: JSON.stringify({ type: 'error', version: 1, payload: { code: 'RATE_LIMITED' } }),
+    });
+    service.move({ type: 'roll' });
+    expect(sockets[0]!.sent.filter(m => m.type === 'match.move')).toHaveLength(2);
   });
 });

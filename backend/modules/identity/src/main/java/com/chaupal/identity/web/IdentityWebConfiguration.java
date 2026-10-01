@@ -16,8 +16,8 @@ class IdentityWebConfiguration {
 
   @Bean
   FilterRegistrationBean<SignInRateLimitFilter> signInRateLimitFilter(
-      @Value("${chaupal.identity.rate-limit.guest-per-minute:10}") int guestPerMinute,
-      @Value("${chaupal.identity.rate-limit.refresh-per-minute:60}") int refreshPerMinute,
+      @Value("${chaupal.identity.rate-limit.guest-per-minute:120}") int guestPerMinute,
+      @Value("${chaupal.identity.rate-limit.refresh-per-minute:600}") int refreshPerMinute,
       Clock clock) {
     FilterRegistrationBean<SignInRateLimitFilter> registration =
         new FilterRegistrationBean<>(

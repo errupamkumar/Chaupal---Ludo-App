@@ -1,12 +1,12 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
-import { useAppDispatch } from '../../app/hooks';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../app/navigation';
-import { BigButton } from '../../core/design/BigButton';
 import { Screen } from '../../core/design/Screen';
-import { colors, spacing, typography } from '../../core/design/tokens';
+import { Title } from '../../core/design/Title';
+import { colors, fonts, radii, sizes, spacing, typography } from '../../core/design/tokens';
 import { resources, setLanguage } from '../../core/i18n/i18n';
 import { LANGUAGES, type LanguageCode } from '../../core/i18n/languages';
 import { silentVoicePrompter } from '../../core/voice/voicePrompter';
@@ -14,10 +14,17 @@ import { languageChosen } from '../settings/settingsSlice';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Language'>;
 
+const ACCENTS: Record<LanguageCode, string> = {
+  hi: colors.primary,
+  bho: colors.leaf,
+  en: colors.secondary,
+};
+
 /** FR-02: language picker on first launch, with a voice sample per language. */
 export function LanguagePickerScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const current = useAppSelector(state => state.settings.language);
 
   const choose = (code: LanguageCode) => {
     setLanguage(code);
@@ -26,40 +33,88 @@ export function LanguagePickerScreen({ navigation }: Props) {
   };
 
   return (
-    <Screen>
-      <Text style={styles.title}>चौपाल · Chaupal</Text>
-      <Text style={styles.subtitle}>{t('language.title')}</Text>
-      {LANGUAGES.map(language => (
-        <View key={language.code} style={styles.row}>
-          <View style={styles.choice}>
-            <BigButton
-              icon="🗣️"
-              label={language.nativeName}
+    <Screen toran>
+      <Title text="चौपाल" subtitle={t('language.title')} />
+      <Text style={styles.hint}>{t('language.subtitle')}</Text>
+      {LANGUAGES.map(language => {
+        const selected = language.code === current;
+        const accent = ACCENTS[language.code];
+        return (
+          <View key={language.code} style={styles.row}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={language.nativeName}
+              accessibilityState={{ selected }}
               onPress={() => choose(language.code)}
               testID={`language-${language.code}`}
-            />
+              style={({ pressed }) => [
+                styles.card,
+                { borderColor: accent },
+                selected && { backgroundColor: colors.backgroundDeep },
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={[styles.swatch, { backgroundColor: accent }]}>
+                <Text style={styles.swatchText}>{language.nativeName.slice(0, 1)}</Text>
+              </View>
+              <Text style={styles.name}>{language.nativeName}</Text>
+              {selected && <Text style={styles.tick}>✓</Text>}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t('language.listen')}: ${language.nativeName}`}
+              onPress={() =>
+                silentVoicePrompter.speak(
+                  resources[language.code].translation.language.sample,
+                  language.code,
+                )
+              }
+              testID={`listen-${language.code}`}
+              style={({ pressed }) => [styles.listen, pressed && styles.pressed]}
+            >
+              <Text style={styles.listenIcon}>🔊</Text>
+            </Pressable>
           </View>
-          <BigButton
-            icon="🔊"
-            label=""
-            variant="plain"
-            onPress={() =>
-              silentVoicePrompter.speak(
-                resources[language.code].translation.language.sample,
-                language.code,
-              )
-            }
-            testID={`listen-${language.code}`}
-          />
-        </View>
-      ))}
+        );
+      })}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { ...typography.title, color: colors.primary, textAlign: 'center', marginTop: spacing.l },
-  subtitle: { ...typography.heading, color: colors.ink, textAlign: 'center' },
+  hint: { ...typography.body, color: colors.inkMuted, textAlign: 'center' },
   row: { flexDirection: 'row', gap: spacing.s, alignItems: 'center' },
-  choice: { flex: 1 },
+  card: {
+    flex: 1,
+    minHeight: 84,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.m,
+    paddingHorizontal: spacing.m,
+    borderRadius: radii.l,
+    borderWidth: 3,
+    backgroundColor: colors.surface,
+  },
+  pressed: { transform: [{ scale: 0.97 }] },
+  swatch: {
+    width: 52,
+    height: 52,
+    borderRadius: radii.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchText: { fontFamily: fonts.extrabold, fontSize: 26, color: colors.inkOnDark },
+  name: { ...typography.title, fontSize: 26, color: colors.ink, flex: 1 },
+  tick: { fontFamily: fonts.extrabold, fontSize: 28, color: colors.leaf },
+  listen: {
+    width: sizes.minTouch + 16,
+    height: sizes.minTouch + 16,
+    borderRadius: radii.round,
+    borderWidth: 2.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listenIcon: { fontSize: 26 },
 });

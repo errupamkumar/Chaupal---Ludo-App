@@ -88,3 +88,21 @@ export function cellFor(seat: number, position: number, token: number): Cell {
 export function homeColumn(seat: number): readonly Cell[] {
   return HOME_COLUMNS[seat] ?? [];
 }
+
+/**
+ * The cells a token passes through when it moves from `from` to `to`, for step-by-step animation.
+ * Entering goes straight to the start square; a captured token glides back to its yard spot.
+ */
+export function hopPath(seat: number, from: number, to: number, token: number): Cell[] {
+  if (from === to) {
+    return [];
+  }
+  if (to === YARD || from === YARD || to < from) {
+    return [cellFor(seat, to, token)];
+  }
+  const cells: Cell[] = [];
+  for (let position = from + 1; position <= to; position++) {
+    cells.push(cellFor(seat, position, token));
+  }
+  return cells;
+}

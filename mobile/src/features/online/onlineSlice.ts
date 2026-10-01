@@ -16,6 +16,8 @@ export interface OnlineState {
   readonly phase: OnlinePhase;
   readonly connection: ConnectionStatus | 'idle';
   readonly code: string | null;
+  /** The code we asked to join; until a match is ours, only its updates are accepted. */
+  readonly joinCode: string | null;
   readonly matchId: string | null;
   readonly you: number | null;
   readonly seq: number | null;
@@ -33,6 +35,7 @@ export const initialOnline: OnlineState = {
   phase: 'idle',
   connection: 'idle',
   code: null,
+  joinCode: null,
   matchId: null,
   you: null,
   seq: null,
@@ -61,19 +64,26 @@ interface UpdatePayload {
 /** Errors that only mean "you were a moment late"; the next update fixes the screen. */
 const SILENT_ERRORS = ['STALE_SEQ', 'RATE_LIMITED'];
 
-/** Updates from another match (one we left) or older than what we have are ignored. */
-function isRelevant(state: OnlineState, update: UpdatePayload): boolean {
+/**
+ * Whether a server update belongs to the match we are in. Before we have a match, only the room we
+ * created ("room.created") or the room whose code we asked to join is accepted, so a late update
+ * from a match we left cannot pull us back in. Older updates are ignored.
+ */
+function isRelevant(state: OnlineState, update: UpdatePayload, type: string): boolean {
   if (state.phase === 'idle') {
     return false;
   }
-  if (state.matchId !== null && update.matchId !== state.matchId) {
+  if (state.matchId === null) {
+    return type === 'room.created' || (state.joinCode !== null && update.code === state.joinCode);
+  }
+  if (update.matchId !== state.matchId) {
     return false;
   }
   return state.seq === null || update.seq >= state.seq;
 }
 
-function applyUpdate(state: OnlineState, update: UpdatePayload): OnlineState {
-  if (!isRelevant(state, update)) {
+function applyUpdate(state: OnlineState, update: UpdatePayload, type: string): OnlineState {
+  if (!isRelevant(state, update, type)) {
     return state;
   }
   const started = update.state !== undefined;
@@ -98,8 +108,13 @@ const onlineSlice = createSlice({
   name: 'online',
   initialState: initialOnline,
   reducers: {
-    onlineStarted(state) {
-      return { ...initialOnline, connection: state.connection, phase: 'connecting' };
+    onlineStarted(state, action: PayloadAction<{ joinCode?: string } | undefined>) {
+      return {
+        ...initialOnline,
+        connection: state.connection,
+        phase: 'connecting',
+        joinCode: action.payload?.joinCode ?? null,
+      };
     },
     connectionChanged(state, action: PayloadAction<ConnectionStatus>) {
       state.connection = action.payload;
@@ -110,10 +125,11 @@ const onlineSlice = createSlice({
       switch (message.type) {
         case 'room.created':
         case 'match.update':
-          return applyUpdate(state, payload as unknown as UpdatePayload);
+          return applyUpdate(state, payload as unknown as UpdatePayload, message.type);
         case 'error': {
           const code = String(payload.code ?? 'UNKNOWN');
-          return SILENT_ERRORS.includes(code) ? state : { ...state, error: code };
+          const otherMatch = message.matchId !== undefined && message.matchId !== state.matchId;
+          return SILENT_ERRORS.includes(code) || otherMatch ? state : { ...state, error: code };
         }
         default:
           return state;

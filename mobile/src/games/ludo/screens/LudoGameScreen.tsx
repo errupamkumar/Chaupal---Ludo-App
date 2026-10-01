@@ -1,15 +1,11 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { RootStackParamList } from '../../../app/navigation';
 import { BigButton } from '../../../core/design/BigButton';
-import { IconButton } from '../../../core/design/IconButton';
 import { Screen } from '../../../core/design/Screen';
-import { colors, spacing, typography } from '../../../core/design/tokens';
-import { Dice } from '../board/Dice';
-import { LudoBoard } from '../board/LudoBoard';
+import { colors } from '../../../core/design/tokens';
 import { SEAT_COLORS } from '../board/geometry';
 import {
   currentController,
@@ -21,15 +17,18 @@ import {
 } from '../match/ludoMatchSlice';
 import { TIMING } from '../match/presets';
 import { eventMessage, shownDice, turnMessage } from '../match/status';
+import { useHaptics } from '../match/useHaptics';
+import { LudoTable } from './LudoTable';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LudoGame'>;
 
+/** FR-06: offline Ludo against the computer. */
 export function LudoGameScreen({ navigation }: Props) {
   const match = useAppSelector(state => state.ludoMatch);
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
-  const { width, height } = useWindowDimensions();
   const game = match.game;
+  useHaptics(match.lastEvents);
 
   const playerName = useCallback(
     (player: number) =>
@@ -61,8 +60,10 @@ export function LudoGameScreen({ navigation }: Props) {
 
   useEffect(() => {
     if (finalRanking(match)) {
-      navigation.replace('LudoResult');
+      const timer = setTimeout(() => navigation.replace('LudoResult'), 900); // let the last hop land
+      return () => clearTimeout(timer);
     }
+    return undefined;
   }, [match, navigation]);
 
   if (!game) {
@@ -73,69 +74,44 @@ export function LudoGameScreen({ navigation }: Props) {
     );
   }
 
-  // Banner (~110), dice row (~100), gaps and system bars (~110) stay visible on 5-inch phones.
-  const boardSize = Math.min(width - 2 * spacing.m, height - 320);
   const currentColor = colors.seat[SEAT_COLORS[game.seats[game.current] ?? 0] ?? 'red'];
-  const humanToRoll = currentController(match) === 'human' && game.phase === 'roll';
   const notice = eventMessage(match.lastEvents);
   const instruction = turnMessage(game, match.controllers, playerName);
 
   return (
-    <Screen scroll={false}>
-      <View style={styles.container}>
-        <View style={[styles.banner, { borderColor: currentColor }]}>
-          <Text style={styles.notice}>{notice ? t(notice.key) : ' '}</Text>
-          <Text style={styles.instruction}>{t(instruction.key, instruction.params)}</Text>
-        </View>
-        <LudoBoard
-          game={game}
-          size={boardSize}
-          movableTokens={movableTokensForHuman(match)}
-          onTokenPress={token => dispatch(moveRequested({ type: 'move', token }))}
-          tokenLabel={(player, token) =>
-            t('ludo.token', {
-              color: t(`colors.${SEAT_COLORS[game.seats[player] ?? 0]}`),
-              number: token + 1,
-            })
-          }
-        />
-        <View style={styles.diceRow}>
-          <IconButton
-            icon="🏠"
-            label={t('ludo.leave')}
-            onPress={() => navigation.navigate('Home')}
-            testID="leave-game"
-          />
-          <Dice
-            value={shownDice(game, match.lastRoll)}
-            enabled={humanToRoll}
-            color={currentColor}
-            label={t('ludo.roll')}
-            onRoll={() => dispatch(moveRequested({ type: 'roll' }))}
-          />
-          <View style={styles.spacer} />
-        </View>
-      </View>
-    </Screen>
+    <LudoTable
+      players={game.tokens.map((tokens, player) => ({
+        name: playerName(player),
+        avatar: match.controllers[player] === 'human' ? '🙂' : '🤖',
+        seat: game.seats[player] ?? 0,
+        tokens,
+      }))}
+      current={game.phase === 'over' ? null : game.current}
+      turnLabel={t('ludo.turn')}
+      board={{
+        game,
+        movableTokens: movableTokensForHuman(match),
+        onTokenPress: token => dispatch(moveRequested({ type: 'move', token })),
+        tokenLabel: (player, token) =>
+          t('ludo.token', {
+            color: t(`colors.${SEAT_COLORS[game.seats[player] ?? 0]}`),
+            number: token + 1,
+          }),
+      }}
+      dice={{
+        value: shownDice(game, match.lastRoll),
+        rollKey: match.lastRoll,
+        enabled: currentController(match) === 'human' && game.phase === 'roll',
+        color: currentColor,
+        label: t('ludo.roll'),
+        onRoll: () => dispatch(moveRequested({ type: 'roll' })),
+      }}
+      notice={notice ? t(notice.key) : null}
+      noticeKey={match.moveCount}
+      instruction={t(instruction.key, instruction.params)}
+      leaveLabel={t('ludo.leave')}
+      onLeave={() => navigation.navigate('Home')}
+      accent={currentColor}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', gap: spacing.s, padding: spacing.m },
-  diceRow: {
-    alignSelf: 'stretch',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  spacer: { width: 56 },
-  banner: {
-    alignSelf: 'stretch',
-    borderWidth: 4,
-    borderRadius: 12,
-    padding: spacing.s,
-    backgroundColor: colors.surface,
-  },
-  notice: { ...typography.heading, color: colors.primary, textAlign: 'center' },
-  instruction: { ...typography.body, color: colors.ink, textAlign: 'center' },
-});

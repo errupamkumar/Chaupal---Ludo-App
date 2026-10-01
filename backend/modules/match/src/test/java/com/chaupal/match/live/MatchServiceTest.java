@@ -68,13 +68,17 @@ class MatchServiceTest {
   private static final MatchSettings SETTINGS =
       new MatchSettings(
           Duration.ofSeconds(30),
+          Duration.ofSeconds(10),
           Duration.ofMinutes(30),
           Duration.ofMinutes(10),
           Duration.ofMinutes(2),
           20,
           5,
           3,
-          Duration.ofMinutes(5));
+          Duration.ofMinutes(5),
+          4);
+
+  private static final String ADDRESS = "203.0.113.7";
 
   private final PlayerId alice = new PlayerId(UUID.randomUUID());
   private final PlayerId bob = new PlayerId(UUID.randomUUID());
@@ -109,7 +113,7 @@ class MatchServiceTest {
 
   private UUID startDuel() {
     service.createRoom(alice, "ludo", oneTokenDuel());
-    service.joinRoom(bob, "111111");
+    service.joinRoom(bob, "111111", ADDRESS);
     return UUID.fromString(lastTo(alice).matchId());
   }
 
@@ -126,7 +130,7 @@ class MatchServiceTest {
   void freesTheRoomCodeAsSoonAsTheRoomFills() {
     UUID matchId = startDuel();
     verify(store).releaseRoomCode("111111", matchId);
-    assertThat(codeOf(() -> service.joinRoom(new PlayerId(UUID.randomUUID()), "111111")))
+    assertThat(codeOf(() -> service.joinRoom(new PlayerId(UUID.randomUUID()), "111111", ADDRESS)))
         .isEqualTo(Code.ROOM_NOT_FOUND);
   }
 
@@ -135,20 +139,22 @@ class MatchServiceTest {
     service.createRoom(alice, "ludo", oneTokenDuel());
     service.createRoom(alice, "ludo", oneTokenDuel());
     assertThat(service.liveMatches()).isEqualTo(1);
-    assertThat(codeOf(() -> service.joinRoom(bob, "111111"))).isEqualTo(Code.ROOM_NOT_FOUND);
-    service.joinRoom(bob, "222222");
+    assertThat(codeOf(() -> service.joinRoom(bob, "111111", ADDRESS)))
+        .isEqualTo(Code.ROOM_NOT_FOUND);
+    service.joinRoom(bob, "222222", ADDRESS);
     assertThat(lastTo(bob).payload().has("state")).isTrue();
   }
 
   @Test
   void locksOutPlayersWhoGuessRoomCodes() {
     for (int i = 0; i < 3; i++) {
-      assertThat(codeOf(() -> service.joinRoom(bob, "999999"))).isEqualTo(Code.ROOM_NOT_FOUND);
+      assertThat(codeOf(() -> service.joinRoom(bob, "999999", ADDRESS)))
+          .isEqualTo(Code.ROOM_NOT_FOUND);
     }
     service.createRoom(alice, "ludo", oneTokenDuel());
-    assertThat(codeOf(() -> service.joinRoom(bob, "111111"))).isEqualTo(Code.JOIN_LOCKED);
+    assertThat(codeOf(() -> service.joinRoom(bob, "111111", ADDRESS))).isEqualTo(Code.JOIN_LOCKED);
     clock.advance(Duration.ofMinutes(5));
-    service.joinRoom(bob, "111111");
+    service.joinRoom(bob, "111111", ADDRESS);
   }
 
   @Test
@@ -174,6 +180,7 @@ class MatchServiceTest {
     ArgumentCaptor<MatchFinished> finished = ArgumentCaptor.forClass(MatchFinished.class);
     verify(publisher).publish(finished.capture());
     assertThat(finished.getValue().outcome()).isEqualTo("ABANDONED");
+    service.resume(bob, matchId); // players who left get no broadcasts, but can still look
     assertThat(lastTo(bob).payload().path("over").asBoolean()).isTrue();
   }
 
@@ -210,7 +217,9 @@ class MatchServiceTest {
     service.sweep();
 
     assertThat(service.liveMatches()).isZero();
-    assertThat(lastTo(alice).payload().path("code").asString()).isEqualTo("ROOM_EXPIRED");
+    Envelope closed = lastTo(alice);
+    assertThat(closed.payload().path("code").asString()).isEqualTo("ROOM_EXPIRED");
+    assertThat(closed.matchId()).isNotNull();
     verify(store).releaseRoomCode(eq("111111"), any());
   }
 
@@ -251,5 +260,58 @@ class MatchServiceTest {
         .isEqualTo(Code.INVALID_CONFIG);
     verify(store).releaseRoomCode(eq("111111"), any());
     verify(publisher, never()).publish(any());
+  }
+
+  @Test
+  void limitsWrongCodesPerAddressAcrossNewGuestAccounts() {
+    for (int i = 0; i < 4; i++) {
+      PlayerId freshGuest = new PlayerId(UUID.randomUUID());
+      assertThat(codeOf(() -> service.joinRoom(freshGuest, "999999", ADDRESS)))
+          .isEqualTo(Code.ROOM_NOT_FOUND);
+    }
+    service.createRoom(alice, "ludo", oneTokenDuel());
+    PlayerId another = new PlayerId(UUID.randomUUID());
+    assertThat(codeOf(() -> service.joinRoom(another, "111111", ADDRESS)))
+        .isEqualTo(Code.JOIN_LOCKED);
+    service.joinRoom(another, "111111", "198.51.100.9"); // other networks are unaffected
+  }
+
+  @Test
+  void playersWhoLeftGetNoMoreUpdates() {
+    UUID matchId = startDuel();
+    service.leave(alice, matchId);
+    int toAlice = (int) sent.stream().filter(s -> s.player().equals(alice)).count();
+    clock.advance(Duration.ofSeconds(1));
+    service.sweep(); // alice's seat is auto-played
+    assertThat(sent.stream().filter(s -> s.player().equals(alice)).count()).isEqualTo(toAlice);
+    assertThat(lastTo(bob).seq()).isGreaterThan(1);
+  }
+
+  @Test
+  void aDroppedConnectionShortensThatPlayersTurnLimit() {
+    startDuel();
+    long seq = lastTo(alice).seq();
+    service.connectionChanged(alice, false);
+    clock.advance(Duration.ofSeconds(10));
+    service.sweep();
+    assertThat(lastTo(bob).seq()).isEqualTo(seq + 1);
+  }
+
+  @Test
+  void aWaitingRoomWithOthersInsideStaysOpenWhenOneLeaves() {
+    service.createRoom(alice, "ludo", oneTokenDuel());
+    UUID matchId = UUID.fromString(lastTo(alice).matchId());
+    service.leave(alice, matchId);
+    assertThat(service.liveMatches()).isZero(); // creator alone: closed
+  }
+
+  @Test
+  void aFailedRecordStillShowsPlayersTheEnd() {
+    UUID matchId = startDuel();
+    doThrow(new IllegalStateException("db down")).when(publisher).publish(any());
+    service.leave(alice, matchId);
+    service.leave(bob, matchId);
+    service.resume(bob, matchId);
+    assertThat(lastTo(bob).payload().path("over").asBoolean()).isTrue();
   }
 }

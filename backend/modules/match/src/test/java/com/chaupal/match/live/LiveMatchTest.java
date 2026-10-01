@@ -138,8 +138,9 @@ class LiveMatchTest {
 
   private static <C, S, M, E, R> void checkTurnTimer(LiveMatch<C, S, M, E, R> match) {
     Duration timeout = Duration.ofSeconds(30);
-    assertThat(match.turnExpired(T0.plusSeconds(29), timeout)).isFalse();
-    assertThat(match.turnExpired(T0.plusSeconds(30), timeout)).isTrue();
+    Duration dropped = Duration.ofSeconds(10);
+    assertThat(match.turnExpired(T0.plusSeconds(29), timeout, dropped)).isFalse();
+    assertThat(match.turnExpired(T0.plusSeconds(30), timeout, dropped)).isTrue();
 
     LiveMatch<C, S, M, E, R>.Pending auto = match.prepareAutomaticMove();
     assertThat(auto.automatic()).isTrue();
@@ -152,7 +153,7 @@ class LiveMatchTest {
   void aPlayerWhoLeftHasTheirTurnPlayedAtOnce() {
     LiveMatch<?, ?, ?, ?, ?> match = started();
     match.leave(ALICE);
-    assertThat(match.turnExpired(T0, Duration.ofSeconds(30))).isTrue();
+    assertThat(match.turnExpired(T0, Duration.ofSeconds(30), Duration.ofSeconds(10))).isTrue();
     assertThat(match.viewFor(1, List.of(), JSON).path("left").get(0).asInt()).isZero();
     assertThat(match.everyoneLeft()).isFalse();
     match.leave(BOB);
@@ -160,6 +161,19 @@ class LiveMatchTest {
 
     match.join(ALICE, T0); // coming back
     assertThat(match.everyoneLeft()).isFalse();
+  }
+
+  @Test
+  void aDisconnectedPlayerGetsTheShorterTurnLimitUntilTheyReconnect() {
+    LiveMatch<?, ?, ?, ?, ?> match = started();
+    Duration turn = Duration.ofSeconds(30);
+    Duration dropped = Duration.ofSeconds(10);
+    match.setConnected(ALICE, false);
+    assertThat(match.turnExpired(T0.plusSeconds(10), turn, dropped)).isTrue();
+    match.setConnected(ALICE, true);
+    assertThat(match.turnExpired(T0.plusSeconds(10), turn, dropped)).isFalse();
+    match.setConnected(CAROL, false); // not seated: ignored
+    assertThat(match.isSeated(CAROL)).isFalse();
   }
 
   @Test
@@ -183,7 +197,8 @@ class LiveMatchTest {
     assertThat(view.path("seed").asString()).isEqualTo(match.seed());
     assertThat(view.path("legal")).isEmpty();
     assertThat(match.ranking(JSON)).hasSize(2);
-    assertThat(match.turnExpired(T0.plusSeconds(999), Duration.ofSeconds(1))).isFalse();
+    assertThat(match.turnExpired(T0.plusSeconds(999), Duration.ofSeconds(1), Duration.ofSeconds(1)))
+        .isFalse();
     assertThat(codeOf(match::prepareAutomaticMove)).isEqualTo(Code.ILLEGAL_MOVE);
   }
 

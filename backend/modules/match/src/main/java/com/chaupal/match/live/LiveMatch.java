@@ -21,6 +21,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -62,6 +63,18 @@ public final class LiveMatch<C, S, M, E, R> {
     }
   }
 
+  /** Reads house rules strictly: no unknown, missing or null fields, no "2" or 2.5 for ints. */
+  public static final JsonMapper STRICT_CONFIG =
+      JsonMapper.builder()
+          .enable(
+              DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+              DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
+              DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES,
+              DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+          .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+          .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+          .build();
+
   private final UUID id;
   private final String code;
   private final GameRules<C, S, M, E, R> rules;
@@ -71,6 +84,7 @@ public final class LiveMatch<C, S, M, E, R> {
   private final Instant createdAt;
   private final List<PlayerId> players = new ArrayList<>();
   private final Set<PlayerId> left = new HashSet<>();
+  private final Set<PlayerId> disconnected = new HashSet<>();
   private final List<M> moves = new ArrayList<>();
   private final ReentrantLock lock = new ReentrantLock();
   private @Nullable S state;
@@ -103,15 +117,9 @@ public final class LiveMatch<C, S, M, E, R> {
       Instant now) {
     C config;
     try {
-      // Strict at the protocol boundary: unknown, missing or null house rules are rejected,
-      // exactly like the TypeScript validator (rules-spec/ludo/invalid-configs.json).
-      config =
-          json.readerFor(rules.types().config())
-              .with(
-                  DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-                  DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
-                  DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES)
-              .readValue(configJson);
+      // Strict at the protocol boundary: unknown, missing, null or coerced house rules are
+      // rejected, exactly like the TypeScript validator (rules-spec/ludo/invalid-configs.json).
+      config = STRICT_CONFIG.readerFor(rules.types().config()).readValue(configJson);
     } catch (JacksonException e) {
       throw new ProtocolException(Code.INVALID_CONFIG, invalidConfigReason(e));
     }
@@ -256,14 +264,41 @@ public final class LiveMatch<C, S, M, E, R> {
     finish(Outcome.ABANDONED, now);
   }
 
-  /** Whether the current player's time is up, or they left (then immediately). */
-  public boolean turnExpired(Instant now, Duration turnTimeout) {
+  /**
+   * Whether the current player's time is up: immediately if they left, after {@code
+   * disconnectedTimeout} if their connection dropped, otherwise after {@code turnTimeout}.
+   */
+  public boolean turnExpired(Instant now, Duration turnTimeout, Duration disconnectedTimeout) {
     S current = state;
     if (current == null || isOver()) {
       return false;
     }
     PlayerId player = players.get(currentSeat(current));
-    return left.contains(player) || !now.isBefore(turnStartedAt.plus(turnTimeout));
+    if (left.contains(player)) {
+      return true;
+    }
+    Duration limit = disconnected.contains(player) ? disconnectedTimeout : turnTimeout;
+    return !now.isBefore(turnStartedAt.plus(limit));
+  }
+
+  /** Tracks whether a seated player currently has a live connection. */
+  public void setConnected(PlayerId player, boolean connected) {
+    if (!players.contains(player)) {
+      return;
+    }
+    if (connected) {
+      disconnected.remove(player);
+    } else {
+      disconnected.add(player);
+    }
+  }
+
+  public boolean hasLeft(PlayerId player) {
+    return left.contains(player);
+  }
+
+  public boolean isSeated(PlayerId player) {
+    return players.contains(player);
   }
 
   /** No human has moved for {@code limit}: only automatic moves keep the match going. */

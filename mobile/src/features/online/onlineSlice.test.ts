@@ -75,10 +75,11 @@ describe('FR-07 online match state', () => {
 
   it('offers the tokens the server allows and ends when the server says so', () => {
     const moving = reduce(
-      onlineStarted(),
+      onlineStarted({ joinCode: 'J' }),
       serverMessageReceived(
         envelope('match.update', {
           matchId: 'm1',
+          code: 'J',
           you: 1,
           seq: 5,
           players: 2,
@@ -99,6 +100,7 @@ describe('FR-07 online match state', () => {
       serverMessageReceived(
         envelope('match.update', {
           matchId: 'm1',
+          code: 'J',
           you: 1,
           seq: 9,
           players: 2,
@@ -136,6 +138,7 @@ describe('FR-07 online match state', () => {
       serverMessageReceived(
         envelope('match.update', {
           matchId,
+          code: 'J',
           you: 0,
           seq,
           players: 2,
@@ -146,7 +149,7 @@ describe('FR-07 online match state', () => {
       );
     expect(reduce(update('m1', 1))).toEqual(initialOnline);
 
-    const playing = reduce(onlineStarted(), update('m1', 5));
+    const playing = reduce(onlineStarted({ joinCode: 'J' }), update('m1', 5));
     expect(onlineReducer(playing, update('m-old', 9))).toBe(playing);
     expect(onlineReducer(playing, update('m1', 4))).toBe(playing);
     expect(onlineReducer(playing, update('m1', 5)).seq).toBe(5); // resume re-sends the same seq
@@ -160,5 +163,64 @@ describe('FR-07 online match state', () => {
     expect(
       onlineReducer(playing, serverMessageReceived(envelope('error', { code: 'RATE_LIMITED' }))),
     ).toBe(playing);
+  });
+
+  it('before a match is ours, accepts only our room.created or the room we asked to join', () => {
+    const old = serverMessageReceived(
+      envelope('match.update', {
+        matchId: 'm-old',
+        code: '111111',
+        you: 0,
+        seq: 9,
+        players: 2,
+        capacity: 2,
+        state: publicState,
+      }),
+    );
+    const creating = reduce(onlineStarted());
+    expect(onlineReducer(creating, old)).toBe(creating);
+
+    const joining = reduce(onlineStarted({ joinCode: '222222' }));
+    expect(onlineReducer(joining, old)).toBe(joining);
+    const ours = onlineReducer(
+      joining,
+      serverMessageReceived(
+        envelope('match.update', {
+          matchId: 'm2',
+          code: '222222',
+          you: 1,
+          seq: 1,
+          players: 2,
+          capacity: 2,
+          state: publicState,
+        }),
+      ),
+    );
+    expect(ours.matchId).toBe('m2');
+  });
+
+  it('ignores errors about a different match', () => {
+    const playing = reduce(
+      onlineStarted(),
+      serverMessageReceived(
+        envelope('room.created', {
+          matchId: 'm1',
+          code: '1',
+          you: 0,
+          seq: 0,
+          players: 1,
+          capacity: 2,
+        }),
+      ),
+    );
+    const foreign = {
+      type: 'error',
+      version: 1,
+      matchId: 'm-other',
+      payload: { code: 'ROOM_EXPIRED' },
+    };
+    expect(onlineReducer(playing, serverMessageReceived(foreign))).toBe(playing);
+    const ours = { type: 'error', version: 1, matchId: 'm1', payload: { code: 'ROOM_EXPIRED' } };
+    expect(onlineReducer(playing, serverMessageReceived(ours)).error).toBe('ROOM_EXPIRED');
   });
 });

@@ -41,9 +41,19 @@ class PlayerConnections implements MatchOutbound {
     }
   }
 
-  void disconnected(PlayerId player, WebSocketSession session) {
+  /** Forgets a closed session; true if it was the player's live one (they are now offline). */
+  boolean disconnected(PlayerId player, WebSocketSession session) {
+    boolean[] removed = {false};
     sessions.computeIfPresent(
-        player, (id, current) -> sameSession(current, session) ? null : current);
+        player,
+        (id, current) -> {
+          if (sameSession(current, session)) {
+            removed[0] = true;
+            return null;
+          }
+          return current;
+        });
+    return removed[0];
   }
 
   int count() {

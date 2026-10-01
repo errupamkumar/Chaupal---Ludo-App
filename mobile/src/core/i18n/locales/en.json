@@ -3,15 +3,20 @@
   "language": {
     "title": "Choose your language",
     "listen": "Listen",
-    "sample": "Welcome to Chaupal. Let's play!"
+    "sample": "Welcome to Chaupal. Let's play!",
+    "subtitle": "You can change it any time"
   },
   "home": {
     "greeting": "Welcome to the chaupal!",
     "playComputer": "Play Ludo with the computer",
-    "quick": "Quick game: you and the computer, 2 tokens each",
-    "classic": "Classic game: you and 3 computer players",
     "changeLanguage": "Language",
-    "resume": "Continue your game"
+    "resume": "Continue your game",
+    "question": "What shall we play today?",
+    "quickTitle": "Quick Ludo",
+    "quickSub": "You vs computer · 2 tokens · 5–8 min",
+    "classicTitle": "Classic Ludo",
+    "classicSub": "You + 3 computer players · 4 tokens · 15–20 min",
+    "resumeSub": "Pick up where you left off"
   },
   "ludo": {
     "you": "You",
@@ -26,7 +31,8 @@
     "noMove": "No move possible",
     "forfeited": "Three sixes: turn lost",
     "leave": "Leave game",
-    "token": "{{color}} token {{number}}"
+    "token": "{{color}} token {{number}}",
+    "turn": "Turn"
   },
   "colors": {
     "red": "Red",
@@ -43,7 +49,7 @@
     "home": "Home"
   },
   "online": {
-    "playFriend": "Play with a friend (room code)",
+    "playFriend": "Play with a friend",
     "create": "Create a room",
     "join": "Join with a code",
     "codeLabel": "Room code",
@@ -57,6 +63,9 @@
       "ROOM_NOT_FOUND": "No room with that code",
       "ROOM_FULL": "That room is full",
       "generic": "Something went wrong, please try again"
-    }
+    },
+    "playFriendSub": "Room code · play from anywhere",
+    "share": "Send the code to a friend",
+    "shareMessage": "Come play Ludo with me on Chaupal! Room code: {{code}}"
   }
 }

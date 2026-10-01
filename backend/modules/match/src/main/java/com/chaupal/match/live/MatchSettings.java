@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * hard-coded (build prompt §4).
  *
  * @param turnTimeout after this, the server plays the current player's turn (FR-08)
+ * @param disconnectedTurnTimeout shorter turn limit while the player's connection is down
  * @param waitingRoomTtl an unfilled room closes after this
  * @param abandonAfter a match with no human move for this long ends as abandoned
  * @param finishedRetention a finished match stays readable (resume) for this long
@@ -16,14 +17,17 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param messagesPerSecond sustained WebSocket message rate per connection
  * @param failedJoinsPerWindow wrong room codes allowed per player per window
  * @param failedJoinWindow window for counting wrong room codes
+ * @param failedJoinsPerAddress wrong room codes allowed per network address per window
  */
 @ConfigurationProperties("chaupal.match")
 public record MatchSettings(
     @DefaultValue("30s") Duration turnTimeout,
+    @DefaultValue("10s") Duration disconnectedTurnTimeout,
     @DefaultValue("30m") Duration waitingRoomTtl,
     @DefaultValue("10m") Duration abandonAfter,
     @DefaultValue("2m") Duration finishedRetention,
     @DefaultValue("20") int messageBurst,
     @DefaultValue("5") double messagesPerSecond,
     @DefaultValue("5") int failedJoinsPerWindow,
-    @DefaultValue("5m") Duration failedJoinWindow) {}
+    @DefaultValue("5m") Duration failedJoinWindow,
+    @DefaultValue("30") int failedJoinsPerAddress) {}

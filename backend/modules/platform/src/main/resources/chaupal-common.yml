@@ -12,6 +12,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      # A slow Redis must not stall matches indefinitely (sweeper and moves hold match locks).
+      timeout: 2s
   flyway:
     locations: classpath:db/migration
     # Each app migrates the schemas of the modules it contains; migrations applied by other apps
@@ -23,6 +27,9 @@ spring:
 
 server:
   shutdown: graceful
+  # Behind the ingress/load balancer, take the client address from X-Forwarded-For (Tomcat's
+  # RemoteIpValve trusts only private-network proxies), so per-IP limits see real clients.
+  forward-headers-strategy: native
 
 management:
   # management.server.port is set per app: actuator lives on a separate port that is never
