@@ -103,7 +103,7 @@ public final class LudoRules
     if (!isTerminal(state)) {
       throw new IllegalStateException("the game is not over");
     }
-    return new LudoResult(ranking(state.tokens(), state.finished()));
+    return new LudoResult(ranking(state.config(), state.tokens(), state.finished()));
   }
 
   @Override
@@ -160,7 +160,7 @@ public final class LudoRules
     LudoState moved = with(state, immutable(tokens), finished, state.sixesInRow(), state.rng());
 
     if (isGameOver(moved)) {
-      events.add(new LudoEvent.GameOver(ranking(moved.tokens(), finished)));
+      events.add(new LudoEvent.GameOver(ranking(state.config(), moved.tokens(), finished)));
       return phase(moved, player, Phase.OVER, null);
     }
     if (earnsExtraTurn(state.config(), dice, captured, reachedHome) && !finished.contains(player)) {
@@ -195,8 +195,9 @@ public final class LudoRules
       return false;
     }
     boolean captured = false;
+    int partner = state.config().partnerOf(mover);
     for (int player = 0; player < tokens.length; player++) {
-      if (player == mover) {
+      if (player == mover || player == partner) {
         continue;
       }
       int seat = state.seats().get(player);
@@ -230,14 +231,32 @@ public final class LudoRules
 
   /** §6.5 */
   private static boolean isGameOver(LudoState state) {
+    if (state.config().teams()) {
+      return winningTeam(state.config(), state.finished()) != null;
+    }
     int done = state.finished().size();
     return state.config().endCondition() == EndCondition.FIRST_FINISHER
         ? done >= 1
         : done >= state.config().players() - 1;
   }
 
+  /** §6.5 Teams: the two players of the team whose members have both finished, if any. */
+  public static @Nullable List<Integer> winningTeam(LudoConfig config, List<Integer> finished) {
+    if (!config.teams()) {
+      return null;
+    }
+    for (int first = 0; first < 2; first++) {
+      List<Integer> team = List.of(first, first + 2);
+      if (finished.containsAll(team)) {
+        return team;
+      }
+    }
+    return null;
+  }
+
   /** §6.5 */
-  private static List<Integer> ranking(List<List<Integer>> tokens, List<Integer> finished) {
+  private static List<Integer> ranking(
+      LudoConfig config, List<List<Integer>> tokens, List<Integer> finished) {
     List<Integer> rest =
         IntStream.range(0, tokens.size())
             .boxed()
@@ -249,6 +268,13 @@ public final class LudoRules
             .toList();
     List<Integer> ranking = new ArrayList<>(finished);
     ranking.addAll(rest);
+    List<Integer> winners = winningTeam(config, finished);
+    if (winners != null) {
+      List<Integer> teamFirst =
+          new ArrayList<>(ranking.stream().filter(winners::contains).toList());
+      ranking.stream().filter(player -> !winners.contains(player)).forEach(teamFirst::add);
+      return List.copyOf(teamFirst);
+    }
     return List.copyOf(ranking);
   }
 

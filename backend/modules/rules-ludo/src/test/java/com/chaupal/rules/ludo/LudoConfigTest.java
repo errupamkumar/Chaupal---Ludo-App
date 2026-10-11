@@ -22,7 +22,43 @@ class LudoConfigTest {
   private static LudoConfig config(
       int players, int tokens, List<Integer> entry, int forfeit, List<Integer> safe) {
     return new LudoConfig(
-        players, tokens, entry, true, forfeit, true, true, safe, EndCondition.FIRST_FINISHER);
+        players,
+        tokens,
+        entry,
+        true,
+        forfeit,
+        true,
+        true,
+        safe,
+        EndCondition.FIRST_FINISHER,
+        false);
+  }
+
+  @Test
+  void teamPlayNeedsFourPlayers() {
+    assertThatThrownBy(
+            () ->
+                new LudoConfig(
+                    2,
+                    2,
+                    List.of(6),
+                    true,
+                    3,
+                    true,
+                    true,
+                    STARS,
+                    EndCondition.FIRST_FINISHER,
+                    true))
+        .isInstanceOf(InvalidConfigException.class)
+        .hasMessageContaining("4 players");
+  }
+
+  @Test
+  void partnersSitOppositeInTeamPlay() {
+    LudoConfig team = LudoFixtures.preset("team");
+    assertThat(List.of(0, 1, 2, 3).stream().map(team::partnerOf).toList())
+        .containsExactly(2, 3, 0, 1);
+    assertThat(LudoFixtures.preset("classic").partnerOf(0)).isEqualTo(-1);
   }
 
   @Test

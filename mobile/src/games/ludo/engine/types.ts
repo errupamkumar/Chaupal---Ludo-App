@@ -14,6 +14,8 @@ export interface LudoConfig {
   readonly extraTurnOnHome: boolean;
   readonly safeSquares: readonly number[];
   readonly endCondition: EndCondition;
+  /** 2 vs 2 "Team Up": players 0+2 against 1+3 (needs 4 players). */
+  readonly teams: boolean;
 }
 
 export type Phase = 'roll' | 'move' | 'over';

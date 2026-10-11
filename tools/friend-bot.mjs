@@ -19,6 +19,7 @@ const QUICK = {
   extraTurnOnHome: true,
   safeSquares: [0, 8, 13, 21, 26, 34, 39, 47],
   endCondition: 'firstFinisher',
+  teams: false,
 };
 
 const [mode, code] = process.argv.slice(2);

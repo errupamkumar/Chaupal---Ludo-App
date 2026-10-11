@@ -1,0 +1,114 @@
+{
+  "id": "snakes-011-all-but-one-skips-finished-players",
+  "requirement": "FR-05",
+  "description": "With allButOne, play continues after the first finisher and skips them.",
+  "preset": "classic",
+  "overrides": {
+    "players": 3,
+    "endCondition": "allButOne"
+  },
+  "dice": [
+    3,
+    2,
+    1
+  ],
+  "seed": "4b98d004a4c5ca8b3d82ae8422c75cc5c1e7860f2d58cf2284d2ccaa37078e92",
+  "setup": {
+    "positions": [
+      97,
+      10,
+      20
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 97,
+          "to": 100
+        },
+        {
+          "type": "playerFinished",
+          "player": 0,
+          "place": 1
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 1,
+          "value": 2
+        },
+        {
+          "type": "moved",
+          "player": 1,
+          "from": 10,
+          "to": 12
+        },
+        {
+          "type": "turnChanged",
+          "player": 2
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 2,
+          "value": 1
+        },
+        {
+          "type": "moved",
+          "player": 2,
+          "from": 20,
+          "to": 21
+        },
+        {
+          "type": "climbed",
+          "player": 2,
+          "from": 21,
+          "to": 42
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      100,
+      12,
+      42
+    ],
+    "current": 1,
+    "phase": "roll",
+    "finished": [
+      0
+    ]
+  }
+}

@@ -58,7 +58,9 @@ class OnlineMatchIntegrationTest {
           "safeSquares",
           List.of(0, 8, 13, 21, 26, 34, 39, 47),
           "endCondition",
-          "firstFinisher");
+          "firstFinisher",
+          "teams",
+          false);
 
   @DynamicPropertySource
   static void secret(DynamicPropertyRegistry registry) {

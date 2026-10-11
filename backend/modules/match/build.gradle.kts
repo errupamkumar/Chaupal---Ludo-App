@@ -7,6 +7,7 @@ dependencies {
   implementation(project(":identity"))
   implementation(project(":rules"))
   runtimeOnly(project(":rules-ludo"))
+  runtimeOnly(project(":rules-snakes"))
   implementation(libs.spring.boot.starter.websocket)
   implementation(libs.spring.boot.starter.actuator)
   implementation(libs.spring.boot.starter.data.redis)
@@ -20,4 +21,5 @@ dependencies {
 
   testImplementation(testFixtures(project(":platform")))
   testImplementation(project(":rules-ludo"))
+  testImplementation(project(":rules-snakes"))
 }

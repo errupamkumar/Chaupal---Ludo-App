@@ -1,0 +1,56 @@
+{
+  "id": "snakes-018-long-snake-near-the-end",
+  "requirement": "FR-05",
+  "description": "The snake on 98 sends the token back to 78.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [
+    4
+  ],
+  "seed": "57a288c832efcc7418685457bc8db656468de537ff15fd2e1a360f7a27778638",
+  "setup": {
+    "positions": [
+      94,
+      0
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 4
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 94,
+          "to": 98
+        },
+        {
+          "type": "bitten",
+          "player": 0,
+          "from": 98,
+          "to": 78
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      78,
+      0
+    ],
+    "current": 1
+  }
+}

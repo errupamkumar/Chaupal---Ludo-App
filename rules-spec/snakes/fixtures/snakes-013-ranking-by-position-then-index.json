@@ -1,0 +1,55 @@
+{
+  "id": "snakes-013-ranking-by-position-then-index",
+  "requirement": "FR-05",
+  "description": "Players who did not finish rank by position, then by player index.",
+  "preset": "classic",
+  "dice": [
+    1
+  ],
+  "seed": "5bf567be2534f91fa9c3bb00f679e9439c91449350b1733c0571a6d344e79d85",
+  "setup": {
+    "positions": [
+      99,
+      30,
+      30,
+      45
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 1
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 99,
+          "to": 100
+        },
+        {
+          "type": "playerFinished",
+          "player": 0,
+          "place": 1
+        },
+        {
+          "type": "gameOver",
+          "ranking": [
+            0,
+            3,
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "phase": "over"
+  }
+}

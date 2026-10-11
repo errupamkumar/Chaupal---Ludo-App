@@ -58,7 +58,8 @@ class MatchRecordWriterTest {
           true,
           true,
           List.of(0, 8, 13, 21, 26, 34, 39, 47),
-          LudoConfig.EndCondition.FIRST_FINISHER);
+          LudoConfig.EndCondition.FIRST_FINISHER,
+          false);
 
   /** Plays a full game with the first legal move each time, as the server would record it. */
   private MatchFinished playedMatch() {

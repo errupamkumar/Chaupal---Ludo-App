@@ -22,6 +22,7 @@ const KEYS: readonly (keyof LudoConfig)[] = [
   'extraTurnOnHome',
   'safeSquares',
   'endCondition',
+  'teams',
 ];
 
 function isIntIn(value: unknown, min: number, max: number): boolean {
@@ -46,6 +47,7 @@ const RULES: Record<keyof LudoConfig, (value: unknown) => boolean> = {
   extraTurnOnHome: v => typeof v === 'boolean',
   safeSquares: v => isUniqueIntArray(v, 0, 51),
   endCondition: v => v === 'firstFinisher' || v === 'allButOne',
+  teams: v => typeof v === 'boolean',
 };
 
 export function validateConfig(config: unknown): asserts config is LudoConfig {
@@ -70,5 +72,8 @@ export function validateConfig(config: unknown): asserts config is LudoConfig {
     throw new InvalidConfigError(
       'when every six forfeits the turn, entryRolls needs a value other than 6',
     );
+  }
+  if (valid.teams && valid.players !== 4) {
+    throw new InvalidConfigError('team play needs 4 players');
   }
 }

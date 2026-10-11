@@ -1,0 +1,50 @@
+{
+  "id": "snakes-014-illegal-moves-are-rejected",
+  "requirement": "FR-05",
+  "description": "Only the current player may roll, and only the roll move exists.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [],
+  "seed": "08975e9cb30efd0460074fd4572b2d42156f0f2dc769aa5356cf95f308890610",
+  "steps": [
+    {
+      "legal": {
+        "player": 0,
+        "moves": [
+          {
+            "type": "roll"
+          }
+        ]
+      }
+    },
+    {
+      "legal": {
+        "player": 1,
+        "moves": []
+      }
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "illegal": true
+    },
+    {
+      "move": {
+        "type": "jump"
+      },
+      "illegal": true
+    }
+  ],
+  "expect": {
+    "positions": [
+      0,
+      0
+    ],
+    "current": 0,
+    "phase": "roll"
+  }
+}

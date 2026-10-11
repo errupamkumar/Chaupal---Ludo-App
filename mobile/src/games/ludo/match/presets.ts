@@ -12,6 +12,7 @@ const DESI_DEFAULTS = {
   extraTurnOnCapture: true,
   extraTurnOnHome: true,
   safeSquares: [0, 8, 13, 21, 26, 34, 39, 47],
+  teams: false,
 } as const;
 
 export const QUICK_CONFIG: LudoConfig = {

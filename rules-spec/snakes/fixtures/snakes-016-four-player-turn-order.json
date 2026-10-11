@@ -1,0 +1,124 @@
+{
+  "id": "snakes-016-four-player-turn-order",
+  "requirement": "FR-05",
+  "description": "Four players roll in order, with ladders taken on the way.",
+  "preset": "classic",
+  "dice": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "seed": "5bf567be2534f91fa9c3bb00f679e9439c91449350b1733c0571a6d344e79d85",
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 1
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 0,
+          "to": 1
+        },
+        {
+          "type": "climbed",
+          "player": 0,
+          "from": 1,
+          "to": 38
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 1,
+          "value": 2
+        },
+        {
+          "type": "moved",
+          "player": 1,
+          "from": 0,
+          "to": 2
+        },
+        {
+          "type": "turnChanged",
+          "player": 2
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 2,
+          "value": 3
+        },
+        {
+          "type": "moved",
+          "player": 2,
+          "from": 0,
+          "to": 3
+        },
+        {
+          "type": "turnChanged",
+          "player": 3
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 3,
+          "value": 4
+        },
+        {
+          "type": "moved",
+          "player": 3,
+          "from": 0,
+          "to": 4
+        },
+        {
+          "type": "climbed",
+          "player": 3,
+          "from": 4,
+          "to": 14
+        },
+        {
+          "type": "turnChanged",
+          "player": 0
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      38,
+      2,
+      3,
+      14
+    ],
+    "current": 0
+  }
+}

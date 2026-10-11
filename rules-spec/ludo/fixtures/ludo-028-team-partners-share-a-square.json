@@ -1,0 +1,100 @@
+{
+  "id": "ludo-028-team-partners-share-a-square",
+  "requirement": "FR-03",
+  "description": "Teams: landing on a partner alone captures nothing and grants no extra roll.",
+  "preset": "team",
+  "dice": [
+    3
+  ],
+  "seed": "3c3a35c76093d5436af70e9b20ffa491422b4f2b13ee13919e3658625e9489a0",
+  "setup": {
+    "tokens": [
+      [
+        2,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        31,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 2,
+          "to": 5
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tokens": [
+      [
+        5,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        31,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    ],
+    "current": 1
+  }
+}

@@ -347,6 +347,108 @@ const scenarios = [
     ],
     expect: { tokens: [[-1, -1], [29, -1]], current: 1, phase: 'roll' },
   },
+  // Team Up (teams: true, 4 players, seats [0,1,2,3]); partners are players 0+2 and 1+3.
+  {
+    id: 'ludo-027-team-partner-is-not-captured',
+    description: 'Teams: landing on a square with a partner and an opponent captures only the opponent.',
+    preset: 'team',
+    dice: [3],
+    // global 5: p1 (seat 1) pos 44, p2 (seat 2, partner of p0) pos 31.
+    setup: { tokens: [[2, -1, -1, -1], [44, -1, -1, -1], [31, -1, -1, -1], [-1, -1, -1, -1]] },
+    steps: [
+      { move: roll, events: [rolled(0, 3)] },
+      { move: move(0), events: [moved(0, 0, 2, 5), captured(1, 0, 0)] },
+    ],
+    expect: {
+      tokens: [[5, -1, -1, -1], [-1, -1, -1, -1], [31, -1, -1, -1], [-1, -1, -1, -1]],
+      current: 0,
+      phase: 'roll',
+    },
+  },
+  {
+    id: 'ludo-028-team-partners-share-a-square',
+    description: 'Teams: landing on a partner alone captures nothing and grants no extra roll.',
+    preset: 'team',
+    dice: [3],
+    setup: { tokens: [[2, -1, -1, -1], [-1, -1, -1, -1], [31, -1, -1, -1], [-1, -1, -1, -1]] },
+    steps: [
+      { move: roll, events: [rolled(0, 3)] },
+      { move: move(0), events: [moved(0, 0, 2, 5), turnChanged(1)] },
+    ],
+    expect: {
+      tokens: [[5, -1, -1, -1], [-1, -1, -1, -1], [31, -1, -1, -1], [-1, -1, -1, -1]],
+      current: 1,
+    },
+  },
+  {
+    id: 'ludo-029-team-one-finisher-does-not-end-the-game',
+    description: 'Teams: the first player to finish does not end the game; their partner plays on.',
+    preset: 'team',
+    dice: [1],
+    setup: { tokens: [[55, 56, 56, 56], [10, -1, -1, -1], [20, -1, -1, -1], [30, -1, -1, -1]] },
+    steps: [
+      { move: roll, events: [rolled(0, 1)] },
+      {
+        move: move(0),
+        events: [moved(0, 0, 55, 56), reachedHome(0, 0), playerFinished(0, 1), turnChanged(1)],
+      },
+    ],
+    expect: { current: 1, phase: 'roll', finished: [0] },
+  },
+  {
+    id: 'ludo-030-team-wins-when-both-partners-finish',
+    description: 'Teams: the game ends when both partners are home; the losing team ranks by progress.',
+    preset: 'team',
+    dice: [1],
+    setup: {
+      tokens: [[56, 56, 56, 56], [10, -1, -1, -1], [55, 56, 56, 56], [20, -1, -1, -1]],
+      current: 2,
+      finished: [0],
+    },
+    steps: [
+      { move: roll, events: [rolled(2, 1)] },
+      {
+        move: move(0),
+        events: [moved(2, 0, 55, 56), reachedHome(2, 0), playerFinished(2, 2), gameOver([0, 2, 3, 1])],
+      },
+    ],
+    expect: { phase: 'over', finished: [0, 2] },
+  },
+  {
+    id: 'ludo-031-team-ranking-puts-the-winning-team-first',
+    description: 'Teams: an opponent who finished earlier still ranks after the winning team.',
+    preset: 'team',
+    dice: [1],
+    setup: {
+      tokens: [[56, 56, 56, 56], [56, 56, 56, 56], [55, 56, 56, 56], [20, -1, -1, -1]],
+      current: 2,
+      finished: [1, 0],
+    },
+    steps: [
+      { move: roll, events: [rolled(2, 1)] },
+      {
+        move: move(0),
+        events: [moved(2, 0, 55, 56), reachedHome(2, 0), playerFinished(2, 3), gameOver([0, 2, 1, 3])],
+      },
+    ],
+    expect: { phase: 'over', finished: [1, 0, 2] },
+  },
+  {
+    id: 'ludo-032-team-finished-player-is-skipped',
+    description: 'Teams: a finished player is skipped while their partner is still playing.',
+    preset: 'team',
+    dice: [2],
+    setup: {
+      tokens: [[56, 56, 56, 56], [10, -1, -1, -1], [20, -1, -1, -1], [30, -1, -1, -1]],
+      current: 3,
+      finished: [0],
+    },
+    steps: [
+      { move: roll, events: [rolled(3, 2)] },
+      { move: move(0), events: [moved(3, 0, 30, 32), turnChanged(1)] },
+    ],
+    expect: { tokens: [[56, 56, 56, 56], [10, -1, -1, -1], [20, -1, -1, -1], [32, -1, -1, -1]], current: 1 },
+  },
 ];
 
 function findSeed(wanted) {

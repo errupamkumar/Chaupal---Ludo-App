@@ -1,0 +1,44 @@
+{
+  "id": "snakes-015-nothing-is-legal-after-game-over",
+  "requirement": "FR-05",
+  "description": "Once the game is over, no player may roll.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [],
+  "seed": "08975e9cb30efd0460074fd4572b2d42156f0f2dc769aa5356cf95f308890610",
+  "setup": {
+    "positions": [
+      100,
+      0
+    ],
+    "finished": [
+      0
+    ],
+    "phase": "over"
+  },
+  "steps": [
+    {
+      "legal": {
+        "player": 0,
+        "moves": []
+      }
+    },
+    {
+      "legal": {
+        "player": 1,
+        "moves": []
+      }
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "illegal": true
+    }
+  ],
+  "expect": {
+    "phase": "over"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "snakes-008-overshoot-stops-on-100-without-exact-finish",
+  "requirement": "FR-05",
+  "description": "With exactFinish off, a roll past 100 stops on 100 and wins.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2,
+    "exactFinish": false
+  },
+  "dice": [
+    5
+  ],
+  "seed": "d0046d8930cb0b7a5e5b1b8a3a9539c26908fab28cea3388dfda13d09dca66a3",
+  "setup": {
+    "positions": [
+      97,
+      0
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 5
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 97,
+          "to": 100
+        },
+        {
+          "type": "playerFinished",
+          "player": 0,
+          "place": 1
+        },
+        {
+          "type": "gameOver",
+          "ranking": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      100,
+      0
+    ],
+    "phase": "over",
+    "finished": [
+      0
+    ]
+  }
+}

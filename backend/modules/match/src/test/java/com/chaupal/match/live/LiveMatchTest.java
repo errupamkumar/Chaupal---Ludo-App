@@ -48,7 +48,9 @@ class LiveMatchTest {
             "safeSquares",
             List.of(),
             "endCondition",
-            "firstFinisher"));
+            "firstFinisher",
+            "teams",
+            false));
   }
 
   static LiveMatch<?, ?, ?, ?, ?> newMatch() {

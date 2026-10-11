@@ -1,0 +1,48 @@
+{
+  "id": "snakes-006-exact-finish-blocks-overshoot",
+  "requirement": "FR-05",
+  "description": "With exactFinish, a roll past 100 does not move the token and passes the turn.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [
+    5
+  ],
+  "seed": "d0046d8930cb0b7a5e5b1b8a3a9539c26908fab28cea3388dfda13d09dca66a3",
+  "setup": {
+    "positions": [
+      97,
+      0
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 5
+        },
+        {
+          "type": "noMove",
+          "player": 0
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      97,
+      0
+    ],
+    "current": 1
+  }
+}

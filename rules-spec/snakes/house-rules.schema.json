@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chaupal.app/rules-spec/snakes/house-rules.schema.json",
+  "title": "Snakes & Ladders house rules (engine version 1)",
+  "description": "Configuration for the Snakes & Ladders engine. See rules-spec/snakes/RULES.md section 2. Cross-field rules (to above/below from, no shared starts, no chains, at most 30 in total) are checked by the engines.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "players",
+    "ladders",
+    "snakes",
+    "exactFinish",
+    "extraTurnOnSix",
+    "endCondition"
+  ],
+  "properties": {
+    "players": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 4
+    },
+    "ladders": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "description": "Ladders: from < to <= 100"
+    },
+    "snakes": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 99
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "description": "Snakes: 1 <= to < from"
+    },
+    "exactFinish": {
+      "type": "boolean"
+    },
+    "extraTurnOnSix": {
+      "type": "boolean"
+    },
+    "endCondition": {
+      "enum": [
+        "firstFinisher",
+        "allButOne"
+      ]
+    }
+  }
+}

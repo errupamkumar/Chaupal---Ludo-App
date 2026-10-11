@@ -1,0 +1,61 @@
+{
+  "id": "snakes-001-roll-moves-from-start",
+  "requirement": "FR-05",
+  "description": "A token starts off the board (0) and moves by the roll; the turn passes.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [
+    3
+  ],
+  "seed": "3c3a35c76093d5436af70e9b20ffa491422b4f2b13ee13919e3658625e9489a0",
+  "steps": [
+    {
+      "legal": {
+        "player": 0,
+        "moves": [
+          {
+            "type": "roll"
+          }
+        ]
+      }
+    },
+    {
+      "legal": {
+        "player": 1,
+        "moves": []
+      }
+    },
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 0,
+          "to": 3
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      3,
+      0
+    ],
+    "current": 1,
+    "phase": "roll"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "snakes-009-exact-roll-wins",
+  "requirement": "FR-05",
+  "description": "The exact roll reaches 100; with firstFinisher the game is over.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [
+    3
+  ],
+  "seed": "3c3a35c76093d5436af70e9b20ffa491422b4f2b13ee13919e3658625e9489a0",
+  "setup": {
+    "positions": [
+      97,
+      40
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 97,
+          "to": 100
+        },
+        {
+          "type": "playerFinished",
+          "player": 0,
+          "place": 1
+        },
+        {
+          "type": "gameOver",
+          "ranking": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "legal": {
+        "player": 0,
+        "moves": []
+      }
+    },
+    {
+      "legal": {
+        "player": 1,
+        "moves": []
+      }
+    }
+  ],
+  "expect": {
+    "positions": [
+      100,
+      40
+    ],
+    "phase": "over",
+    "finished": [
+      0
+    ]
+  }
+}

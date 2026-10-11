@@ -51,6 +51,22 @@ export function globalSquare(seat: number, position: number): number {
   return (SEAT_SPACING * seat + position) % TRACK_LENGTH;
 }
 
+/** §2 Teams: the partner of a player in team play, or null without teams. */
+export function partnerOf(config: LudoConfig, player: number): number | null {
+  return config.teams ? (player + 2) % 4 : null;
+}
+
+/** §6.5 Teams: the players of the team whose members have both finished, if any. */
+export function winningTeam(state: LudoState): readonly number[] | null {
+  if (!state.config.teams) {
+    return null;
+  }
+  const team = [0, 1]
+    .map(first => [first, first + 2])
+    .find(members => members.every(player => state.finished.includes(player)));
+  return team ?? null;
+}
+
 /** §4 */
 export function canMove(config: LudoConfig, position: number, dice: number): boolean {
   if (position === YARD) {
@@ -186,8 +202,9 @@ function captureAt(
     return false;
   }
   let captured = false;
+  const partner = partnerOf(state.config, mover);
   tokens.forEach((row, player) => {
-    if (player === mover) {
+    if (player === mover || player === partner) {
       return;
     }
     const seat = state.seats[player] ?? 0;
@@ -208,6 +225,9 @@ function captureAt(
 
 /** §6.5 */
 function isGameOver(state: LudoState): boolean {
+  if (state.config.teams) {
+    return winningTeam(state) !== null;
+  }
   const { endCondition, players } = state.config;
   return endCondition === 'firstFinisher'
     ? state.finished.length >= 1
@@ -225,7 +245,11 @@ function rankingOf(state: LudoState): number[] {
     .filter(entry => !state.finished.includes(entry.player))
     .sort((a, b) => b.progress - a.progress || a.player - b.player)
     .map(entry => entry.player);
-  return [...state.finished, ...rest];
+  const ranking = [...state.finished, ...rest];
+  const winners = winningTeam(state);
+  return winners
+    ? [...ranking.filter(p => winners.includes(p)), ...ranking.filter(p => !winners.includes(p))]
+    : ranking;
 }
 
 /** §7 */

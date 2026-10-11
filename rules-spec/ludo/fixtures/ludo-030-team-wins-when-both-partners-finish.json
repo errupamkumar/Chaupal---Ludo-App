@@ -1,0 +1,97 @@
+{
+  "id": "ludo-030-team-wins-when-both-partners-finish",
+  "requirement": "FR-03",
+  "description": "Teams: the game ends when both partners are home; the losing team ranks by progress.",
+  "preset": "team",
+  "dice": [
+    1
+  ],
+  "seed": "5bf567be2534f91fa9c3bb00f679e9439c91449350b1733c0571a6d344e79d85",
+  "setup": {
+    "tokens": [
+      [
+        56,
+        56,
+        56,
+        56
+      ],
+      [
+        10,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        55,
+        56,
+        56,
+        56
+      ],
+      [
+        20,
+        -1,
+        -1,
+        -1
+      ]
+    ],
+    "current": 2,
+    "finished": [
+      0
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 2,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 2,
+          "token": 0,
+          "from": 55,
+          "to": 56
+        },
+        {
+          "type": "reachedHome",
+          "player": 2,
+          "token": 0
+        },
+        {
+          "type": "playerFinished",
+          "player": 2,
+          "place": 2
+        },
+        {
+          "type": "gameOver",
+          "ranking": [
+            0,
+            2,
+            3,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "phase": "over",
+    "finished": [
+      0,
+      2
+    ]
+  }
+}

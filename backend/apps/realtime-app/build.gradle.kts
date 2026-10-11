@@ -7,6 +7,7 @@ dependencies {
   implementation(project(":identity"))
   implementation(project(":match"))
   runtimeOnly(project(":rules-ludo"))
+  runtimeOnly(project(":rules-snakes"))
   implementation(libs.spring.boot.starter.webmvc)
   implementation(libs.spring.boot.starter.websocket)
   implementation(libs.bundles.runtime.common)

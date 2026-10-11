@@ -49,6 +49,7 @@ function plannedTraces(): Trace[] {
     ['quick', quick],
     ['classic', classic],
     ['three-players', { ...classic, players: 3 }],
+    ['team', presets.team as LudoConfig],
     ['entry-one-or-six', { ...quick, entryRolls: [1, 6] }],
     ['no-safe-squares', { ...classic, safeSquares: [] }],
     [

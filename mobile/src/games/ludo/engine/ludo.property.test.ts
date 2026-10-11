@@ -23,7 +23,9 @@ const configArb: fc.Arbitrary<LudoConfig> = fc
       maxLength: 8,
     }),
     endCondition: fc.constantFrom('firstFinisher' as const, 'allButOne' as const),
+    teams: fc.boolean(),
   })
+  .map(c => (c.teams ? { ...c, players: 4 } : c))
   .filter(c => !(c.forfeitAfterConsecutiveSixes === 1 && c.entryRolls.every(r => r === 6)));
 
 const seedArb = fc
@@ -107,6 +109,32 @@ describe('FR-03 Ludo engine properties (random legal games)', () => {
             }
           }
         }
+      }),
+      { numRuns: 30 },
+    );
+  });
+
+  it('team play: partners never capture each other and the winning pair ranks first', () => {
+    fc.assert(
+      fc.property(seedArb, seedArb, (seed, policySeed) => {
+        const team = presets.team as LudoConfig;
+        let state = initialState(team, seed);
+        let policy: RngState = { seed: policySeed, counter: 0 };
+        while (!isTerminal(state)) {
+          const legal = legalMoves(state, state.current);
+          const [index, next] = uniform(policy, legal.length);
+          policy = next;
+          const { state: after, events } = apply(state, legal[index] as LudoMove);
+          for (const event of events) {
+            if (event.type === 'captured') {
+              expect((event.by + 2) % 4).not.toBe(event.player);
+            }
+          }
+          state = after;
+        }
+        const [first, second] = result(state).ranking;
+        expect(((first ?? 0) + 2) % 4).toBe(second);
+        expect(state.finished).toEqual(expect.arrayContaining([first, second]));
       }),
       { numRuns: 30 },
     );

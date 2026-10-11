@@ -1,0 +1,64 @@
+{
+  "id": "snakes-010-ladder-to-100-wins",
+  "requirement": "FR-05",
+  "description": "A ladder that ends on 100 finishes the player.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [
+    3
+  ],
+  "seed": "3c3a35c76093d5436af70e9b20ffa491422b4f2b13ee13919e3658625e9489a0",
+  "setup": {
+    "positions": [
+      77,
+      0
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 3
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 77,
+          "to": 80
+        },
+        {
+          "type": "climbed",
+          "player": 0,
+          "from": 80,
+          "to": 100
+        },
+        {
+          "type": "playerFinished",
+          "player": 0,
+          "place": 1
+        },
+        {
+          "type": "gameOver",
+          "ranking": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      100,
+      0
+    ],
+    "phase": "over"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "snakes-002-ladder-climbs",
+  "requirement": "FR-05",
+  "description": "Landing on the foot of a ladder climbs it.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [
+    4
+  ],
+  "seed": "57a288c832efcc7418685457bc8db656468de537ff15fd2e1a360f7a27778638",
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 4
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 0,
+          "to": 4
+        },
+        {
+          "type": "climbed",
+          "player": 0,
+          "from": 4,
+          "to": 14
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      14,
+      0
+    ],
+    "current": 1
+  }
+}

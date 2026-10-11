@@ -1,0 +1,45 @@
+{
+  "id": "snakes-005-no-extra-roll-on-six-when-disabled",
+  "requirement": "FR-05",
+  "description": "With extraTurnOnSix off, a six passes the turn like any other roll.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2,
+    "extraTurnOnSix": false
+  },
+  "dice": [
+    6
+  ],
+  "seed": "2618821d5d096de56c98b5c09bb89fa1477b55719d61567e6764472b7c5b87f6",
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 6
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 0,
+          "to": 6
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      6,
+      0
+    ],
+    "current": 1
+  }
+}

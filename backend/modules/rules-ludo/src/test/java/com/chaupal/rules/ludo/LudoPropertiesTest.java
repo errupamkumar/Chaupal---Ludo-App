@@ -58,7 +58,7 @@ class LudoPropertiesTest {
             Arbitraries.integers().between(1, 4),
             entryRolls,
             Arbitraries.integers().between(0, 3),
-            Arbitraries.of(true, false).list().ofSize(3),
+            Arbitraries.of(true, false).list().ofSize(4),
             safeSquares,
             Arbitraries.of(EndCondition.class))
         .filter(
@@ -67,7 +67,7 @@ class LudoPropertiesTest {
         .as(
             (players, tokens, entry, forfeit, flags, safe, end) ->
                 new LudoConfig(
-                    players,
+                    flags.get(3) ? 4 : players,
                     tokens,
                     entry,
                     flags.get(0),
@@ -75,7 +75,8 @@ class LudoPropertiesTest {
                     flags.get(1),
                     flags.get(2),
                     safe,
-                    end));
+                    end,
+                    flags.get(3)));
   }
 
   @Provide
@@ -120,6 +121,29 @@ class LudoPropertiesTest {
         }
       }
     }
+  }
+
+  @Property(tries = 30)
+  void partnersNeverCaptureEachOtherAndTheWinningPairRanksFirst(
+      @ForAll("seeds") String seed, @ForAll("seeds") String policySeed) {
+    LudoConfig team = LudoFixtures.preset("team");
+    LudoState state = RULES.initialState(team, seed);
+    Rng policy = Rng.of(policySeed);
+    while (!RULES.isTerminal(state)) {
+      List<LudoMove> legal = RULES.legalMoves(state, state.current());
+      Rng.Draw pick = policy.uniform(legal.size());
+      policy = pick.next();
+      var applied = RULES.apply(state, legal.get((int) pick.value()));
+      for (LudoEvent event : applied.events()) {
+        if (event instanceof LudoEvent.Captured captured) {
+          assertThat(team.partnerOf(captured.by())).isNotEqualTo(captured.player());
+        }
+      }
+      state = applied.state();
+    }
+    List<Integer> ranking = RULES.result(state).ranking();
+    assertThat(team.partnerOf(ranking.get(0))).isEqualTo(ranking.get(1));
+    assertThat(state.finished()).contains(ranking.get(0), ranking.get(1));
   }
 
   @Property(tries = 50)

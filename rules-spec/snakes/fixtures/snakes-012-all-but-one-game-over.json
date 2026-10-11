@@ -1,0 +1,65 @@
+{
+  "id": "snakes-012-all-but-one-game-over",
+  "requirement": "FR-05",
+  "description": "With allButOne, the game ends when the second-to-last player finishes.",
+  "preset": "classic",
+  "overrides": {
+    "players": 3,
+    "endCondition": "allButOne"
+  },
+  "dice": [
+    1
+  ],
+  "seed": "5bf567be2534f91fa9c3bb00f679e9439c91449350b1733c0571a6d344e79d85",
+  "setup": {
+    "positions": [
+      100,
+      99,
+      50
+    ],
+    "current": 1,
+    "finished": [
+      0
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 1,
+          "value": 1
+        },
+        {
+          "type": "moved",
+          "player": 1,
+          "from": 99,
+          "to": 100
+        },
+        {
+          "type": "playerFinished",
+          "player": 1,
+          "place": 2
+        },
+        {
+          "type": "gameOver",
+          "ranking": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "phase": "over",
+    "finished": [
+      0,
+      1
+    ]
+  }
+}

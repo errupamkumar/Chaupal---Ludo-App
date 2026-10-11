@@ -1,0 +1,88 @@
+{
+  "id": "ludo-029-team-one-finisher-does-not-end-the-game",
+  "requirement": "FR-03",
+  "description": "Teams: the first player to finish does not end the game; their partner plays on.",
+  "preset": "team",
+  "dice": [
+    1
+  ],
+  "seed": "5bf567be2534f91fa9c3bb00f679e9439c91449350b1733c0571a6d344e79d85",
+  "setup": {
+    "tokens": [
+      [
+        55,
+        56,
+        56,
+        56
+      ],
+      [
+        10,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        20,
+        -1,
+        -1,
+        -1
+      ],
+      [
+        30,
+        -1,
+        -1,
+        -1
+      ]
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "move": {
+        "type": "move",
+        "token": 0
+      },
+      "events": [
+        {
+          "type": "moved",
+          "player": 0,
+          "token": 0,
+          "from": 55,
+          "to": 56
+        },
+        {
+          "type": "reachedHome",
+          "player": 0,
+          "token": 0
+        },
+        {
+          "type": "playerFinished",
+          "player": 0,
+          "place": 1
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "current": 1,
+    "phase": "roll",
+    "finished": [
+      0
+    ]
+  }
+}

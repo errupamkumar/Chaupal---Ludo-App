@@ -18,7 +18,8 @@ public record LudoConfig(
     boolean extraTurnOnCapture,
     boolean extraTurnOnHome,
     List<Integer> safeSquares,
-    EndCondition endCondition) {
+    EndCondition endCondition,
+    boolean teams) {
 
   /** When the game ends (§2, §6.5). */
   public enum EndCondition {
@@ -44,6 +45,14 @@ public record LudoConfig(
       throw new InvalidConfigException(
           "when every six forfeits the turn, entryRolls needs a value other than 6");
     }
+    if (teams && players != 4) {
+      throw new InvalidConfigException("team play needs 4 players");
+    }
+  }
+
+  /** §2 Teams: the partner of a player in team play, or -1 without teams. */
+  public int partnerOf(int player) {
+    return teams ? (player + 2) % 4 : -1;
   }
 
   private static void requireRange(String name, int value, int min, int max) {

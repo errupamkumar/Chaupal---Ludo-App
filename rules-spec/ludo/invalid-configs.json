@@ -24,7 +24,8 @@
           47
         ],
         "endCondition": "firstFinisher",
-        "blocks": true
+        "blocks": true,
+        "teams": false
       }
     },
     {
@@ -48,7 +49,8 @@
           34,
           39,
           47
-        ]
+        ],
+        "teams": false
       }
     },
     {
@@ -72,7 +74,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -94,7 +97,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -110,7 +114,8 @@
         "extraTurnOnCapture": true,
         "extraTurnOnHome": true,
         "safeSquares": null,
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -135,7 +140,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -160,7 +166,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -185,7 +192,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -208,7 +216,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -233,7 +242,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -259,7 +269,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -284,7 +295,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -302,7 +314,8 @@
         "safeSquares": [
           52
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -327,7 +340,8 @@
           39,
           47
         ],
-        "endCondition": "never"
+        "endCondition": "never",
+        "teams": false
       }
     },
     {
@@ -352,7 +366,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -377,7 +392,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -402,7 +418,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -427,7 +444,8 @@
           39,
           47
         ],
-        "endCondition": "firstFinisher"
+        "endCondition": "firstFinisher",
+        "teams": false
       }
     },
     {
@@ -452,7 +470,85 @@
           39,
           47
         ],
+        "endCondition": "firstFinisher",
+        "teams": false
+      }
+    },
+    {
+      "name": "missing teams",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
         "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "teams with two players",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher",
+        "teams": true
+      }
+    },
+    {
+      "name": "teams not a boolean",
+      "config": {
+        "players": 2,
+        "tokensPerPlayer": 2,
+        "entryRolls": [
+          6
+        ],
+        "extraTurnOnSix": true,
+        "forfeitAfterConsecutiveSixes": 3,
+        "extraTurnOnCapture": true,
+        "extraTurnOnHome": true,
+        "safeSquares": [
+          0,
+          8,
+          13,
+          21,
+          26,
+          34,
+          39,
+          47
+        ],
+        "endCondition": "firstFinisher",
+        "teams": "yes"
       }
     }
   ]

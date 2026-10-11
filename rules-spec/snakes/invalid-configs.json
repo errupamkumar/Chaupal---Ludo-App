@@ -1,0 +1,1634 @@
+{
+  "description": "House-rule configs that every Snakes & Ladders engine must reject (RULES.md \u00a72, house-rules.schema.json).",
+  "cases": [
+    {
+      "name": "unknown key",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher",
+        "blocks": true
+      }
+    },
+    {
+      "name": "missing players",
+      "config": {
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "missing snakes",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "missing exactFinish",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "missing endCondition",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true
+      }
+    },
+    {
+      "name": "1 player",
+      "config": {
+        "players": 1,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "5 players",
+      "config": {
+        "players": 5,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "players as a string",
+      "config": {
+        "players": "2",
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "fractional players",
+      "config": {
+        "players": 2.5,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "boolean as a string",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": "true",
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "unknown end condition",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "lastFinisher"
+      }
+    },
+    {
+      "name": "ladder going down",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 30,
+            "to": 10
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "snake going up",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 10,
+            "to": 30
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "ladder from 100",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 100,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "snake head on 100",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 100,
+            "to": 5
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "snake head on 1",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 38
+          },
+          {
+            "from": 4,
+            "to": 14
+          },
+          {
+            "from": 9,
+            "to": 31
+          },
+          {
+            "from": 21,
+            "to": 42
+          },
+          {
+            "from": 28,
+            "to": 84
+          },
+          {
+            "from": 36,
+            "to": 44
+          },
+          {
+            "from": 51,
+            "to": 67
+          },
+          {
+            "from": 71,
+            "to": 91
+          },
+          {
+            "from": 80,
+            "to": 100
+          }
+        ],
+        "snakes": [
+          {
+            "from": 1,
+            "to": 1
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "ladder beyond 100",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 90,
+            "to": 101
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "two starting on one square",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 10,
+            "to": 20
+          }
+        ],
+        "snakes": [
+          {
+            "from": 10,
+            "to": 5
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "chained ladder",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 10,
+            "to": 20
+          },
+          {
+            "from": 20,
+            "to": 30
+          }
+        ],
+        "snakes": [],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "snake ending on a ladder",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 5,
+            "to": 40
+          }
+        ],
+        "snakes": [
+          {
+            "from": 50,
+            "to": 5
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "jump without to",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 10
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "jump with an extra key",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 10,
+            "to": 20,
+            "via": 15
+          }
+        ],
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "too many jumps",
+      "config": {
+        "players": 4,
+        "ladders": [
+          {
+            "from": 1,
+            "to": 2
+          },
+          {
+            "from": 3,
+            "to": 4
+          },
+          {
+            "from": 5,
+            "to": 6
+          },
+          {
+            "from": 7,
+            "to": 8
+          },
+          {
+            "from": 9,
+            "to": 10
+          },
+          {
+            "from": 11,
+            "to": 12
+          },
+          {
+            "from": 13,
+            "to": 14
+          },
+          {
+            "from": 15,
+            "to": 16
+          },
+          {
+            "from": 17,
+            "to": 18
+          },
+          {
+            "from": 19,
+            "to": 20
+          },
+          {
+            "from": 21,
+            "to": 22
+          },
+          {
+            "from": 23,
+            "to": 24
+          },
+          {
+            "from": 25,
+            "to": 26
+          },
+          {
+            "from": 27,
+            "to": 28
+          },
+          {
+            "from": 29,
+            "to": 30
+          },
+          {
+            "from": 31,
+            "to": 32
+          },
+          {
+            "from": 33,
+            "to": 34
+          },
+          {
+            "from": 35,
+            "to": 36
+          },
+          {
+            "from": 37,
+            "to": 38
+          },
+          {
+            "from": 39,
+            "to": 40
+          },
+          {
+            "from": 41,
+            "to": 42
+          },
+          {
+            "from": 43,
+            "to": 44
+          },
+          {
+            "from": 45,
+            "to": 46
+          },
+          {
+            "from": 47,
+            "to": 48
+          },
+          {
+            "from": 49,
+            "to": 50
+          },
+          {
+            "from": 51,
+            "to": 52
+          },
+          {
+            "from": 53,
+            "to": 54
+          },
+          {
+            "from": 55,
+            "to": 56
+          },
+          {
+            "from": 57,
+            "to": 58
+          },
+          {
+            "from": 59,
+            "to": 60
+          },
+          {
+            "from": 61,
+            "to": 62
+          }
+        ],
+        "snakes": [],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    },
+    {
+      "name": "null ladders",
+      "config": {
+        "players": 4,
+        "ladders": null,
+        "snakes": [
+          {
+            "from": 16,
+            "to": 6
+          },
+          {
+            "from": 47,
+            "to": 26
+          },
+          {
+            "from": 49,
+            "to": 11
+          },
+          {
+            "from": 56,
+            "to": 53
+          },
+          {
+            "from": 62,
+            "to": 19
+          },
+          {
+            "from": 64,
+            "to": 60
+          },
+          {
+            "from": 87,
+            "to": 24
+          },
+          {
+            "from": 93,
+            "to": 73
+          },
+          {
+            "from": 95,
+            "to": 75
+          },
+          {
+            "from": 98,
+            "to": 78
+          }
+        ],
+        "exactFinish": true,
+        "extraTurnOnSix": true,
+        "endCondition": "firstFinisher"
+      }
+    }
+  ]
+}

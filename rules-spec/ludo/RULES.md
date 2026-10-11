@@ -1,4 +1,4 @@
-# Ludo — normative rules (engine version 1)
+# Ludo — normative rules (engine version 2)
 
 Both engines (Java `com.chaupal.rules.ludo`, TypeScript `mobile/src/games/ludo/engine`) implement exactly this document. The fixtures in [fixtures/](fixtures/) are the executable form of it; when this text and a fixture disagree, fix one of them before changing an engine. Requirement: FR-03. Engine contract and RNG: [ADR-0007](../../docs/adr/0007-shared-rules-engine-and-rng.md), [../rng/RNG.md](../rng/RNG.md).
 
@@ -31,9 +31,14 @@ Validated by [house-rules.schema.json](house-rules.schema.json). Presets in [pre
 | `extraTurnOnCapture` | Capturing grants another roll |
 | `extraTurnOnHome` | Bringing a token home grants another roll |
 | `safeSquares` | Global main-track squares where no capture happens. Default: the four start squares and four star squares `[0, 8, 13, 21, 26, 34, 39, 47]` |
-| `endCondition` | `firstFinisher`: the game ends when the first player brings all tokens home. `allButOne`: it ends when only one player has tokens left. |
+| `endCondition` | `firstFinisher`: the game ends when the first player brings all tokens home. `allButOne`: it ends when only one player has tokens left. Ignored when `teams` is on (§6.5). |
+| `teams` | 2 vs 2 "Team Up": players `0` and `2` play against players `1` and `3` (partners sit opposite). Needs `players = 4`. |
 
-**Cross-field rule:** if `forfeitAfterConsecutiveSixes = 1` (every six forfeits), `entryRolls` must contain a value other than 6; otherwise no token could ever leave the yard and the game would never end.
+**Cross-field rules:**
+- If `forfeitAfterConsecutiveSixes = 1` (every six forfeits), `entryRolls` must contain a value other than 6; otherwise no token could ever leave the yard and the game would never end.
+- If `teams` is true, `players` must be 4.
+
+**Teams.** With `teams` on, the *partner* of player *p* is `(p + 2) mod 4`; players `{0, 2}` form team `0` and `{1, 3}` team `1`.
 
 ## 3. State
 
@@ -86,10 +91,12 @@ Let *p* = current player, *t* = token, *d* = dice, `from = tokens[p][t]`.
 
 1. `to = 0` if `from = -1`, else `from + d`. Set `tokens[p][t] = to`.
    Emit `entered {player: p, token: t}` if `from = -1`, else `moved {player: p, token: t, from, to}`.
-2. **Capture.** If `to ≤ 50`, let *g* = global square of `to`. If *g* is not in `safeSquares`, every token *u* of every other player *q* with `0 ≤ pos ≤ 50` on global square *g* goes back to `-1`; emit `captured {player: q, token: u, by: p}` for each, in ascending (*q*, *u*) order.
+2. **Capture.** If `to ≤ 50`, let *g* = global square of `to`. If *g* is not in `safeSquares`, every token *u* of every other player *q* with `0 ≤ pos ≤ 50` on global square *g* goes back to `-1`; emit `captured {player: q, token: u, by: p}` for each, in ascending (*q*, *u*) order. With `teams` on, the partner's tokens are never captured (partners share squares).
 3. **Home.** If `to = 56`, emit `reachedHome {player: p, token: t}`.
 4. **Player finished.** If all of *p*'s tokens are at 56, append *p* to `finished` and emit `playerFinished {player: p, place: len(finished)}`.
 5. **Game over.** If (`endCondition = firstFinisher` and `len(finished) ≥ 1`) or (`endCondition = allButOne` and `len(finished) ≥ players − 1`): set `phase = over`, `dice = null`, emit `gameOver {ranking}` and stop. `ranking` = `finished`, followed by the remaining players sorted by **progress** descending, then player index ascending. Progress = Σ over tokens of `(pos + 1)` (yard = 0, home = 57).
+
+   With `teams` on, `endCondition` is not used: the game is over as soon as **both** players of one team are in `finished` (that team wins). `ranking` = the winning team's two players in finishing order, followed by the other two players ranked as above (finished first, then by progress, then index).
 6. **Extra turn.** If *p* is not finished and any of these hold, set `phase = roll`, `dice = null` (same player rolls again, `sixesInRow` kept):
    `d = 6 and extraTurnOnSix`, or `a capture happened and extraTurnOnCapture`, or `to = 56 and extraTurnOnHome`.
 7. Otherwise **end the turn**.
@@ -121,4 +128,4 @@ Events of one `apply` are emitted in the order the steps above produce them.
 
 ## 10. Not in version 1 (tracked for later milestones)
 
-Blocks (two own tokens forming a wall), "capture before entering home", and 2v2 team mode are separate house rules to be added with their own fixtures.
+Blocks (two own tokens forming a wall) and "capture before entering home" are separate house rules to be added with their own fixtures. In team mode a finished player's turns are skipped (they do not roll for their partner).

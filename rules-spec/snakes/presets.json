@@ -1,0 +1,252 @@
+{
+  "classic": {
+    "players": 4,
+    "ladders": [
+      {
+        "from": 1,
+        "to": 38
+      },
+      {
+        "from": 4,
+        "to": 14
+      },
+      {
+        "from": 9,
+        "to": 31
+      },
+      {
+        "from": 21,
+        "to": 42
+      },
+      {
+        "from": 28,
+        "to": 84
+      },
+      {
+        "from": 36,
+        "to": 44
+      },
+      {
+        "from": 51,
+        "to": 67
+      },
+      {
+        "from": 71,
+        "to": 91
+      },
+      {
+        "from": 80,
+        "to": 100
+      }
+    ],
+    "snakes": [
+      {
+        "from": 16,
+        "to": 6
+      },
+      {
+        "from": 47,
+        "to": 26
+      },
+      {
+        "from": 49,
+        "to": 11
+      },
+      {
+        "from": 56,
+        "to": 53
+      },
+      {
+        "from": 62,
+        "to": 19
+      },
+      {
+        "from": 64,
+        "to": 60
+      },
+      {
+        "from": 87,
+        "to": 24
+      },
+      {
+        "from": 93,
+        "to": 73
+      },
+      {
+        "from": 95,
+        "to": 75
+      },
+      {
+        "from": 98,
+        "to": 78
+      }
+    ],
+    "exactFinish": true,
+    "extraTurnOnSix": true,
+    "endCondition": "firstFinisher"
+  },
+  "jungle": {
+    "players": 4,
+    "ladders": [
+      {
+        "from": 3,
+        "to": 22
+      },
+      {
+        "from": 5,
+        "to": 8
+      },
+      {
+        "from": 11,
+        "to": 26
+      },
+      {
+        "from": 20,
+        "to": 29
+      },
+      {
+        "from": 27,
+        "to": 56
+      },
+      {
+        "from": 36,
+        "to": 55
+      },
+      {
+        "from": 50,
+        "to": 91
+      },
+      {
+        "from": 57,
+        "to": 76
+      },
+      {
+        "from": 72,
+        "to": 84
+      },
+      {
+        "from": 88,
+        "to": 99
+      }
+    ],
+    "snakes": [
+      {
+        "from": 17,
+        "to": 4
+      },
+      {
+        "from": 19,
+        "to": 7
+      },
+      {
+        "from": 32,
+        "to": 10
+      },
+      {
+        "from": 34,
+        "to": 12
+      },
+      {
+        "from": 62,
+        "to": 18
+      },
+      {
+        "from": 67,
+        "to": 51
+      },
+      {
+        "from": 74,
+        "to": 35
+      },
+      {
+        "from": 89,
+        "to": 53
+      },
+      {
+        "from": 92,
+        "to": 70
+      },
+      {
+        "from": 97,
+        "to": 78
+      }
+    ],
+    "exactFinish": true,
+    "extraTurnOnSix": true,
+    "endCondition": "firstFinisher"
+  },
+  "temple": {
+    "players": 4,
+    "ladders": [
+      {
+        "from": 2,
+        "to": 23
+      },
+      {
+        "from": 8,
+        "to": 34
+      },
+      {
+        "from": 20,
+        "to": 77
+      },
+      {
+        "from": 32,
+        "to": 68
+      },
+      {
+        "from": 41,
+        "to": 79
+      },
+      {
+        "from": 74,
+        "to": 88
+      },
+      {
+        "from": 85,
+        "to": 95
+      }
+    ],
+    "snakes": [
+      {
+        "from": 29,
+        "to": 9
+      },
+      {
+        "from": 38,
+        "to": 15
+      },
+      {
+        "from": 47,
+        "to": 5
+      },
+      {
+        "from": 53,
+        "to": 33
+      },
+      {
+        "from": 62,
+        "to": 37
+      },
+      {
+        "from": 86,
+        "to": 54
+      },
+      {
+        "from": 92,
+        "to": 70
+      },
+      {
+        "from": 97,
+        "to": 25
+      },
+      {
+        "from": 99,
+        "to": 63
+      }
+    ],
+    "exactFinish": true,
+    "extraTurnOnSix": true,
+    "endCondition": "firstFinisher"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "snakes-003-snake-bites",
+  "requirement": "FR-05",
+  "description": "Landing on a snake head slides down to its tail.",
+  "preset": "classic",
+  "overrides": {
+    "players": 2
+  },
+  "dice": [
+    4
+  ],
+  "seed": "57a288c832efcc7418685457bc8db656468de537ff15fd2e1a360f7a27778638",
+  "setup": {
+    "positions": [
+      12,
+      0
+    ]
+  },
+  "steps": [
+    {
+      "move": {
+        "type": "roll"
+      },
+      "events": [
+        {
+          "type": "rolled",
+          "player": 0,
+          "value": 4
+        },
+        {
+          "type": "moved",
+          "player": 0,
+          "from": 12,
+          "to": 16
+        },
+        {
+          "type": "bitten",
+          "player": 0,
+          "from": 16,
+          "to": 6
+        },
+        {
+          "type": "turnChanged",
+          "player": 1
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "positions": [
+      6,
+      0
+    ],
+    "current": 1
+  }
+}
