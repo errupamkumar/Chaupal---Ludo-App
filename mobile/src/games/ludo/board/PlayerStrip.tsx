@@ -2,14 +2,18 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radii, spacing } from '../../../core/design/tokens';
 import { HOME } from '../engine/types';
-import { SEAT_COLORS } from './geometry';
+import type { SeatColor } from './geometry';
 
 export interface StripPlayer {
   readonly name: string;
   /** Emoji avatar: you, a computer player, a friend. */
   readonly avatar: string;
-  readonly seat: number;
+  readonly color: SeatColor;
   readonly tokens: readonly number[];
+  /** Small tag under the name, e.g. the team in Team Up. */
+  readonly tag?: string;
+  /** Replaces the tokens-home count, e.g. the square in Snakes & Ladders. */
+  readonly detail?: string;
 }
 
 /** One chip per player: avatar, name, tokens home; the player whose turn it is glows. */
@@ -25,16 +29,16 @@ export function PlayerStrip({
   return (
     <View style={styles.strip}>
       {players.map((player, index) => {
-        const color = colors.seat[SEAT_COLORS[player.seat] ?? 'red'];
+        const color = colors.seat[player.color];
         const active = index === current;
         const home = player.tokens.filter(p => p === HOME).length;
         return (
           <View
             key={index}
             accessible
-            accessibilityLabel={`${player.name}, ${home}/${player.tokens.length}${
-              active ? `, ${turnLabel}` : ''
-            }`}
+            accessibilityLabel={`${player.name}, ${
+              player.detail ?? `${home}/${player.tokens.length}`
+            }${active ? `, ${turnLabel}` : ''}`}
             style={[
               styles.chip,
               { borderColor: active ? color : colors.backgroundDeep },
@@ -48,8 +52,9 @@ export function PlayerStrip({
               <Text style={styles.name} numberOfLines={1}>
                 {player.name}
               </Text>
-              <Text style={styles.progress}>
-                🏠 {home}/{player.tokens.length}
+              <Text style={styles.progress} numberOfLines={1}>
+                {player.detail ?? `🏠 ${home}/${player.tokens.length}`}
+                {player.tag ? `  ${player.tag}` : ''}
               </Text>
             </View>
             {active && <View style={[styles.dot, { backgroundColor: color }]} />}

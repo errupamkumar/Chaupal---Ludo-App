@@ -20,7 +20,8 @@ import {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { colors, radii, sizes } from '../../../core/design/tokens';
+import { BOARD_LOOKS, colors, radii, sizes, type BoardLook } from '../../../core/design/tokens';
+import { HOP_MS } from '../match/cues';
 import type { LudoState } from '../engine/types';
 import {
   BOARD_CELLS,
@@ -45,11 +46,15 @@ export interface LudoBoardProps {
   readonly movableTokens: readonly number[];
   readonly onTokenPress: (token: number) => void;
   readonly tokenLabel: (player: number, token: number) => string;
+  /** Colour of each seat (index = seat); defaults to red, green, yellow, blue. */
+  readonly seatColors?: readonly SeatColor[];
+  /** The seat drawn at the bottom-left, like the player's own corner in a real game. */
+  readonly viewerSeat?: number;
+  readonly look?: BoardLook;
 }
 
 const START_SQUARES = [0, 13, 26, 39];
 const FRAME = 6;
-const HOP_MS = 120;
 
 const SEAT_LIGHT: Record<SeatColor, string> = {
   red: '#FF8A80',
@@ -69,8 +74,9 @@ interface PlacedToken {
   readonly r: number;
 }
 
-function seatName(seat: number): SeatColor {
-  return SEAT_COLORS[seat] ?? 'red';
+/** Rotation that brings `seat`'s yard (top-left for seat 0, clockwise) to the bottom-left. */
+export function boardRotation(seat: number): number {
+  return -90 * ((((seat % 4) + 4) % 4) + 1);
 }
 
 function starPath(cx: number, cy: number, r: number) {
@@ -165,11 +171,13 @@ function AnimatedToken({
   cell,
   movable,
   pulse,
+  name,
 }: {
   placed: PlacedToken;
   cell: number;
   movable: boolean;
   pulse: SharedValue<number>;
+  name: SeatColor;
 }) {
   const cx = useSharedValue(placed.cx);
   const cy = useSharedValue(placed.cy);
@@ -211,7 +219,6 @@ function AnimatedToken({
   }, [placed.position, placed.cx, placed.cy, placed.seat, placed.token, cell, cx, cy, hop]);
 
   const r = placed.r;
-  const name = seatName(placed.seat);
   const radius = useDerivedValue(() => r * (1 + 0.22 * hop.value));
   const body = useDerivedValue(() => radius.value * 0.8);
   const shadowX = useDerivedValue(() => cx.value + r * 0.18);
@@ -242,7 +249,17 @@ function AnimatedToken({
 }
 
 /** FR-03: the Ludo board, drawn with Skia; taps on movable tokens go through large targets. */
-export function LudoBoard({ game, size, movableTokens, onTokenPress, tokenLabel }: LudoBoardProps) {
+export function LudoBoard({
+  game,
+  size,
+  movableTokens,
+  onTokenPress,
+  tokenLabel,
+  seatColors = SEAT_COLORS,
+  viewerSeat,
+  look = BOARD_LOOKS.classic,
+}: LudoBoardProps) {
+  const seatName = (seat: number): SeatColor => seatColors[seat] ?? SEAT_COLORS[seat] ?? 'red';
   const inner = size - 2 * FRAME;
   const cell = inner / BOARD_CELLS;
   const tokens = useMemo(() => placeTokens(game, cell), [game, cell]);
@@ -265,9 +282,20 @@ export function LudoBoard({ game, size, movableTokens, onTokenPress, tokenLabel 
   const ordered = [...tokens].sort((a, b) => Number(isMovable(a)) - Number(isMovable(b)));
 
   return (
-    <View style={[styles.frame, { width: size, height: size }]}>
+    <View
+      style={[
+        styles.frame,
+        {
+          width: size,
+          height: size,
+          backgroundColor: look.frame,
+          borderColor: look.frameEdge,
+          transform: [{ rotate: `${viewerSeat === undefined ? 0 : boardRotation(viewerSeat)}deg` }],
+        },
+      ]}
+    >
       <Canvas style={{ width: inner, height: inner }}>
-        <Rect x={0} y={0} width={inner} height={inner} color={colors.boardCell} />
+        <Rect x={0} y={0} width={inner} height={inner} color={look.cell} />
         {YARD_ORIGINS.map((origin, seat) => (
           <Group key={`yard-${seat}`}>
             <Rect
@@ -309,7 +337,7 @@ export function LudoBoard({ game, size, movableTokens, onTokenPress, tokenLabel 
                 y={c.y * cell}
                 width={cell}
                 height={cell}
-                color={startSeat >= 0 ? colors.seat[seatName(startSeat)] : colors.boardCell}
+                color={startSeat >= 0 ? colors.seat[seatName(startSeat)] : look.cell}
               />
               <Rect
                 x={c.x * cell}
@@ -349,7 +377,7 @@ export function LudoBoard({ game, size, movableTokens, onTokenPress, tokenLabel 
           <Path
             key={`star-${c.x}-${c.y}`}
             path={starPath((c.x + 0.5) * cell, (c.y + 0.5) * cell, cell * 0.4)}
-            color={colors.marigold}
+            color={look.star}
           />
         ))}
         {CENTER_TRIANGLES.map(({ seat, points }) => (
@@ -362,7 +390,14 @@ export function LudoBoard({ game, size, movableTokens, onTokenPress, tokenLabel 
         <Circle cx={7.5 * cell} cy={7.5 * cell} r={cell * 0.5} color={colors.surface} />
         <Path path={starPath(7.5 * cell, 7.5 * cell, cell * 0.36)} color={colors.marigold} />
         {ordered.map(t => (
-          <AnimatedToken key={t.key} placed={t} cell={cell} movable={isMovable(t)} pulse={pulse} />
+          <AnimatedToken
+            key={t.key}
+            placed={t}
+            cell={cell}
+            movable={isMovable(t)}
+            pulse={pulse}
+            name={seatName(t.seat)}
+          />
         ))}
       </Canvas>
       {tokens.filter(isMovable).map(t => (
@@ -391,9 +426,7 @@ const styles = StyleSheet.create({
   frame: {
     padding: FRAME - 2,
     borderWidth: 2,
-    borderColor: colors.border,
     borderRadius: radii.s,
-    backgroundColor: colors.boardFrame,
     elevation: 6,
   },
   touch: { position: 'absolute', borderRadius: radii.round },

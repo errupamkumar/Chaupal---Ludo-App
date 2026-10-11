@@ -106,6 +106,15 @@ public final class LudoRules
     return new LudoResult(ranking(state.config(), state.tokens(), state.finished()));
   }
 
+  /** FR-08: a heuristic computer player, not just the first legal move. */
+  @Override
+  public LudoMove botMove(LudoState state, int player) {
+    if (player != state.current() || state.phase() == Phase.OVER) {
+      throw new IllegalStateException("player " + player + " has no legal move");
+    }
+    return new LudoBot(this).choose(state);
+  }
+
   @Override
   public GameTypes<LudoConfig, LudoState, LudoMove, LudoEvent, LudoResult> types() {
     return new GameTypes<>(

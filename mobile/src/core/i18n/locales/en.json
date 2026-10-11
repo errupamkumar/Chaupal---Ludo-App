@@ -16,7 +16,27 @@
     "quickSub": "You vs computer · 2 tokens · 5–8 min",
     "classicTitle": "Classic Ludo",
     "classicSub": "You + 3 computer players · 4 tokens · 15–20 min",
-    "resumeSub": "Pick up where you left off"
+    "resumeSub": "Pick up where you left off",
+    "online": "Play Online",
+    "onlineSub": "Real players · 2 or 4",
+    "friends": "Play with Friends",
+    "friendsSub": "Room code · anywhere",
+    "computer": "vs Computer",
+    "computerSub": "Easy, medium or hard",
+    "local": "Pass & Play",
+    "localSub": "2–4 friends, one phone",
+    "team": "Team Up",
+    "teamSub": "2 vs 2 with a partner",
+    "snakes": "Snakes & Ladders",
+    "snakesSub": "3 boards · family fun",
+    "resumeSnakes": "Continue Snakes & Ladders",
+    "level": "Level {{level}}",
+    "leaderboard": "Leaderboard",
+    "daily": "Daily reward",
+    "settings": "Settings",
+    "profile": "Profile",
+    "badgeTeam": "2 vs 2",
+    "badgeNew": "NEW"
   },
   "ludo": {
     "you": "You",
@@ -32,7 +52,11 @@
     "forfeited": "Three sixes: turn lost",
     "leave": "Leave game",
     "token": "{{color}} token {{number}}",
-    "turn": "Turn"
+    "turn": "Turn",
+    "turnOf": "{{name}}: roll the dice",
+    "pickTokenOf": "{{name}}: tap a glowing token",
+    "playerN": "Player {{number}}",
+    "partner": "Partner"
   },
   "colors": {
     "red": "Red",
@@ -48,7 +72,10 @@
     "playAgain": "Play again",
     "home": "Home",
     "cheer": "Well played!",
-    "tryAgain": "So close! One more game?"
+    "tryAgain": "So close! One more game?",
+    "playerWon": "{{name}} won!",
+    "teamWon": "Team {{a}} & {{b}} won!",
+    "yourTeamWon": "Your team won!"
   },
   "online": {
     "playFriend": "Play with a friend",
@@ -73,5 +100,107 @@
     "createSub": "Get a code to send your friend",
     "enterCode": "Got a code from a friend?",
     "or": "or"
+  },
+  "common": {
+    "back": "Back",
+    "close": "Close",
+    "save": "Save",
+    "on": "On",
+    "off": "Off"
+  },
+  "setup": {
+    "titleComputer": "Play vs Computer",
+    "titleLocal": "Pass & Play",
+    "titleTeam": "Team Up",
+    "titleSnakes": "Snakes & Ladders",
+    "players": "Players",
+    "gameType": "Game type",
+    "level": "Computer level",
+    "color": "Your colour",
+    "board": "Board",
+    "who": "Who plays?",
+    "names": "Players' names",
+    "playerN": "Player {{number}}",
+    "start": "Start game",
+    "teamNote": "Red & Yellow vs Green & Blue. Partners sit opposite and never cut each other.",
+    "variants": {
+      "classic": "Classic",
+      "classicHint": "4 tokens",
+      "quick": "Quick",
+      "quickHint": "2 tokens",
+      "team": "Team Up",
+      "teamHint": "2 vs 2"
+    },
+    "levels": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "boards": {
+      "classic": "Classic",
+      "jungle": "Jungle",
+      "temple": "Temple"
+    },
+    "modes": {
+      "computer": "vs Computer",
+      "local": "Friends"
+    }
+  },
+  "snakes": {
+    "climbed": "Up the ladder!",
+    "bitten": "Snake bite! Down you go",
+    "finished": "Reached 100!",
+    "exactRoll": "Need the exact number for 100",
+    "yourTurn": "Your turn: roll the dice",
+    "turnOf": "{{name}}: roll the dice",
+    "waiting": "{{name}} is rolling…",
+    "square": "square {{square}}",
+    "token": "{{name}} on {{square}}",
+    "start": "START"
+  },
+  "profile": {
+    "title": "My profile",
+    "name": "Your name",
+    "namePlaceholder": "Type your name",
+    "avatar": "Choose your look",
+    "stats": "My games",
+    "played": "Played",
+    "won": "Won",
+    "winRate": "Win %",
+    "xpToNext": "{{xp}} XP to the next level",
+    "saved": "Saved!",
+    "ludo": "Ludo",
+    "snakes": "Snakes & Ladders",
+    "offlineNote": "Offline games count here. Online games also earn coins."
+  },
+  "settings": {
+    "title": "Settings",
+    "sound": "Sound effects",
+    "music": "Music",
+    "haptics": "Vibration",
+    "language": "Language",
+    "theme": "Board look",
+    "themes": {
+      "classic": "Wooden",
+      "royal": "Royal",
+      "festive": "Festive"
+    },
+    "server": "Game server (advanced)",
+    "serverHint": "To play online on your own network, enter the address of the computer running the Chaupal server, for example 192.168.1.5:8080. Leave it empty for the default.",
+    "serverPlaceholder": "192.168.1.5:8080",
+    "serverSave": "Save address",
+    "serverTest": "Test connection",
+    "serverOk": "Connected ✓",
+    "serverFail": "Could not connect",
+    "serverInvalid": "That address does not look right",
+    "serverDefault": "Using the default server",
+    "about": "About",
+    "version": "Version {{version}}",
+    "privacy": "We keep only what the game needs: no contacts, no location, no phone number."
+  },
+  "crash": {
+    "title": "Oops! Something went wrong",
+    "body": "The game hit a problem. Your saved games are safe.",
+    "restart": "Start again"
   }
 }

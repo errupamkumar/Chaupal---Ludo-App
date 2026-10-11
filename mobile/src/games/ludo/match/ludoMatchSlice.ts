@@ -1,20 +1,27 @@
 /**
- * The Ludo match the player is in (FR-06 offline vs computer; the online mode joins in M1-T9).
- * Every move goes through the shared engine, so the UI can never put the game in a state the
- * rules do not allow.
+ * The offline Ludo match on this phone (FR-06): vs computer at three levels, or pass-and-play.
+ * Every move goes through the shared engine, so the UI can never put the game in a state the rules
+ * do not allow.
  */
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { Controller, PlayMode, SeatPlayer } from '../../core/players';
 import { IllegalMoveError } from '../../core/types';
-import { chooseMove } from '../ai/ludoBot';
+import { chooseMoveAt, type Difficulty } from '../ai/ludoBot';
 import { latestRoll, type LastRoll } from './status';
 import { apply, initialState, isTerminal, legalMoves, result } from '../engine/ludo';
 import type { LudoConfig, LudoEvent, LudoMove, LudoState } from '../engine/types';
 
-export type Controller = 'human' | 'bot';
+export type { Controller } from '../../core/players';
 
 export interface LudoMatchState {
   readonly game: LudoState | null;
   readonly controllers: readonly Controller[];
+  /** Names and avatars by player; empty for matches saved by an older version. */
+  readonly players: readonly SeatPlayer[];
+  readonly difficulty: Difficulty;
+  readonly mode: PlayMode;
+  /** Rotates the seat colours so that seat 0 shows the colour the player picked. */
+  readonly colorOffset: number;
   readonly lastEvents: readonly LudoEvent[];
   readonly moveCount: number;
   readonly lastRoll: LastRoll | null;
@@ -24,6 +31,10 @@ export interface LudoMatchState {
 export const initialLudoMatch: LudoMatchState = {
   game: null,
   controllers: [],
+  players: [],
+  difficulty: 'medium',
+  mode: 'computer',
+  colorOffset: 0,
   lastEvents: [],
   moveCount: 0,
   lastRoll: null,
@@ -34,6 +45,10 @@ export interface OfflineMatchSetup {
   readonly config: LudoConfig;
   readonly seed: string;
   readonly controllers: readonly Controller[];
+  readonly players?: readonly SeatPlayer[];
+  readonly difficulty?: Difficulty;
+  readonly mode?: PlayMode;
+  readonly colorOffset?: number;
 }
 
 const ludoMatchSlice = createSlice({
@@ -41,14 +56,21 @@ const ludoMatchSlice = createSlice({
   initialState: initialLudoMatch,
   reducers: {
     offlineMatchStarted(_, action: PayloadAction<OfflineMatchSetup>) {
-      const { config, seed, controllers } = action.payload;
+      const { config, seed, controllers, players, difficulty, mode, colorOffset } = action.payload;
       if (controllers.length !== config.players) {
         throw new RangeError('one controller per player is required');
+      }
+      if (players && players.length !== config.players) {
+        throw new RangeError('one name per player is required');
       }
       return {
         ...initialLudoMatch,
         game: initialState(config, seed),
         controllers,
+        players: players ?? [],
+        difficulty: difficulty ?? initialLudoMatch.difficulty,
+        mode: mode ?? initialLudoMatch.mode,
+        colorOffset: (((colorOffset ?? 0) % 4) + 4) % 4,
       };
     },
     moveRequested(state, action: PayloadAction<LudoMove>) {
@@ -89,12 +111,14 @@ export function currentController(match: LudoMatchState): Controller | null {
   return match.controllers[match.game.current] ?? null;
 }
 
-/** The bot's next move if it is a bot's turn. */
+/** The computer's next move if it is a computer's turn, at the match's difficulty. */
 export function pendingBotMove(match: LudoMatchState): LudoMove | undefined {
-  return currentController(match) === 'bot' && match.game ? chooseMove(match.game) : undefined;
+  return currentController(match) === 'bot' && match.game
+    ? chooseMoveAt(match.game, match.difficulty)
+    : undefined;
 }
 
-/** Tokens the human may tap right now. */
+/** Tokens the human whose turn it is may tap right now. */
 export function movableTokensForHuman(match: LudoMatchState): number[] {
   if (!match.game || currentController(match) !== 'human') {
     return [];

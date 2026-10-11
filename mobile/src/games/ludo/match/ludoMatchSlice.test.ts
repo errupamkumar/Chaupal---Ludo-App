@@ -115,4 +115,39 @@ describe('FR-06 offline Ludo match vs computer', () => {
     expect(currentController(over)).toBeNull();
     expect(ludoMatchReducer(over, matchCleared())).toEqual(initialLudoMatch);
   });
+
+  it('plays the computer at the level chosen for the match', () => {
+    const base = ludoMatchReducer(
+      initialLudoMatch,
+      offlineMatchStarted({
+        config: quick,
+        seed: seed('levels'),
+        controllers: ['bot', 'human'],
+        difficulty: 'hard',
+        colorOffset: 6,
+        mode: 'computer',
+        players: [
+          { controller: 'bot', name: '', avatar: '🤖' },
+          { controller: 'human', name: 'Me', avatar: '🙂' },
+        ],
+      }),
+    );
+    expect(base.difficulty).toBe('hard');
+    expect(base.colorOffset).toBe(2);
+    expect(pendingBotMove(base)).toEqual({ type: 'roll' });
+  });
+
+  it('refuses names that do not match the seats', () => {
+    expect(() =>
+      ludoMatchReducer(
+        initialLudoMatch,
+        offlineMatchStarted({
+          config: quick,
+          seed: seed('m'),
+          controllers: ['human', 'bot'],
+          players: [{ controller: 'human', name: 'Me', avatar: '🙂' }],
+        }),
+      ),
+    ).toThrow(RangeError);
+  });
 });

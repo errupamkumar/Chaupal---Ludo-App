@@ -3,7 +3,14 @@ import { uniform, type RngState } from '../../core/rng';
 import { readSpecJson } from '../../core/rulesSpec.test-helpers';
 import { apply, initialState, isTerminal, legalMoves, result } from '../engine/ludo';
 import type { LudoConfig, LudoMove, LudoState } from '../engine/types';
-import { chooseMove, isThreatened } from './ludoBot';
+import {
+  chooseMove,
+  chooseMoveAt,
+  DIFFICULTIES,
+  isThreatened,
+  threatCount,
+  type Difficulty,
+} from './ludoBot';
 
 const presets = readSpecJson<Record<string, LudoConfig>>('ludo', 'presets.json');
 const quick = presets.quick as LudoConfig;
@@ -117,5 +124,104 @@ describe('FR-06 Ludo computer opponent', () => {
       }
     }
     expect(botWins / games).toBeGreaterThan(0.8);
+  });
+});
+
+function winRate(a: Difficulty, b: Difficulty, games: number): number {
+  const fourTokens: LudoConfig = { ...quick, tokensPerPlayer: 4 };
+  let wins = 0;
+  for (let g = 0; g < games; g++) {
+    let state = initialState(fourTokens, seed(`level-${a}-${b}-${g}`));
+    const aSeat = g % 2; // alternate who starts
+    while (!isTerminal(state)) {
+      const level = state.current === aSeat ? a : b;
+      state = apply(state, chooseMoveAt(state, level) as LudoMove).state;
+    }
+    wins += result(state).ranking[0] === aSeat ? 1 : 0;
+  }
+  return wins / games;
+}
+
+describe('FR-06 computer difficulty levels', () => {
+  it.each(DIFFICULTIES)('%s always picks a legal move, also in team play', level => {
+    for (const config of [presets.classic, presets.team] as LudoConfig[]) {
+      let state = initialState(config, seed(`legal-${level}`));
+      for (let ply = 0; ply < 300 && !isTerminal(state); ply++) {
+        const move = chooseMoveAt(state, level) as LudoMove;
+        expect(legalMoves(state, state.current)).toContainEqual(move);
+        state = apply(state, move).state;
+      }
+    }
+  });
+
+  it.each(DIFFICULTIES)('%s is deterministic for a given position', level => {
+    const state = withTokens(
+      [
+        [2, 20],
+        [31, -1],
+      ],
+      { phase: 'move', dice: 3 },
+    );
+    expect(chooseMoveAt(state, level)).toEqual(chooseMoveAt(state, level));
+  });
+
+  it('plays the only move without thinking', () => {
+    const state = withTokens(
+      [
+        [10, -1],
+        [-1, -1],
+      ],
+      { phase: 'move', dice: 3 },
+    );
+    expect(chooseMoveAt(state, 'hard')).toEqual({ type: 'move', token: 0 });
+  });
+
+  it('hard takes a capture', () => {
+    const state = withTokens(
+      [
+        [2, 20],
+        [31, -1],
+      ],
+      { phase: 'move', dice: 3 },
+    );
+    expect(chooseMoveAt(state, 'hard')).toEqual({ type: 'move', token: 0 });
+  });
+
+  it('never counts the partner as a threat in team play', () => {
+    // Player 2 (seat 2, partner of 0) stands 3 squares behind red token 0 at global 4.
+    const team = initialState(presets.team as LudoConfig, seed('team'));
+    const state: LudoState = {
+      ...team,
+      tokens: [
+        [4, -1, -1, -1],
+        [-1, -1, -1, -1],
+        [27, -1, -1, -1],
+        [-1, -1, -1, -1],
+      ],
+    };
+    expect(threatCount(state, 0, 4)).toBe(0);
+    expect(threatCount(state, 1, 0)).toBe(0); // safe start square
+  });
+
+  it('counts yard tokens as threats on an unsafe start square', () => {
+    const noSafe = { ...quick, safeSquares: [] };
+    const state: LudoState = {
+      ...initialState(noSafe, seed('start')),
+      tokens: [
+        [26, -1],
+        [-1, -1],
+      ], // red pos 26 = global 26 = yellow start
+    };
+    expect(threatCount(state, 0, 26)).toBe(1);
+  });
+
+  // Ludo is mostly luck: over many 4-token games a better level wins measurably more often.
+  it('medium and hard beat easy in more than 85 % of games', () => {
+    expect(winRate('medium', 'easy', 200)).toBeGreaterThan(0.85);
+    expect(winRate('hard', 'easy', 200)).toBeGreaterThan(0.85);
+  });
+
+  it('hard beats medium in more games than it loses', () => {
+    expect(winRate('hard', 'medium', 400)).toBeGreaterThan(0.52);
   });
 });

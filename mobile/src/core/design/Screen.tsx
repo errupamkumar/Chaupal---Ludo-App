@@ -9,15 +9,17 @@ export function Screen({
   children,
   scroll = true,
   toran = false,
+  background,
 }: {
   children: ReactNode;
   scroll?: boolean;
   toran?: boolean;
+  background?: string;
 }) {
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, background ? { backgroundColor: background } : null]}>
       {toran && (
-        <View style={styles.toran}>
+        <View style={[styles.toran, { backgroundColor: background ?? colors.background }]}>
           <Toran />
         </View>
       )}
@@ -39,6 +41,6 @@ export function Screen({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  toran: { marginBottom: -spacing.s },
+  toran: { marginBottom: -spacing.s, zIndex: 1, elevation: 2 },
   content: { padding: spacing.m, gap: spacing.m },
 });

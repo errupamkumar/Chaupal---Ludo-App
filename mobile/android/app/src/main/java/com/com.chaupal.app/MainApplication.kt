@@ -14,14 +14,15 @@ class MainApplication : Application(), ReactApplication {
       context = applicationContext,
       packageList =
         PackageList(this).packages.apply {
-          // Packages that cannot be autolinked yet can be added manually here, for example:
-          // add(MyReactNativePackage())
+          // The app's own TurboModule: sounds, music and crash reports.
+          add(ChaupalPackage())
         },
     )
   }
 
   override fun onCreate() {
     super.onCreate()
+    CrashCapture.install(this)
     loadReactNative(this)
   }
 }

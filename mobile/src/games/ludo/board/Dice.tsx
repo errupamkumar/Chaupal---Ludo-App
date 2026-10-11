@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -95,13 +95,19 @@ export function Dice({ value, rollKey, enabled, color, label, onRoll }: DiceProp
         testID="dice"
       >
         <Animated.View style={[styles.dice, { borderColor: color }, tumbleStyle]}>
-          <View style={styles.grid}>
-            {Array.from({ length: 9 }, (_, i) => (
-              <View key={i} style={styles.slot}>
-                {pips.includes(i) && <View style={styles.pip} />}
-              </View>
-            ))}
-          </View>
+          {face ? (
+            <View style={styles.grid}>
+              {Array.from({ length: 9 }, (_, i) => (
+                <View key={i} style={styles.slot}>
+                  {pips.includes(i) && <View style={styles.pip} />}
+                </View>
+              ))}
+            </View>
+          ) : (
+            <View style={styles.blank}>
+              <Text style={styles.blankIcon}>🎲</Text>
+            </View>
+          )}
         </Animated.View>
       </Pressable>
     </View>
@@ -133,4 +139,6 @@ const styles = StyleSheet.create({
   grid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
   slot: { width: '33.33%', height: '33.33%', alignItems: 'center', justifyContent: 'center' },
   pip: { width: 15, height: 15, borderRadius: 8, backgroundColor: colors.ink },
+  blank: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  blankIcon: { fontSize: 40, lineHeight: 52 },
 });

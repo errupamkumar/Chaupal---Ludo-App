@@ -1,15 +1,22 @@
-import React from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { IconButton } from '../../../core/design/IconButton';
 import { Screen } from '../../../core/design/Screen';
 import { colors, radii, spacing, typography } from '../../../core/design/tokens';
+import { settingToggled } from '../../../features/settings/settingsSlice';
 import { Dice, type DiceProps } from '../board/Dice';
 import { LudoBoard, type LudoBoardProps } from '../board/LudoBoard';
-import { PlayerStrip, type StripPlayer } from '../board/PlayerStrip';
+import { PlayerChip, type ChipPlayer } from '../board/PlayerChip';
+
+export interface TablePlayer extends ChipPlayer {
+  /** Board seat (0..3), which decides the corner the player sits at. */
+  readonly seat: number;
+}
 
 export interface LudoTableProps {
-  readonly players: readonly StripPlayer[];
+  readonly players: readonly TablePlayer[];
   readonly current: number | null;
   readonly turnLabel: string;
   readonly board: Omit<LudoBoardProps, 'size'>;
@@ -20,50 +27,100 @@ export interface LudoTableProps {
   readonly instruction: string;
   readonly warning?: string | null;
   readonly leaveLabel: string;
+  readonly soundLabel: string;
   readonly onLeave: () => void;
   readonly accent: string;
+  /** Table colour behind the board (board look). */
+  readonly table?: string;
+}
+
+/** Screen corner of a seat's yard: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left. */
+export function cornerOf(seat: number, viewerSeat: number | undefined): number {
+  return viewerSeat === undefined ? seat : (((seat - viewerSeat - 1) % 4) + 4) % 4;
 }
 
 /**
- * The shared game table for offline and online Ludo: players on top, the board, what just happened,
- * and the big dice at the bottom where the thumb rests.
+ * The shared game table for offline and online Ludo, laid out like a real table: each player sits
+ * at the corner of their yard, the board takes all the room left, and the big dice waits at the
+ * bottom where the thumb rests (BRD UX).
  */
 export function LudoTable(props: LudoTableProps) {
-  const { width, height } = useWindowDimensions();
-  // Players (~110), notice (~80), dice (~130) and system bars keep their room on 5-inch phones.
-  const boardSize = Math.min(width - 2 * spacing.m, height - 360);
+  const dispatch = useAppDispatch();
+  const sound = useAppSelector(state => state.settings.sound);
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const boardSize = Math.floor(Math.min(area.width, area.height));
+  const onArea = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setArea({ width, height });
+  };
+
+  const seated = props.players.map((player, index) => ({
+    player,
+    index,
+    corner: cornerOf(player.seat, props.board.viewerSeat),
+  }));
+  const at = (corner: number) => seated.find(s => s.corner === corner);
+  const chip = (corner: number) => {
+    const entry = at(corner);
+    if (!entry) {
+      return <View style={styles.emptyChip} />;
+    }
+    return (
+      <PlayerChip
+        player={entry.player}
+        active={entry.index === props.current}
+        mirrored={corner === 1 || corner === 2}
+        turnLabel={props.turnLabel}
+      />
+    );
+  };
 
   return (
-    <Screen scroll={false}>
+    <Screen scroll={false} background={props.table}>
       <View style={styles.container}>
-        <View style={styles.top}>
+        {props.warning ? (
+          <Text style={styles.warning} numberOfLines={2}>
+            {props.warning}
+          </Text>
+        ) : null}
+        <View style={styles.cornerRow}>
+          {chip(0)}
+          {chip(1)}
+        </View>
+        <View style={styles.boardArea} onLayout={onArea}>
+          {boardSize > 0 ? <LudoBoard {...props.board} size={boardSize} /> : null}
+        </View>
+        <View style={styles.cornerRow}>
+          {chip(3)}
+          {chip(2)}
+        </View>
+        <View style={styles.bottom}>
           <IconButton
             icon="🏠"
             label={props.leaveLabel}
             onPress={props.onLeave}
             testID="leave-game"
           />
-          <View style={styles.strip}>
-            <PlayerStrip
-              players={props.players}
-              current={props.current}
-              turnLabel={props.turnLabel}
-            />
+          <View style={[styles.message, { borderColor: props.accent }]}>
+            {props.notice ? (
+              <Animated.Text
+                key={String(props.noticeKey)}
+                entering={ZoomIn.springify().damping(12)}
+                style={styles.notice}
+              >
+                {props.notice}
+              </Animated.Text>
+            ) : null}
+            <Text style={styles.instruction} numberOfLines={2}>
+              {props.instruction}
+            </Text>
           </View>
-        </View>
-        {props.warning ? <Text style={styles.warning}>{props.warning}</Text> : null}
-        <LudoBoard {...props.board} size={boardSize} />
-        <View style={[styles.message, { borderColor: props.accent }]}>
-          {props.notice ? (
-            <Animated.Text
-              key={String(props.noticeKey)}
-              entering={ZoomIn.springify().damping(12)}
-              style={styles.notice}
-            >
-              {props.notice}
-            </Animated.Text>
-          ) : null}
-          <Text style={styles.instruction}>{props.instruction}</Text>
+          <IconButton
+            icon={sound ? '🔊' : '🔇'}
+            label={props.soundLabel}
+            onPress={() => dispatch(settingToggled('sound'))}
+            testID="toggle-sound"
+          />
         </View>
         <Dice {...props.dice} />
       </View>
@@ -72,20 +129,40 @@ export function LudoTable(props: LudoTableProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', gap: spacing.s, padding: spacing.m },
-  top: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  strip: { flex: 1 },
-  warning: { ...typography.body, color: colors.danger, textAlign: 'center' },
-  message: {
+  container: { flex: 1, alignItems: 'center', gap: spacing.xs + 2, padding: spacing.s },
+  bottom: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  warning: { ...typography.caption, color: colors.danger, textAlign: 'center' },
+  cornerRow: {
     alignSelf: 'stretch',
-    minHeight: 64,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    minHeight: 54,
+  },
+  emptyChip: { width: 1 },
+  boardArea: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  message: {
+    flex: 1,
+    minHeight: 52,
     justifyContent: 'center',
     borderWidth: 3,
     borderRadius: radii.m,
-    paddingVertical: spacing.xs,
+    paddingVertical: 2,
     paddingHorizontal: spacing.s,
     backgroundColor: colors.surface,
   },
-  notice: { ...typography.heading, color: colors.primary, textAlign: 'center' },
-  instruction: { ...typography.body, color: colors.ink, textAlign: 'center' },
+  notice: {
+    ...typography.heading,
+    fontSize: 19,
+    lineHeight: 27,
+    color: colors.primary,
+    textAlign: 'center',
+  },
+  instruction: {
+    ...typography.body,
+    fontSize: 16,
+    lineHeight: 23,
+    color: colors.ink,
+    textAlign: 'center',
+  },
 });

@@ -5,17 +5,29 @@ import { HomeScreen } from '../features/home/HomeScreen';
 import { OnlineGameScreen } from '../features/online/OnlineGameScreen';
 import { OnlineLobbyScreen } from '../features/online/OnlineLobbyScreen';
 import { LanguagePickerScreen } from '../features/onboarding/LanguagePickerScreen';
+import { ProfileScreen } from '../features/profile/ProfileScreen';
+import { SettingsScreen } from '../features/settings/SettingsScreen';
+import { GameSetupScreen } from '../features/setup/GameSetupScreen';
+import type { PlayMode } from '../games/core/players';
+import type { LudoVariant } from '../games/ludo/match/presets';
 import { LudoGameScreen } from '../games/ludo/screens/LudoGameScreen';
-import { LudoResultScreen } from '../games/ludo/screens/LudoResultScreen';
+import { MatchResultScreen } from '../games/core/MatchResultScreen';
+import { SnakesGameScreen } from '../games/snakes/screens/SnakesGameScreen';
 import { useAppSelector } from './hooks';
+
+export type GameKind = 'ludo' | 'snakes';
 
 export type RootStackParamList = {
   Language: undefined;
   Home: undefined;
+  Setup: { game: GameKind; mode: PlayMode; variant?: LudoVariant };
   LudoGame: undefined;
-  LudoResult: undefined;
+  SnakesGame: undefined;
+  Result: { game: GameKind };
   OnlineLobby: undefined;
   OnlineGame: undefined;
+  Profile: undefined;
+  Settings: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -37,10 +49,26 @@ export function RootNavigator() {
     >
       <Stack.Screen name="Language" component={LanguagePickerScreen} />
       <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Screen
+        name="Setup"
+        component={GameSetupScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
       <Stack.Screen name="LudoGame" component={LudoGameScreen} />
-      <Stack.Screen name="LudoResult" component={LudoResultScreen} />
+      <Stack.Screen name="SnakesGame" component={SnakesGameScreen} />
+      <Stack.Screen name="Result" component={MatchResultScreen} />
       <Stack.Screen name="OnlineLobby" component={OnlineLobbyScreen} />
       <Stack.Screen name="OnlineGame" component={OnlineGameScreen} />
+      <Stack.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
     </Stack.Navigator>
   );
 }

@@ -73,3 +73,46 @@ export const shade = {
   marigold: colors.marigoldDark,
   leaf: colors.leafDark,
 } as const;
+
+/** Board and table looks the player can pick in Settings (all free; no paid cosmetics here). */
+export interface BoardLook {
+  readonly frame: string;
+  readonly frameEdge: string;
+  readonly cell: string;
+  readonly table: string;
+  readonly star: string;
+}
+
+export const BOARD_LOOKS = {
+  classic: {
+    frame: colors.boardFrame,
+    frameEdge: colors.border,
+    cell: colors.boardCell,
+    table: colors.background,
+    star: colors.marigold,
+  },
+  royal: {
+    frame: '#26307A',
+    frameEdge: '#F4A300',
+    cell: '#FFFDF8',
+    table: '#E9EBFA',
+    star: '#F4A300',
+  },
+  festive: {
+    frame: '#9C1D3A',
+    frameEdge: '#F4A300',
+    cell: '#FFF8E8',
+    table: '#FFE7BF',
+    star: '#E8590C',
+  },
+} as const satisfies Record<string, BoardLook>;
+
+/** Accent colours of the home-screen mode tiles. */
+export const tileColors = {
+  online: { face: '#1E5BB8', edge: '#123A75' },
+  friends: { face: '#2F7D32', edge: '#1D5220' },
+  computer: { face: '#B3261E', edge: '#7A1712' },
+  local: { face: '#7B3FA0', edge: '#4E2368' },
+  team: { face: '#E8590C', edge: '#9C3A06' },
+  snakes: { face: '#0E8A7E', edge: '#085A52' },
+} as const;

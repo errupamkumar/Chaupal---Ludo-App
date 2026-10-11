@@ -43,6 +43,21 @@ public interface GameRules<C, S, M, E, R> {
   /** Java types of the game's data, used by adapters to (de)serialise them. */
   GameTypes<C, S, M, E, R> types();
 
+  /**
+   * The move the server's computer player makes for {@code player} (bot-filled seats and absent
+   * players, FR-08). Must be one of {@link #legalMoves}; the default plays the first legal move,
+   * games with real choices override it with their own heuristic.
+   *
+   * @throws IllegalStateException if {@code player} has no legal move
+   */
+  default M botMove(S state, int player) {
+    List<M> legal = legalMoves(state, player);
+    if (legal.isEmpty()) {
+      throw new IllegalStateException("player " + player + " has no legal move");
+    }
+    return legal.get(0);
+  }
+
   /** Result of {@link #apply}: the new state and the events it produced, in order. */
   record Applied<S, E>(S state, List<E> events) {
     public Applied {
