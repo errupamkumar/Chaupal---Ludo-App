@@ -4,6 +4,7 @@ description = "Async jobs: outbox relay, leaderboard rollups, purchase verificat
 
 dependencies {
   implementation(project(":platform"))
+  implementation(project(":telemetry"))
   // Web server only for actuator probes and metrics on the management port.
   implementation(libs.spring.boot.starter.webmvc)
   implementation(libs.bundles.runtime.common)

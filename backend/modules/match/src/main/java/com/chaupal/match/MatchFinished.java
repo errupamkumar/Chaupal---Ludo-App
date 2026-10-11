@@ -13,6 +13,7 @@ import java.util.UUID;
  * @param config the house rules as JSON
  * @param moves the move log as a JSON array
  * @param outcome {@code COMPLETED}, or {@code ABANDONED} when no human was playing any more
+ * @param botSeats seats played by the server's computer (quick-match fill)
  */
 public record MatchFinished(
     UUID matchId,
@@ -23,10 +24,17 @@ public record MatchFinished(
     List<String> players,
     List<Integer> ranking,
     String outcome,
-    Instant finishedAt) {
+    Instant finishedAt,
+    List<Integer> botSeats) {
 
   public MatchFinished {
     players = List.copyOf(players);
     ranking = List.copyOf(ranking);
+    botSeats = List.copyOf(botSeats);
+  }
+
+  /** Whether a person (not the server's computer) played this seat: only they earn rewards. */
+  public boolean isHuman(int seat) {
+    return !botSeats.contains(seat);
   }
 }

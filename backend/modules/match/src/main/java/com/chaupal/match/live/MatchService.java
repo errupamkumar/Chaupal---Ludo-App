@@ -3,6 +3,8 @@ package com.chaupal.match.live;
 import com.chaupal.identity.PlayerId;
 import com.chaupal.match.MatchFinished;
 import com.chaupal.match.live.ProtocolException.Code;
+import com.chaupal.match.live.QuickMatchPresets.Preset;
+import com.chaupal.platform.ratelimit.TokenBucket;
 import com.chaupal.platform.ratelimit.WindowLimiter;
 import com.chaupal.rules.GameRegistry;
 import com.chaupal.rules.GameRules;
@@ -13,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -25,17 +28,37 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Private rooms and live matches (FR-07, FR-08). Each match has its own lock, so messages for one
- * match are applied one at a time in arrival order. Messages to players are collected under the
- * lock and sent after it is released, so a slow connection never stalls a match.
+ * Private rooms, quick-match queues and live matches (FR-07, FR-08). Each match has its own lock,
+ * so messages for one match are applied one at a time in arrival order. Messages to players are
+ * collected under the lock and sent after it is released, so a slow connection never stalls a
+ * match. Quick-match queues ({@link QuickMatchQueues}) have one lock of their own.
  *
  * <p>Single realtime node for now: matches live in this node's memory and every turn is snapshotted
- * to Redis; multi-node ownership and failover follow ADR-0008 (follow-up F-05).
+ * to Redis, so after a restart {@link #recover()} rebuilds them and players resume (ADR-0008;
+ * multi-node ownership is follow-up F-05).
  */
 @Service
 public class MatchService {
 
   private static final Logger log = LoggerFactory.getLogger(MatchService.class);
+
+  /** Emoji reactions and quick-chat lines a player may send in a match (FR-12, no free text). */
+  public static final Set<String> EMOTES =
+      Set.of(
+          "namaste",
+          "laugh",
+          "wow",
+          "angry",
+          "cry",
+          "clap",
+          "fire",
+          "heart",
+          "thumbs",
+          "oops",
+          "hurry",
+          "wellPlayed",
+          "goodLuck",
+          "thanks");
 
   /** A message to deliver once the match lock is released. */
   record Outgoing(PlayerId player, Envelope envelope) {}
@@ -48,11 +71,14 @@ public class MatchService {
   private final Clock clock;
   private final MeterRegistry meters;
   private final MatchSettings settings;
+  private final QuickMatchPresets presets;
   private final WindowLimiter<PlayerId> failedJoins;
   private final WindowLimiter<String> failedJoinsByAddress;
   private final Map<UUID, LiveMatch<?, ?, ?, ?, ?>> byId = new ConcurrentHashMap<>();
   private final Map<String, UUID> waitingByCode = new ConcurrentHashMap<>();
   private final Map<PlayerId, UUID> openRoomByCreator = new ConcurrentHashMap<>();
+  private final Map<PlayerId, TokenBucket> reactionBuckets = new ConcurrentHashMap<>();
+  private final QuickMatchQueues queues = new QuickMatchQueues();
 
   MatchService(
       GameRegistry games,
@@ -71,6 +97,7 @@ public class MatchService {
     this.clock = clock;
     this.meters = meters;
     this.settings = settings;
+    this.presets = new QuickMatchPresets(json);
     this.failedJoins =
         new WindowLimiter<>(settings.failedJoinsPerWindow(), settings.failedJoinWindow(), clock);
     this.failedJoinsByAddress =
@@ -78,17 +105,23 @@ public class MatchService {
     Gauge.builder("chaupal.match.live", byId, Map::size)
         .description("Rooms and matches held in memory on this node")
         .register(meters);
+    Gauge.builder("chaupal.match.queued", this, MatchService::queuedPlayers)
+        .description("Players waiting for a quick match on this node")
+        .register(meters);
+  }
+
+  /** Creates a room with a player who sent no profile. */
+  public void createRoom(PlayerId creator, String gameId, JsonNode config) {
+    createRoom(creator, gameId, config, SeatProfile.anonymous());
   }
 
   /**
    * Creates a room; the creator takes seat 0 and receives the 6-digit code to share. A player has
    * at most one open room: creating another closes the previous one.
    */
-  public void createRoom(PlayerId creator, String gameId, JsonNode config) {
-    GameRules<?, ?, ?, ?, ?> rules =
-        games
-            .find(gameId)
-            .orElseThrow(() -> new ProtocolException(Code.UNKNOWN_GAME, "unknown game " + gameId));
+  public void createRoom(PlayerId creator, String gameId, JsonNode config, SeatProfile profile) {
+    GameRules<?, ?, ?, ?, ?> rules = rules(gameId);
+    leaveQueue(creator);
     UUID previous = openRoomByCreator.remove(creator);
     LiveMatch<?, ?, ?, ?, ?> previousRoom = previous == null ? null : byId.get(previous);
     if (previousRoom != null) {
@@ -107,7 +140,12 @@ public class MatchService {
     waitingByCode.put(code, matchId);
     openRoomByCreator.put(creator, matchId);
     meters.counter("chaupal.rooms.created", "game", gameId).increment();
-    run(match, m -> seat(m, creator, Envelope.ROOM_CREATED));
+    run(match, m -> seat(m, creator, profile, Envelope.ROOM_CREATED));
+  }
+
+  /** Joins a room by code, without a profile. */
+  public void joinRoom(PlayerId player, String code, String address) {
+    joinRoom(player, code, address, SeatProfile.anonymous());
   }
 
   /**
@@ -115,7 +153,7 @@ public class MatchService {
    * codes are limited per player and per network address, so codes cannot be guessed by minting new
    * guest accounts (review finding C2).
    */
-  public void joinRoom(PlayerId player, String code, String address) {
+  public void joinRoom(PlayerId player, String code, String address, SeatProfile profile) {
     if (failedJoins.isBlocked(player) || failedJoinsByAddress.isBlocked(address)) {
       throw new ProtocolException(Code.JOIN_LOCKED, "too many wrong codes; try again later");
     }
@@ -126,7 +164,32 @@ public class MatchService {
       failedJoinsByAddress.tryAcquire(address);
       throw new ProtocolException(Code.ROOM_NOT_FOUND, "no room with that code");
     }
-    run(match, m -> seat(m, player, Envelope.MATCH_UPDATE));
+    leaveQueue(player);
+    run(match, m -> seat(m, player, profile, Envelope.MATCH_UPDATE));
+  }
+
+  /**
+   * Puts the player in the queue of a quick-match table (FR-07 matchmaking). As soon as enough
+   * people wait, a match starts; if the table stays short for {@link MatchSettings#botFillAfter},
+   * the empty seats go to the server's computer (BRD: instant bot fill), disclosed as computers.
+   */
+  public void joinQueue(PlayerId player, String presetId, SeatProfile profile) {
+    Preset preset = presets.require(presetId);
+    rules(preset.game());
+    int capacity = preset.config().get("players").asInt();
+    QuickMatchQueues.Joined joined =
+        queues.join(presetId, capacity, player, profile, clock.instant());
+    meters.counter("chaupal.queue.joined", "preset", presetId).increment();
+    if (joined.full()) {
+      startQuickMatch(preset, joined.table(), false);
+    } else {
+      sendWaiting(preset, joined.stillWaiting(), capacity);
+    }
+  }
+
+  /** Takes the player out of any quick-match queue. */
+  public void leaveQueue(PlayerId player) {
+    queues.leave(player);
   }
 
   /** Applies a player's move and sends every player their view of the new state. */
@@ -143,8 +206,41 @@ public class MatchService {
   }
 
   /**
+   * Sends an emoji reaction or quick-chat line to the other people at the table (FR-12). Only fixed
+   * ids are accepted (no free text with strangers, BRD scope) and they are rate-limited.
+   */
+  public void react(PlayerId player, UUID matchId, String emote) {
+    if (!EMOTES.contains(emote)) {
+      throw new ProtocolException(Code.BAD_REQUEST, "unknown reaction");
+    }
+    TokenBucket bucket =
+        reactionBuckets.computeIfAbsent(
+            player,
+            p -> new TokenBucket(settings.reactionBurst(), settings.reactionsPerSecond(), clock));
+    if (!bucket.tryConsume()) {
+      throw new ProtocolException(Code.RATE_LIMITED, "slow down");
+    }
+    LiveMatch<?, ?, ?, ?, ?> match = find(matchId);
+    run(
+        match,
+        m -> {
+          int seat = m.seatOf(player);
+          ObjectNode payload = json.createObjectNode();
+          payload.put("seat", seat);
+          payload.put("emote", emote);
+          Envelope reaction =
+              Envelope.of(Envelope.MATCH_REACTION, m.id().toString(), null, payload);
+          return m.humansPresent().stream()
+              .filter(other -> !other.equals(player))
+              .map(other -> new Outgoing(other, reaction))
+              .toList();
+        });
+    meters.counter("chaupal.match.reactions").increment();
+  }
+
+  /**
    * The player leaves. A waiting room closes when empty; in a running match the server plays the
-   * leaver's turns, and the match ends as abandoned once everyone has left.
+   * leaver's turns, and the match ends as abandoned once every person has left.
    */
   public void leave(PlayerId player, UUID matchId) {
     LiveMatch<?, ?, ?, ?, ?> match = find(matchId);
@@ -153,9 +249,14 @@ public class MatchService {
 
   /**
    * A player's connection opened or closed. While disconnected, their turns are played after the
-   * shorter {@link MatchSettings#disconnectedTurnTimeout()} so the others are not kept waiting.
+   * shorter {@link MatchSettings#disconnectedTurnTimeout()} so the others are not kept waiting, and
+   * they stop waiting in quick-match queues.
    */
   public void connectionChanged(PlayerId player, boolean connected) {
+    if (!connected) {
+      leaveQueue(player);
+      reactionBuckets.remove(player);
+    }
     for (LiveMatch<?, ?, ?, ?, ?> match : List.copyOf(byId.values())) {
       if (match.isSeated(player)) {
         run(
@@ -169,8 +270,9 @@ public class MatchService {
   }
 
   /**
-   * Housekeeping, called about once a second: plays expired turns for absent players, ends idle
-   * matches, closes stale rooms and forgets finished matches after the retention period.
+   * Housekeeping, called several times a second: plays computer turns and expired turns for absent
+   * players, fills quick matches with computers, ends idle matches, closes stale rooms and forgets
+   * finished matches after the retention period.
    */
   public void sweep() {
     for (LiveMatch<?, ?, ?, ?, ?> match : List.copyOf(byId.values())) {
@@ -180,10 +282,85 @@ public class MatchService {
         log.error("sweeping match {} failed", match.id(), e);
       }
     }
+    fillQueuesWithBots();
+  }
+
+  /**
+   * Rebuilds the running matches of this node from their Redis snapshots after a restart, so
+   * players who reconnect resume where they were (FR-08). Returns how many were restored.
+   */
+  public int recover() {
+    int restored = 0;
+    for (String snapshot : store.loadSnapshots()) {
+      try {
+        JsonNode node = json.readTree(snapshot);
+        GameRules<?, ?, ?, ?, ?> rules = rules(node.get("game").asString());
+        LiveMatch<?, ?, ?, ?, ?> match = LiveMatch.restore(node, rules, json, clock.instant());
+        if (!match.isOver() && byId.putIfAbsent(match.id(), match) == null) {
+          restored++;
+        }
+      } catch (RuntimeException e) {
+        log.warn("could not restore a match snapshot", e);
+      }
+    }
+    meters.counter("chaupal.match.recovered").increment(restored);
+    log.info("restored {} running matches from Redis", restored);
+    return restored;
   }
 
   int liveMatches() {
     return byId.size();
+  }
+
+  int queuedPlayers() {
+    return queues.size();
+  }
+
+  private GameRules<?, ?, ?, ?, ?> rules(String gameId) {
+    return games
+        .find(gameId)
+        .orElseThrow(() -> new ProtocolException(Code.UNKNOWN_GAME, "unknown game " + gameId));
+  }
+
+  private void fillQueuesWithBots() {
+    for (QuickMatchQueues.Due due : queues.due(clock.instant(), settings.botFillAfter())) {
+      startQuickMatch(presets.require(due.presetId()), due.players(), true);
+    }
+  }
+
+  private void startQuickMatch(
+      Preset preset, List<QuickMatchQueues.Waiting> group, boolean fillWithBots) {
+    LiveMatch<?, ?, ?, ?, ?> match =
+        LiveMatch.create(
+            UUID.randomUUID(), "", rules(preset.game()), preset.config(), json, clock.instant());
+    byId.put(match.id(), match);
+    meters
+        .counter(
+            "chaupal.queue.matched", "preset", preset.id(), "bots", String.valueOf(fillWithBots))
+        .increment();
+    run(
+        match,
+        m -> {
+          Instant now = clock.instant();
+          for (QuickMatchQueues.Waiting waiting : group) {
+            m.join(waiting.player(), waiting.profile(), now);
+          }
+          if (fillWithBots) {
+            m.fillWithBots(now);
+          }
+          started(m);
+          return updates(m, List.of());
+        });
+  }
+
+  private void sendWaiting(Preset preset, List<QuickMatchQueues.Waiting> queue, int capacity) {
+    ObjectNode payload = json.createObjectNode();
+    payload.put("preset", preset.id());
+    payload.put("waiting", queue.size());
+    payload.put("capacity", capacity);
+    payload.put("botFillSeconds", settings.botFillAfter().toSeconds());
+    Envelope waiting = Envelope.of(Envelope.QUEUE_WAITING, null, null, payload);
+    queue.forEach(w -> outbound.send(w.player(), waiting));
   }
 
   private <C, S, M, E, R> List<Outgoing> sweepOne(LiveMatch<C, S, M, E, R> match) {
@@ -202,7 +379,8 @@ public class MatchService {
       match.abandon(now);
       return finishAndBroadcast(match, List.of());
     }
-    if (match.turnExpired(now, settings.turnTimeout(), settings.disconnectedTurnTimeout())) {
+    if (match.turnExpired(
+        now, settings.turnTimeout(), settings.disconnectedTurnTimeout(), settings.botTurnDelay())) {
       meters.counter("chaupal.match.auto_moves").increment();
       return commitAndBroadcast(match, match.prepareAutomaticMove());
     }
@@ -210,15 +388,22 @@ public class MatchService {
   }
 
   private <C, S, M, E, R> List<Outgoing> seat(
-      LiveMatch<C, S, M, E, R> match, PlayerId player, String type) {
+      LiveMatch<C, S, M, E, R> match, PlayerId player, SeatProfile profile, String type) {
     boolean wasStarted = match.isStarted();
-    int seat = match.join(player, clock.instant());
+    int seat = match.join(player, profile, clock.instant());
     if (!match.isStarted()) {
-      return List.of(
-          new Outgoing(
-              player,
-              Envelope.of(
-                  type, match.id().toString(), null, match.viewFor(seat, List.of(), json))));
+      // Everyone in the room sees who has arrived so far.
+      List<Outgoing> out = new ArrayList<>();
+      List<PlayerId> players = match.players();
+      for (int s = 0; s < players.size(); s++) {
+        String messageType = s == seat ? type : Envelope.MATCH_UPDATE;
+        out.add(
+            new Outgoing(
+                players.get(s),
+                Envelope.of(
+                    messageType, match.id().toString(), null, match.viewFor(s, List.of(), json))));
+      }
+      return out;
     }
     if (!wasStarted) {
       // The room is full: free its code at once so codes are never held by running matches.
@@ -226,15 +411,23 @@ public class MatchService {
       openRoomByCreator.values().remove(match.id());
       try {
         store.releaseRoomCode(match.code(), match.id());
-        store.saveSnapshot(match.id(), match.snapshotJson(null, json));
       } catch (RuntimeException e) {
-        // The match has started in memory; a Redis hiccup must not hide that from the players.
-        log.warn("could not record the start of match {} in Redis", match.id(), e);
+        log.warn("could not release the code of match {}", match.id(), e);
       }
-      meters.counter("chaupal.match.started", "game", match.gameId()).increment();
-      log.info("match started matchId={} game={}", match.id(), match.gameId());
+      started(match);
     }
     return updates(match, List.of());
+  }
+
+  /** Records the start of a match; a Redis hiccup must not hide the start from the players. */
+  private <C, S, M, E, R> void started(LiveMatch<C, S, M, E, R> match) {
+    try {
+      store.saveSnapshot(match.id(), match.snapshotJson(null, json));
+    } catch (RuntimeException e) {
+      log.warn("could not record the start of match {} in Redis", match.id(), e);
+    }
+    meters.counter("chaupal.match.started", "game", match.gameId()).increment();
+    log.info("match started matchId={} game={}", match.id(), match.gameId());
   }
 
   private <C, S, M, E, R> List<Outgoing> applyMove(
@@ -282,6 +475,11 @@ public class MatchService {
       meters.counter("chaupal.match.record_failures").increment();
       log.error("could not record finished match {}", match.id(), e);
     }
+    try {
+      store.deleteSnapshot(match.id()); // a finished match is never restored after a restart
+    } catch (RuntimeException e) {
+      log.warn("could not delete the snapshot of finished match {}", match.id(), e);
+    }
     meters
         .counter(
             "chaupal.match.finished", "game", match.gameId(), "outcome", String.valueOf(outcome))
@@ -302,7 +500,8 @@ public class MatchService {
             match.players().stream().map(PlayerId::toString).toList(),
             match.ranking(json),
             String.valueOf(outcome),
-            clock.instant()));
+            clock.instant(),
+            match.botSeats()));
   }
 
   private <C, S, M, E, R> List<Outgoing> updates(LiveMatch<C, S, M, E, R> match, List<E> events) {
@@ -310,7 +509,8 @@ public class MatchService {
     List<Outgoing> out = new ArrayList<>(players.size());
     for (int seat = 0; seat < players.size(); seat++) {
       PlayerId player = players.get(seat);
-      if (!match.hasLeft(player)) { // someone who left may already be in another room
+      // Computers have no connection; someone who left may already be in another room.
+      if (!match.isBot(seat) && !match.hasLeft(player)) {
         out.add(new Outgoing(player, update(match, seat, events)));
       }
     }

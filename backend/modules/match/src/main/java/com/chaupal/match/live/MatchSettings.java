@@ -18,6 +18,10 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param failedJoinsPerWindow wrong room codes allowed per player per window
  * @param failedJoinWindow window for counting wrong room codes
  * @param failedJoinsPerAddress wrong room codes allowed per network address per window
+ * @param botFillAfter a quick match still short of players after this is filled with computers
+ * @param botTurnDelay how long the computer "thinks" before each of its turns
+ * @param reactionBurst emoji reactions a player may send in a burst
+ * @param reactionsPerSecond sustained emoji reaction rate per player
  */
 @ConfigurationProperties("chaupal.match")
 public record MatchSettings(
@@ -30,4 +34,8 @@ public record MatchSettings(
     @DefaultValue("5") double messagesPerSecond,
     @DefaultValue("5") int failedJoinsPerWindow,
     @DefaultValue("5m") Duration failedJoinWindow,
-    @DefaultValue("30") int failedJoinsPerAddress) {}
+    @DefaultValue("30") int failedJoinsPerAddress,
+    @DefaultValue("15s") Duration botFillAfter,
+    @DefaultValue("1200ms") Duration botTurnDelay,
+    @DefaultValue("3") int reactionBurst,
+    @DefaultValue("0.5") double reactionsPerSecond) {}

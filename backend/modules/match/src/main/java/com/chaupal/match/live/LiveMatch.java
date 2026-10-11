@@ -23,12 +23,17 @@ import tools.jackson.databind.JavaType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
  * One online match, authoritative on the server (CR-8): the seed stays on the server until the
  * match ends, every move is checked against {@code legalMoves} and the expected sequence number,
  * and dice come only from the server-side RNG.
+ *
+ * <p>Seats hold people or the server's computer ({@link SeatProfile#bot()}): computer seats fill
+ * quick matches and are always disclosed. When a person is absent, the computer plays their turns
+ * after a timeout (FR-08) using the game's own {@link GameRules#botMove}.
  *
  * <p>Moves are two-phase: {@link #prepareMove} validates and computes the next state without
  * changing anything, the caller persists it, and only then {@link #commit} applies it. A failure in
@@ -83,6 +88,7 @@ public final class LiveMatch<C, S, M, E, R> {
   private final int capacity;
   private final Instant createdAt;
   private final List<PlayerId> players = new ArrayList<>();
+  private final List<SeatProfile> profiles = new ArrayList<>();
   private final Set<PlayerId> left = new HashSet<>();
   private final Set<PlayerId> disconnected = new HashSet<>();
   private final List<M> moves = new ArrayList<>();
@@ -115,15 +121,64 @@ public final class LiveMatch<C, S, M, E, R> {
       JsonNode configJson,
       JsonMapper json,
       Instant now) {
-    C config;
+    return new LiveMatch<>(id, code, rules, parseConfig(rules, configJson), Rng.newSeed(), now);
+  }
+
+  /**
+   * Rebuilds a running match from its Redis snapshot after a server restart (ADR-0008): the same
+   * seed and moves replayed through the engine give exactly the same state. Everyone starts as
+   * disconnected until their app reconnects and resumes.
+   */
+  public static <C, S, M, E, R> LiveMatch<C, S, M, E, R> restore(
+      JsonNode snapshot, GameRules<C, S, M, E, R> rules, JsonMapper json, Instant now) {
+    C config = parseConfig(rules, json.readTree(snapshot.get("config").asString()));
+    LiveMatch<C, S, M, E, R> match =
+        new LiveMatch<>(
+            UUID.fromString(snapshot.get("matchId").asString()),
+            snapshot.path("code").asString(""),
+            rules,
+            config,
+            snapshot.get("seed").asString(),
+            now);
+    JsonNode players = snapshot.get("players");
+    JsonNode profiles = snapshot.path("profiles");
+    for (int seat = 0; seat < players.size(); seat++) {
+      JsonNode profile = profiles.path(seat);
+      SeatProfile seatProfile =
+          new SeatProfile(
+              profile.path("name").asString(""),
+              profile.path("avatar").asString(SeatProfile.DEFAULT_AVATAR),
+              profile.path("bot").asBoolean(false));
+      match.join(PlayerId.parse(players.get(seat).asString()), seatProfile, now);
+    }
+    List<M> log =
+        json.readValue(snapshot.get("moves").asString(), listType(rules.types().move(), json));
+    S current = match.requireRunning();
+    for (M move : log) {
+      current = rules.apply(current, move).state();
+      match.moves.add(move);
+    }
+    match.state = current;
+    match.seq.set(snapshot.get("seq").asLong());
+    for (int seat = 0; seat < match.players.size(); seat++) {
+      if (!match.profiles.get(seat).bot()) {
+        match.disconnected.add(match.players.get(seat));
+      }
+    }
+    if (rules.isTerminal(current)) {
+      match.finish(Outcome.COMPLETED, now);
+    }
+    return match;
+  }
+
+  private static <C> C parseConfig(GameRules<C, ?, ?, ?, ?> rules, JsonNode configJson) {
     try {
       // Strict at the protocol boundary: unknown, missing, null or coerced house rules are
-      // rejected, exactly like the TypeScript validator (rules-spec/ludo/invalid-configs.json).
-      config = STRICT_CONFIG.readerFor(rules.types().config()).readValue(configJson);
+      // rejected, exactly like the TypeScript validator (rules-spec/*/invalid-configs.json).
+      return STRICT_CONFIG.readerFor(rules.types().config()).readValue(configJson);
     } catch (JacksonException e) {
       throw new ProtocolException(Code.INVALID_CONFIG, invalidConfigReason(e));
     }
-    return new LiveMatch<>(id, code, rules, config, Rng.newSeed(), now);
   }
 
   public ReentrantLock lock() {
@@ -140,6 +195,10 @@ public final class LiveMatch<C, S, M, E, R> {
 
   public String gameId() {
     return rules.id();
+  }
+
+  public int capacity() {
+    return capacity;
   }
 
   public List<PlayerId> players() {
@@ -167,17 +226,29 @@ public final class LiveMatch<C, S, M, E, R> {
     return outcome;
   }
 
-  /** Seats a player (idempotent for a seated player) and starts the match when full. */
+  /** Seats a player with no profile (the app then shows "Player 2" and so on). */
   public int join(PlayerId player, Instant now) {
+    return join(player, SeatProfile.anonymous(), now);
+  }
+
+  /**
+   * Seats a player (idempotent for a seated player, whose profile is refreshed) and starts the
+   * match when full.
+   */
+  public int join(PlayerId player, SeatProfile profile, Instant now) {
     int seat = players.indexOf(player);
     if (seat >= 0) {
       left.remove(player); // coming back after "leave"
+      if (!profile.bot() && !profile.name().isEmpty()) {
+        profiles.set(seat, profile);
+      }
       return seat;
     }
     if (players.size() >= capacity || isStarted()) {
       throw new ProtocolException(Code.ROOM_FULL, "the room is full");
     }
     players.add(player);
+    profiles.add(profile);
     if (players.size() == capacity) {
       state = rules.initialState(config, seed);
       seq.set(1);
@@ -187,16 +258,25 @@ public final class LiveMatch<C, S, M, E, R> {
     return players.size() - 1;
   }
 
+  /** Fills every empty seat with the server's computer (quick matches) and starts the match. */
+  public void fillWithBots(Instant now) {
+    int index = 0;
+    while (players.size() < capacity) {
+      join(new PlayerId(UUID.randomUUID()), SeatProfile.bot(index++), now);
+    }
+  }
+
   /**
    * A player leaves. Before the start their seat is freed; afterwards the seat stays and the server
    * plays it automatically so the others can finish (FR-08).
    */
   public void leave(PlayerId player) {
-    seatOf(player);
+    int seat = seatOf(player);
     if (isStarted()) {
       left.add(player);
     } else {
-      players.remove(player);
+      players.remove(seat);
+      profiles.remove(seat);
     }
   }
 
@@ -204,9 +284,14 @@ public final class LiveMatch<C, S, M, E, R> {
     return players.isEmpty();
   }
 
-  /** Every seated player has left: nobody is playing any more. */
+  /** Every person has left: only computers would be playing. */
   public boolean everyoneLeft() {
-    return isStarted() && left.containsAll(players);
+    if (!isStarted()) {
+      return false;
+    }
+    return IntStream.range(0, players.size())
+        .filter(seat -> !profiles.get(seat).bot())
+        .allMatch(seat -> left.contains(players.get(seat)));
   }
 
   /** The seat of a player in this match. */
@@ -216,6 +301,15 @@ public final class LiveMatch<C, S, M, E, R> {
       throw new ProtocolException(Code.NOT_IN_MATCH, "you are not in this match");
     }
     return seat;
+  }
+
+  public boolean isBot(int seat) {
+    return profiles.get(seat).bot();
+  }
+
+  /** Seats played by the server's computer, for the match record (no rewards for them). */
+  public List<Integer> botSeats() {
+    return IntStream.range(0, profiles.size()).filter(this::isBot).boxed().toList();
   }
 
   /**
@@ -238,10 +332,10 @@ public final class LiveMatch<C, S, M, E, R> {
     return new Pending(move, rules.apply(current, move), false);
   }
 
-  /** The move the server plays for an absent player: their first legal move. */
+  /** The move the server plays for a computer seat or an absent player (FR-08). */
   public Pending prepareAutomaticMove() {
     S current = requireRunning();
-    M move = rules.legalMoves(current, currentSeat(current)).get(0);
+    M move = rules.botMove(current, currentSeat(current));
     return new Pending(move, rules.apply(current, move), true);
   }
 
@@ -265,19 +359,34 @@ public final class LiveMatch<C, S, M, E, R> {
   }
 
   /**
-   * Whether the current player's time is up: immediately if they left, after {@code
-   * disconnectedTimeout} if their connection dropped, otherwise after {@code turnTimeout}.
+   * {@link #turnExpired(Instant, Duration, Duration, Duration)} with a one-second computer pause.
    */
   public boolean turnExpired(Instant now, Duration turnTimeout, Duration disconnectedTimeout) {
+    return turnExpired(now, turnTimeout, disconnectedTimeout, Duration.ofSeconds(1));
+  }
+
+  /**
+   * Whether the server should play the current turn now: after {@code botDelay} for a computer
+   * seat, immediately if the person left, after {@code disconnectedTimeout} if their connection
+   * dropped, otherwise after {@code turnTimeout}.
+   */
+  public boolean turnExpired(
+      Instant now, Duration turnTimeout, Duration disconnectedTimeout, Duration botDelay) {
     S current = state;
     if (current == null || isOver()) {
       return false;
     }
-    PlayerId player = players.get(currentSeat(current));
+    int seat = currentSeat(current);
+    PlayerId player = players.get(seat);
     if (left.contains(player)) {
       return true;
     }
-    Duration limit = disconnected.contains(player) ? disconnectedTimeout : turnTimeout;
+    Duration limit;
+    if (isBot(seat)) {
+      limit = botDelay;
+    } else {
+      limit = disconnected.contains(player) ? disconnectedTimeout : turnTimeout;
+    }
     return !now.isBefore(turnStartedAt.plus(limit));
   }
 
@@ -301,6 +410,14 @@ public final class LiveMatch<C, S, M, E, R> {
     return players.contains(player);
   }
 
+  /** People (not computers) who are still at the table, for messages. */
+  public List<PlayerId> humansPresent() {
+    return IntStream.range(0, players.size())
+        .filter(seat -> !isBot(seat) && !left.contains(players.get(seat)))
+        .mapToObj(players::get)
+        .toList();
+  }
+
   /** No human has moved for {@code limit}: only automatic moves keep the match going. */
   public boolean idleSince(Instant now, Duration limit) {
     return isStarted() && !isOver() && !now.isBefore(lastHumanMoveAt.plus(limit));
@@ -317,10 +434,12 @@ public final class LiveMatch<C, S, M, E, R> {
     ObjectNode view = json.createObjectNode();
     view.put("matchId", id.toString());
     view.put("code", code);
+    view.put("game", rules.id());
     view.put("you", seat);
     view.put("players", players.size());
     view.put("capacity", capacity);
     view.put("seq", seq.get());
+    view.set("seats", seatsJson(json));
     if (current == null) {
       return view;
     }
@@ -340,7 +459,22 @@ public final class LiveMatch<C, S, M, E, R> {
     return view;
   }
 
-  /** Everything needed to rebuild the match: seed, config and move log (plus a pending move). */
+  private ArrayNode seatsJson(JsonMapper json) {
+    ArrayNode seats = json.createArrayNode();
+    for (int seat = 0; seat < players.size(); seat++) {
+      SeatProfile profile = profiles.get(seat);
+      PlayerId player = players.get(seat);
+      ObjectNode node = seats.addObject();
+      node.put("name", profile.name());
+      node.put("avatar", profile.avatar());
+      node.put("bot", profile.bot());
+      node.put("left", left.contains(player));
+      node.put("connected", profile.bot() || !disconnected.contains(player));
+    }
+    return seats;
+  }
+
+  /** Everything needed to rebuild the match: seed, config, seats and move log (plus a pending). */
   public String snapshotJson(@Nullable Pending pending, JsonMapper json) {
     List<M> log = new ArrayList<>(moves);
     if (pending != null) {
@@ -348,6 +482,7 @@ public final class LiveMatch<C, S, M, E, R> {
     }
     ObjectNode snapshot = json.createObjectNode();
     snapshot.put("matchId", id.toString());
+    snapshot.put("code", code);
     snapshot.put("game", rules.id());
     snapshot.put("seed", seed);
     snapshot.put("seq", pending == null ? seq.get() : seq.get() + 1);
@@ -355,6 +490,7 @@ public final class LiveMatch<C, S, M, E, R> {
     snapshot.put(
         "moves", json.writerFor(listType(rules.types().move(), json)).writeValueAsString(log));
     snapshot.set("players", json.valueToTree(players.stream().map(PlayerId::toString).toList()));
+    snapshot.set("profiles", json.valueToTree(profiles));
     return json.writeValueAsString(snapshot);
   }
 

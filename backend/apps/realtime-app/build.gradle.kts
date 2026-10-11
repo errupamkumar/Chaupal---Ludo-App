@@ -5,6 +5,8 @@ description = "WebSocket match server: matchmaking, rooms, turn engine, presence
 dependencies {
   implementation(project(":platform"))
   implementation(project(":identity"))
+  implementation(project(":economy"))
+  implementation(project(":leaderboard"))
   implementation(project(":match"))
   runtimeOnly(project(":rules-ludo"))
   runtimeOnly(project(":rules-snakes"))

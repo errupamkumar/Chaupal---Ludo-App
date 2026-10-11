@@ -25,12 +25,17 @@ public record Envelope(
   public static final String ROOM_LEAVE = "room.leave";
   public static final String MATCH_MOVE = "match.move";
   public static final String MATCH_RESUME = "match.resume";
+  public static final String MATCH_REACT = "match.react";
+  public static final String QUEUE_JOIN = "queue.join";
+  public static final String QUEUE_LEAVE = "queue.leave";
   public static final String PING = "ping";
 
   /** Server → client. */
   public static final String ROOM_CREATED = "room.created";
 
   public static final String MATCH_UPDATE = "match.update";
+  public static final String MATCH_REACTION = "match.reaction";
+  public static final String QUEUE_WAITING = "queue.waiting";
   public static final String PONG = "pong";
   public static final String ERROR = "error";
 

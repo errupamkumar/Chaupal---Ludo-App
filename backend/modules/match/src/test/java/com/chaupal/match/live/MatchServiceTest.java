@@ -76,7 +76,11 @@ class MatchServiceTest {
           5,
           3,
           Duration.ofMinutes(5),
-          4);
+          4,
+          Duration.ofSeconds(15),
+          Duration.ofMillis(1200),
+          3,
+          0.5);
 
   private static final String ADDRESS = "203.0.113.7";
 

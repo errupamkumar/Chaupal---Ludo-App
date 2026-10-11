@@ -8,9 +8,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Stateless JWT security for every deployable that includes identity. Only sign-in endpoints, API
- * docs and actuator (served on the internal management port) are public; everything else, including
- * the WebSocket upgrade, needs a valid access token.
+ * Stateless JWT security for every deployable that includes identity. Only sign-in endpoints, the
+ * ping and crash reports (rate-limited, telemetry module), API docs and actuator (served on the
+ * internal management port) are public; everything else, including the WebSocket upgrade, needs a
+ * valid access token.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
@@ -24,6 +25,8 @@ class SecurityConfiguration {
                 auth.requestMatchers(
                         "/api/v1/auth/guest",
                         "/api/v1/auth/refresh",
+                        "/api/v1/ping",
+                        "/api/v1/crash-reports",
                         "/v3/api-docs/**",
                         "/swagger-ui/**",
                         "/swagger-ui.html",

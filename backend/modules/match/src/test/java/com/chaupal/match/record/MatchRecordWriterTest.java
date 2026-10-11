@@ -82,7 +82,8 @@ class MatchRecordWriterTest {
         List.of(UUID.randomUUID().toString(), UUID.randomUUID().toString()),
         rules.result(state).ranking(),
         "COMPLETED",
-        Instant.now());
+        Instant.now(),
+        List.of(1));
   }
 
   private int rowsFor(MatchFinished finished) {

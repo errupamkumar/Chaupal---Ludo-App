@@ -7,6 +7,7 @@ import com.chaupal.match.live.MatchService;
 import com.chaupal.match.live.MatchSettings;
 import com.chaupal.match.live.ProtocolException;
 import com.chaupal.match.live.ProtocolException.Code;
+import com.chaupal.match.live.SeatProfile;
 import com.chaupal.platform.ratelimit.TokenBucket;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -126,8 +127,14 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
     JsonNode payload = in.payload();
     switch (type) {
       case Envelope.ROOM_CREATE ->
-          matches.createRoom(player, text(payload, "game"), required(payload, "config"));
-      case Envelope.ROOM_JOIN -> matches.joinRoom(player, text(payload, "code"), address);
+          matches.createRoom(
+              player, text(payload, "game"), required(payload, "config"), profile(payload));
+      case Envelope.ROOM_JOIN ->
+          matches.joinRoom(player, text(payload, "code"), address, profile(payload));
+      case Envelope.QUEUE_JOIN ->
+          matches.joinQueue(player, text(payload, "preset"), profile(payload));
+      case Envelope.QUEUE_LEAVE -> matches.leaveQueue(player);
+      case Envelope.MATCH_REACT -> matches.react(player, matchId(in), text(payload, "emote"));
       case Envelope.ROOM_LEAVE -> matches.leave(player, matchId(in));
       case Envelope.MATCH_MOVE ->
           matches.move(player, matchId(in), required(payload, "move"), required(in.seq()));
@@ -171,6 +178,11 @@ class MatchWebSocketHandler extends TextWebSocketHandler {
       throw new ProtocolException(Code.BAD_REQUEST, "matchId is required");
     }
     return UUID.fromString(id);
+  }
+
+  /** The optional {@code profile} of a payload, cleaned (names are visible to strangers). */
+  private static SeatProfile profile(@Nullable JsonNode payload) {
+    return SeatProfile.fromClient(payload == null ? null : payload.get("profile"));
   }
 
   private static JsonNode required(@Nullable JsonNode payload, String field) {

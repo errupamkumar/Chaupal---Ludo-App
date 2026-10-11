@@ -2,8 +2,12 @@ package com.chaupal.match.live;
 
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
@@ -58,7 +62,29 @@ class MatchRedisStore {
   }
 
   void saveSnapshot(UUID matchId, String snapshotJson) {
-    redis.opsForValue().set("match:" + matchId + ":snapshot", snapshotJson, SNAPSHOT_TTL);
+    redis.opsForValue().set(snapshotKey(matchId), snapshotJson, SNAPSHOT_TTL);
+  }
+
+  void deleteSnapshot(UUID matchId) {
+    redis.delete(snapshotKey(matchId));
+  }
+
+  /** Every stored snapshot, for restoring running matches after a restart. */
+  List<String> loadSnapshots() {
+    List<String> keys = new ArrayList<>();
+    ScanOptions options = ScanOptions.scanOptions().match("match:*:snapshot").count(500).build();
+    try (Cursor<String> cursor = redis.scan(options)) {
+      cursor.forEachRemaining(keys::add);
+    }
+    if (keys.isEmpty()) {
+      return List.of();
+    }
+    List<String> values = redis.opsForValue().multiGet(keys);
+    return values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
+  }
+
+  private static String snapshotKey(UUID matchId) {
+    return "match:" + matchId + ":snapshot";
   }
 
   private static String roomKey(String code) {
