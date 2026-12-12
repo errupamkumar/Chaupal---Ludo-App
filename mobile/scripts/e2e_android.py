@@ -1,13 +1,19 @@
 """On-device end-to-end check of the store build (Phase 2), driven through adb and UI Automator.
 
 Plays the first-launch journey like a new player and checks the release-1.0 promises on a real
-emulator or phone: language first, offline-only home, How to play, a game against the computer,
-"Leave this game?" on Back, continue after leaving, portrait lock, continue after the app is
-killed, and recovery after Android ends the process in the background. Fails on any app crash.
+emulator or phone: language first, offline-only home, How to play, the one-question-per-screen
+game setup (with the player's name), a game against the computer, "Leave this game?" on Back,
+continue after leaving, portrait lock, the welcome when the app opens again, continue after the
+app is killed, and recovery after Android ends the process in the background. Fails on any app
+crash.
 
     python scripts/e2e_android.py [--apk path/to.apk] [--out folder] [--serial emulator-5554]
 
 Needs adb on PATH (or ANDROID_HOME). Screenshots of each step go to --out.
+
+The phone's animations are switched off while it runs (and back on at the end), as UI tests
+usually do: UI Automator can only read a screen once it stops changing, and the game table pulses
+for as long as it waits for a move. The app then shows its reduced-motion version.
 """
 
 from __future__ import annotations
@@ -23,6 +29,7 @@ from pathlib import Path
 
 PACKAGE = "com.chaupal.app"
 ACTIVITY = f"{PACKAGE}/.MainActivity"
+ANIMATION_SCALES = ("animator_duration_scale", "transition_animation_scale", "window_animation_scale")
 
 
 class Device:
@@ -114,6 +121,40 @@ class Device:
         data = subprocess.run(self.adb + ["exec-out", "screencap", "-p"], capture_output=True).stdout
         path.write_bytes(data)
 
+    def evening_sky_showing(self) -> bool:
+        """Whether the welcome's evening sky fills the screen, read from the pixels.
+
+        The welcome lasts a few seconds while the app is still starting, when UI Automator cannot
+        read the screen yet, so this looks at a strip down the left edge instead: parchment on Home,
+        evening colours on the welcome (blue-violet to maroon to orange; not black, which is just
+        the window before the app draws).
+        """
+        # The screen is read on the phone and only the sampled pixels come back (a whole raw
+        # screenshot is 8 MB: too slow to catch a greeting that lasts a few seconds).
+        width, height = map(int, self.shell("wm size").strip().split()[-1].split("x"))
+        x = width // 50
+        offsets = [
+            (y * width + x) * 4
+            for y in range(int(height * 0.40), int(height * 0.90), max(1, height // 25))
+        ]
+        script = (
+            "screencap /sdcard/chaupal-sky.raw; "
+            f"head=$(( $(wc -c < /sdcard/chaupal-sky.raw) - {width * height * 4} )); "
+            f"for o in {' '.join(map(str, offsets))}; do "
+            "dd if=/sdcard/chaupal-sky.raw bs=1 skip=$((head + o)) count=3 2>/dev/null | od -An -tu1; "
+            "done"
+        )
+        dark = total = 0
+        for line in self.shell(script, check=False).splitlines():
+            values = [int(v) for v in line.split()]
+            if len(values) != 3:
+                continue
+            r, g, b = values
+            total += 1
+            light = 0.299 * r + 0.587 * g + 0.114 * b
+            dark += 25 < light < 160 and (b - g > 25 or r - g > 40)
+        return total > 0 and dark / total > 0.8
+
     def launch(self) -> int:
         output = self.shell(f"am start -W -n {ACTIVITY}")
         match = re.search(r"TotalTime: (\d+)", output)
@@ -148,6 +189,8 @@ def main() -> int:
     d.run("logcat", "-c", check=False)
     d.shell("settings put system accelerometer_rotation 0")
     d.shell("settings put system user_rotation 0")
+    for scale in ANIMATION_SCALES:
+        d.shell(f"settings put global {scale} 0")
 
     step("cold start shows the language picker")
     print(f"  cold start: {d.launch()} ms")
@@ -172,11 +215,26 @@ def main() -> int:
     d.screenshot("home-footer")
     d.shell("input swipe 540 700 540 1500 400")
 
-    step("start a quick game against the computer")
+    step("set up a quick game against the computer, one question per screen")
     d.tap("^vs Computer")
-    d.tap("^Quick")
-    d.screenshot("setup")
-    d.scroll_to("^Start game$")
+    d.wait_for("^How many computers\\?$")
+    d.screenshot("setup-players")
+    d.tap("^1 computer")  # a tapped answer moves on by itself
+    d.wait_for("^What's your name\\?$")
+    d.tap("^Your name$")
+    d.shell("input text Ramesh")
+    d.shell("input keyevent 111")  # close the keyboard
+    time.sleep(1)
+    d.screenshot("setup-name")
+    d.tap("^Next$")
+    d.wait_for("^Pick your colour$")
+    d.screenshot("setup-colour")
+    d.tap("^Next$")
+    d.wait_for("^How clever is the computer\\?$")
+    d.tap("^Next$")
+    d.wait_for("^How long a game\\?$")
+    d.tap("^Quick game")
+    d.screenshot("setup-length")
     d.tap("^Start game$")
     d.wait_for("^Roll the dice$")
     d.tap("^Roll the dice$")
@@ -199,7 +257,7 @@ def main() -> int:
     step("Back asks before leaving; Keep playing stays")
     d.back()
     d.wait_for("Leave this game\\?")
-    time.sleep(1)  # let the card finish its zoom-in before reading button positions
+    time.sleep(1)  # let the card finish rising before reading button positions
     d.screenshot("leave-question")
     d.tap("^Keep playing$")
     assert d.find("Leave this game\\?") is None
@@ -211,9 +269,20 @@ def main() -> int:
     d.wait_for("^Continue your game")
     d.screenshot("home-continue")
 
-    step("app killed: the game is still there after a restart")
+    step("app killed: a welcome by name, and the game is still there after a restart")
     d.shell(f"am force-stop {PACKAGE}")
     print(f"  warm start: {d.launch()} ms")
+    deadline = time.time() + 20
+    while not d.evening_sky_showing():
+        assert time.time() < deadline, "no welcome when the app opened again"
+        time.sleep(0.3)
+    d.screenshot("welcome")
+    sw, sh = map(int, d.shell("wm size").strip().split()[-1].split("x"))
+    # A tap anywhere closes it. The welcome may already have closed by itself
+    # (it lasts 4 s), so tap where Home has only the painted name, not a button.
+    d.shell(f"input tap {sw // 2} {sh // 5}")
+    time.sleep(1.5)
+    assert not d.evening_sky_showing(), "the welcome did not close on a tap"
     d.tap("^Continue your game")
     d.wait_for("^Roll the dice$|is playing|Tap the glowing")
 
@@ -230,6 +299,8 @@ def main() -> int:
     crashes = d.crashed()
     assert not crashes, "app crashed:\n" + "\n".join(crashes[:20])
     d.shell("settings put system accelerometer_rotation 1")
+    for scale in ANIMATION_SCALES:
+        d.shell(f"settings put global {scale} 1")
     print(f"PASS: all steps, screenshots in {d.out}")
     return 0
 

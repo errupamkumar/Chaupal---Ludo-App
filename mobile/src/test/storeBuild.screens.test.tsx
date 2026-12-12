@@ -1,4 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { voice } from '../core/voice/voicePrompter';
+import { isWelcomePending, WELCOME_MS } from '../features/home/welcome';
+import { profileEdited } from '../features/profile/profileSlice';
 import { legalMoves } from '../games/ludo/engine/ludo';
 import { seedFor } from '../games/sim/simulate';
 import { QUICK_CONFIG } from '../games/ludo/match/presets';
@@ -10,6 +13,7 @@ import {
 import { renderApp } from './appHarness';
 
 jest.mock('../core/design/Toran', () => ({ Toran: () => null }));
+jest.mock('../features/home/DuskSky', () => ({ HeroSky: () => null, WelcomeSky: () => null }));
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));
 // Fixed dice seeds: every run plays the same games, so a failure always reproduces.
@@ -28,6 +32,17 @@ const press = async (testID: string) => {
 };
 const routeNames = (nav: Awaited<ReturnType<typeof renderApp>>['nav']) =>
   nav.getRootState()?.routes.map(r => r.name);
+/** Waits in real time for the screens' short timers (next question, speech, welcome). */
+const wait = async (ms: number) => {
+  await act(() => new Promise<void>(resolve => setTimeout(resolve, ms)));
+};
+/** Game setup asks one question per screen: press "Next" until `step` is on screen. */
+const nextUntil = async (step: string) => {
+  for (let i = 0; i < 8 && !screen.queryByTestId(`setup-step-${step}`); i++) {
+    await press('setup-next');
+  }
+  expect(screen.getByTestId(`setup-step-${step}`)).toBeTruthy();
+};
 
 describe('Phase 2 screens: first launch and home (store build, offline)', () => {
   it('asks for the language first, then shows home in that language', async () => {
@@ -40,6 +55,26 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
     expect(store.getState().settings.language).toBe('hi');
     expect(nav.getCurrentRoute()?.name).toBe('Home');
     expect(screen.getAllByText('कैसे खेलें').length).toBeGreaterThan(0);
+  });
+
+  it('says the chosen language aloud in that language, and does not greet twice', async () => {
+    const speak = jest.spyOn(voice, 'speak');
+    try {
+      await renderApp({ language: null, welcome: true });
+      await press('language-bho');
+      expect(speak).toHaveBeenCalledWith('रउआ भोजपुरी चुननी। चौपाल में राउर स्वागत बा!', 'bho');
+      expect(screen.queryByTestId('welcome')).toBeNull();
+    } finally {
+      speak.mockRestore();
+    }
+  });
+
+  it('a tap closes the welcome, and it shows only once per launch', async () => {
+    await renderApp({ welcome: true });
+    expect(screen.getByText('Namaste!')).toBeTruthy();
+    await press('welcome');
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    expect(isWelcomePending()).toBe(false);
   });
 
   it('offers only the offline games: no online, coins, daily reward or leaderboard (P0-2)', async () => {
@@ -70,6 +105,98 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
   });
 });
 
+describe('Owner feedback: welcome and voice', () => {
+  it('welcomes the player by name when the app opens, aloud, then shows Home', async () => {
+    const speak = jest.spyOn(voice, 'speak');
+    try {
+      await renderApp({
+        welcome: true,
+        prepare: store =>
+          store.dispatch(
+            profileEdited({ name: 'Ramesh', avatar: store.getState().profile.avatar }),
+          ),
+      });
+      expect(screen.getByTestId('welcome')).toBeTruthy();
+      expect(screen.getByText('Namaste, Ramesh!')).toBeTruthy();
+      expect(screen.getByText('Welcome to Chaupal')).toBeTruthy();
+
+      await wait(400);
+      expect(speak).toHaveBeenCalledWith(
+        'Namaste, Ramesh! Welcome to Chaupal. Shall we play a game?',
+        'en',
+      );
+      await wait(WELCOME_MS);
+      expect(screen.queryByTestId('welcome')).toBeNull();
+      expect(screen.getByTestId('mode-computer')).toBeTruthy();
+    } finally {
+      speak.mockRestore();
+    }
+  }, 15_000);
+
+  it('Settings: voice can be turned off, and a missing voice can be downloaded', async () => {
+    const openSettings = jest.spyOn(voice, 'openSettings');
+    try {
+      const { store } = await renderApp();
+      await press('open-settings');
+      // Under Jest the phone "has no voice", so the download help shows.
+      expect(await screen.findByTestId('voice-missing')).toBeTruthy();
+      await press('voice-install');
+      expect(openSettings).toHaveBeenCalledTimes(1);
+
+      await act(async () => fireEvent(screen.getByTestId('toggle-voice'), 'valueChange', false));
+      expect(store.getState().settings.voice).toBe(false);
+      expect(screen.queryByTestId('voice-missing')).toBeNull();
+    } finally {
+      openSettings.mockRestore();
+    }
+  });
+});
+
+describe('Owner feedback: game setup, one question per screen', () => {
+  it('a tapped answer moves on by itself, and Back goes one question back', async () => {
+    const { nav } = await renderApp();
+    await press('mode-computer');
+    expect(screen.getByTestId('setup-step-players')).toBeTruthy();
+
+    await press('players-2');
+    await wait(400);
+    expect(screen.getByTestId('setup-step-names')).toBeTruthy();
+
+    await press('back');
+    expect(screen.getByTestId('setup-step-players')).toBeTruthy();
+    await press('back');
+    expect(nav.getCurrentRoute()?.name).toBe('Home');
+  });
+
+  it('Pass & Play asks every name; the game uses them and the next game remembers them', async () => {
+    const { nav, store } = await renderApp();
+    await press('mode-local');
+    await press('players-3');
+    await wait(400);
+    expect(screen.getByTestId('setup-step-names')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('my-name'), 'Ramesh');
+    await fireEvent.changeText(screen.getByTestId('friend-name-0'), 'Sita');
+    await fireEvent.changeText(screen.getByTestId('friend-name-1'), 'Mohan');
+    await nextUntil('length');
+    await press('start');
+
+    expect(nav.getCurrentRoute()?.name).toBe('LudoGame');
+    const match = store.getState().ludoMatch;
+    expect(match.players.map(p => p.name)).toEqual(['Ramesh', 'Sita', 'Mohan']);
+    expect(store.getState().profile.name).toBe('Ramesh');
+    expect(store.getState().profile.friendNames.slice(0, 2)).toEqual(['Sita', 'Mohan']);
+
+    await press('leave-game');
+    await press('leave-dialog-leave');
+    await press('mode-local');
+    await press('players-3');
+    await wait(400);
+    expect(screen.getByTestId('my-name').props.value).toBe('Ramesh');
+    expect(screen.getByTestId('friend-name-0').props.value).toBe('Sita');
+    expect(screen.getByTestId('friend-name-1').props.value).toBe('Mohan');
+  });
+});
+
 describe('Phase 2 screens: how to play', () => {
   it('shows 8 Ludo cards and 6 Snakes cards, then starts a game against the computer', async () => {
     const { nav } = await renderApp();
@@ -96,6 +223,7 @@ describe('Phase 2 screens: playing and leaving', () => {
   it('Ludo: start a quick game, roll, ask before leaving, then continue from home', async () => {
     const { nav, store } = await renderApp();
     await press('mode-computer');
+    await nextUntil('length');
     await press('variant-quick');
     await press('start');
     expect(nav.getCurrentRoute()?.name).toBe('LudoGame');
@@ -121,6 +249,7 @@ describe('Phase 2 screens: playing and leaving', () => {
   it('Snakes: start, roll, and leave with the same question', async () => {
     const { nav, store } = await renderApp();
     await press('mode-snakes');
+    await nextUntil('board');
     await press('start');
     expect(nav.getCurrentRoute()?.name).toBe('SnakesGame');
 
@@ -136,6 +265,7 @@ describe('Phase 2 screens: playing and leaving', () => {
   it('the computer keeps playing on its own turn, and pauses while "Leave?" is open', async () => {
     const { store } = await renderApp();
     await press('mode-computer');
+    await nextUntil('length');
     await press('variant-quick');
     await press('start');
     // Play the human's turn (roll, and pick the first token when asked) until the computer's turn.
@@ -183,8 +313,15 @@ describe('Phase 2 screens: result', () => {
         }
       },
     });
+    const speak = jest.spyOn(voice, 'speak');
+    jest.useFakeTimers();
     await act(async () => nav.navigate('Result', { game: 'ludo' }));
     expect(screen.getByTestId('result-headline')).toBeTruthy();
+    // The result is also said aloud.
+    await act(async () => jest.advanceTimersByTime(800));
+    expect(speak).toHaveBeenCalledWith(screen.getByTestId('result-headline').props.children, 'en');
+    speak.mockRestore();
+    jest.useRealTimers();
     expect(screen.getByTestId('play-again')).toBeTruthy();
 
     await press('go-home');

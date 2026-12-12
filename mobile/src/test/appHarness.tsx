@@ -13,6 +13,7 @@ import { createAppStore, type AppStore } from '../app/store';
 import { initI18n } from '../core/i18n/i18n';
 import type { LanguageCode } from '../core/i18n/languages';
 import { createMemoryStore } from '../core/storage/kvStore';
+import { markWelcomed, resetWelcome } from '../features/home/welcome';
 import type { OnlineService } from '../features/online/onlineService';
 import { OnlineServiceProvider } from '../features/online/OnlineServiceContext';
 import { languageChosen } from '../features/settings/settingsSlice';
@@ -37,9 +38,19 @@ export interface AppHarness {
 }
 
 export async function renderApp(
-  options: { language?: LanguageCode | null; prepare?: (store: AppStore) => void } = {},
+  options: {
+    language?: LanguageCode | null;
+    prepare?: (store: AppStore) => void;
+    /** Show the once-per-launch welcome on Home (off by default, so tests start on Home). */
+    welcome?: boolean;
+  } = {},
 ): Promise<AppHarness> {
   const language = options.language === undefined ? 'en' : options.language;
+  if (options.welcome) {
+    resetWelcome();
+  } else {
+    markWelcomed();
+  }
   const store = createAppStore(createMemoryStore());
   if (language) {
     store.dispatch(languageChosen(language));
