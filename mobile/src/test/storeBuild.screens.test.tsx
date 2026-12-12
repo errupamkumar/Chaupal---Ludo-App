@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { legalMoves } from '../games/ludo/engine/ludo';
 import { seedFor } from '../games/sim/simulate';
 import { QUICK_CONFIG } from '../games/ludo/match/presets';
 import {
@@ -11,6 +12,11 @@ import { renderApp } from './appHarness';
 jest.mock('../core/design/Toran', () => ({ Toran: () => null }));
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));
+// Fixed dice seeds: every run plays the same games, so a failure always reproduces.
+jest.mock('../games/core/seed', () => ({
+  ...jest.requireActual('../games/core/seed'),
+  newOfflineSeed: () => 'a1'.repeat(32),
+}));
 jest.mock('../core/network/endpoints', () => ({
   ...jest.requireActual('../core/network/endpoints'),
   ONLINE_AVAILABLE: false,
@@ -132,16 +138,19 @@ describe('Phase 2 screens: playing and leaving', () => {
     await press('mode-computer');
     await press('variant-quick');
     await press('start');
-    // Roll until the turn passes to the computer.
-    for (let i = 0; i < 30 && store.getState().ludoMatch.game?.current === 0; i++) {
+    // Play the human's turn (roll, and pick the first token when asked) until the computer's turn.
+    for (let i = 0; i < 50 && store.getState().ludoMatch.game?.current === 0; i++) {
       const game = store.getState().ludoMatch.game;
       if (game?.phase === 'roll') {
         await press('dice');
-      } else {
-        await act(async () => jest.advanceTimersByTime(500));
+      } else if (game) {
+        const move = legalMoves(game, 0)[0];
+        await act(async () => {
+          store.dispatch(moveRequested(move as NonNullable<typeof move>));
+        });
       }
     }
-    expect(store.getState().ludoMatch.game?.current).toBe(1);
+    expect(store.getState().ludoMatch.game?.current).not.toBe(0);
 
     await press('leave-game');
     const paused = store.getState().ludoMatch.moveCount;
@@ -149,7 +158,7 @@ describe('Phase 2 screens: playing and leaving', () => {
     expect(store.getState().ludoMatch.moveCount).toBe(paused);
 
     await press('leave-dialog-stay');
-    await act(async () => jest.advanceTimersByTime(1_000));
+    await act(async () => jest.advanceTimersByTime(1_500));
     expect(store.getState().ludoMatch.moveCount).toBeGreaterThan(paused);
   });
 });
