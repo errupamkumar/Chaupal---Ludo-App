@@ -4,6 +4,7 @@
  * with the Android Keystore is tracked follow-up F-08.
  */
 import { readJson, writeJson, type KeyValueStore } from '../storage/kvStore';
+import { fetchWithTimeout } from './http';
 
 export interface Session {
   readonly playerId: string;
@@ -28,6 +29,13 @@ export class AuthError extends Error {
 }
 
 export const SESSION_KEY = 'auth-session';
+/** Sign-in gives up after this, so a dead server never leaves the player waiting forever. */
+export const AUTH_TIMEOUT_MS = 10_000;
+
+/** Sessions are kept per server: a guest account on one server means nothing on another. */
+export function sessionKeyFor(baseUrl: string): string {
+  return `${SESSION_KEY}:${baseUrl}`;
+}
 /** Refresh this long before expiry so a request never carries a token that is about to lapse. */
 const REFRESH_MARGIN_MS = 60_000;
 
@@ -36,11 +44,21 @@ export class AuthClient {
   private inFlight: Promise<Session> | null = null;
 
   constructor(
-    private readonly baseUrl: string,
+    private readonly base: string,
     private readonly storage: KeyValueStore,
     private readonly fetchFn: typeof fetch = fetch,
     private readonly now: () => number = Date.now,
+    private readonly sessionKey: string = SESSION_KEY,
   ) {}
+
+  get baseUrl(): string {
+    return this.base;
+  }
+
+  /** A valid access token for authenticated requests. */
+  async accessToken(): Promise<string> {
+    return (await this.session()).accessToken;
+  }
 
   /** A valid session: the stored one, a refreshed one, or a new guest account. */
   session(): Promise<Session> {
@@ -53,7 +71,7 @@ export class AuthClient {
   }
 
   private async resolveSession(): Promise<Session> {
-    const stored = readJson<Session>(this.storage, SESSION_KEY);
+    const stored = readJson<Session>(this.storage, this.sessionKey);
     if (stored && stored.expiresAt - REFRESH_MARGIN_MS > this.now()) {
       return stored;
     }
@@ -73,7 +91,7 @@ export class AuthClient {
   }
 
   signOut(): void {
-    this.storage.remove(SESSION_KEY);
+    this.storage.remove(this.sessionKey);
   }
 
   private save(tokens: TokenResponse): Session {
@@ -83,18 +101,23 @@ export class AuthClient {
       refreshToken: tokens.refreshToken,
       expiresAt: this.now() + tokens.expiresIn * 1000,
     };
-    writeJson(this.storage, SESSION_KEY, session);
+    writeJson(this.storage, this.sessionKey, session);
     return session;
   }
 
   private async post(path: string, body: unknown): Promise<TokenResponse> {
     let response: Response;
     try {
-      response = await this.fetchFn(`${this.baseUrl}${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+      response = await fetchWithTimeout(
+        `${this.base}${path}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        },
+        AUTH_TIMEOUT_MS,
+        this.fetchFn,
+      );
     } catch {
       throw new AuthError('server unreachable');
     }

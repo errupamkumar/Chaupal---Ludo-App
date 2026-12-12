@@ -49,6 +49,7 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
         "buildNumber" to build.toString(),
         "device" to "${Build.MANUFACTURER} ${Build.MODEL}".take(80),
         "osVersion" to Build.VERSION.RELEASE,
+        "defaultServer" to BuildConfig.CHAUPAL_SERVER,
     )
   }
 

@@ -84,6 +84,15 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        // Game server for this build, e.g. -PchaupalServer=http://192.168.1.5:8080 (empty: default).
+        def chaupalServer = (project.findProperty('chaupalServer') ?: '').toString()
+        if (!(chaupalServer ==~ /^$|^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/)) {
+            throw new GradleException("chaupalServer must look like http://host:8080, got '${chaupalServer}'")
+        }
+        buildConfigField "String", "CHAUPAL_SERVER", "\"${chaupalServer}\""
+    }
+    buildFeatures {
+        buildConfig true
     }
     signingConfigs {
         debug {
@@ -92,15 +101,29 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // The release key lives outside the repository. Its location and passwords come from
+        // ~/.gradle/gradle.properties or environment variables (never committed), see RUNBOOK.
+        release {
+            def storePath = findProperty('chaupalReleaseStoreFile') ?: System.getenv('CHAUPAL_RELEASE_STORE_FILE')
+            if (storePath) {
+                storeFile file(storePath)
+                storePassword findProperty('chaupalReleaseStorePassword') ?: System.getenv('CHAUPAL_RELEASE_STORE_PASSWORD')
+                keyAlias findProperty('chaupalReleaseKeyAlias') ?: System.getenv('CHAUPAL_RELEASE_KEY_ALIAS') ?: 'chaupal'
+                keyPassword findProperty('chaupalReleaseKeyPassword') ?: System.getenv('CHAUPAL_RELEASE_KEY_PASSWORD')
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Signed with the release key when it is configured; otherwise with the debug key, which
+            // is fine for local testing but can never be uploaded to the Play Store.
+            signingConfig signingConfigs.release.storeFile ? signingConfigs.release : signingConfigs.debug
+            // Plain HTTP only for a home-network build (-PchaupalServer=http://...); store builds
+            // talk to TLS endpoints and keep cleartext traffic blocked.
+            manifestPlaceholders = [usesCleartextTraffic: (findProperty('chaupalServer') ?: '').toString().startsWith('http://').toString()]
             minifyEnabled enableProguardInReleaseBuilds
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

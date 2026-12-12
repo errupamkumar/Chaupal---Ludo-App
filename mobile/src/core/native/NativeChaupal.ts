@@ -13,6 +13,8 @@ export interface Spec extends TurboModule {
     buildNumber: string;
     device: string;
     osVersion: string;
+    /** Game server baked into this build (`-PchaupalServer=...`); empty for the default. */
+    defaultServer: string;
   };
   preloadSounds(names: ReadonlyArray<string>): void;
   playSound(name: string, volume: number): void;
