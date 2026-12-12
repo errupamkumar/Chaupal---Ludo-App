@@ -8,6 +8,7 @@ import { useEventSounds, useEventVibration } from '../../../core/audio/useAudio'
 import { BigButton } from '../../../core/design/BigButton';
 import { Screen } from '../../../core/design/Screen';
 import { BOARD_LOOKS, colors } from '../../../core/design/tokens';
+import { useSpokenLine } from '../../../core/voice/useVoice';
 import { matchRecorded } from '../../../features/profile/profileSlice';
 import { seatAvatar, seatName } from '../../core/names';
 import { useLeaveGuard } from '../../core/useLeaveGuard';
@@ -28,6 +29,7 @@ import {
 import { TIMING } from '../match/presets';
 import { ownerWon, rotatedColors } from '../match/seats';
 import { eventMessage, shownDice } from '../match/status';
+import { ludoVoiceLine, turnLine } from '../match/voiceLines';
 import { LudoTable } from './LudoTable';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LudoGame'>;
@@ -76,6 +78,20 @@ export function LudoGameScreen({ navigation }: Props) {
   useEventVibration(hapticFor(match.lastEvents), match.lastEvents);
   // Back or 🏠 during a game asks first; the computer waits while the question is open.
   const guard = useLeaveGuard(game !== null && game.phase !== 'over');
+
+  // Spoken moments (FR-02 voice): whose turn, a cut, a token home. Muted with the 🔊 button.
+  const spoken = useMemo(() => {
+    if (!game || game.phase === 'over') {
+      return null;
+    }
+    const ctx = { controllers: match.controllers, mode: match.mode, name };
+    const line =
+      match.moveCount === 0
+        ? turnLine(game.current, ctx, 600)
+        : ludoVoiceLine(match.lastEvents, ctx);
+    return line ? { text: t(line.key, line.params), delayMs: line.delayMs } : null;
+  }, [game, match.controllers, match.mode, match.moveCount, match.lastEvents, name, t]);
+  useSpokenLine(spoken, match.moveCount, { paused: guard.paused });
 
   // The computer plays its turn after a short, readable pause.
   useEffect(() => {
@@ -148,6 +164,7 @@ export function LudoGameScreen({ navigation }: Props) {
           seatColors,
           viewerSeat: game.seats[0] ?? 0,
           look,
+          highlightTurn: game.phase !== 'over',
         }}
         dice={{
           value: shownDice(game, match.lastRoll),

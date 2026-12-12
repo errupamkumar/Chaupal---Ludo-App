@@ -1,6 +1,6 @@
 import React, { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { IconButton } from '../../../core/design/IconButton';
 import { Screen } from '../../../core/design/Screen';
@@ -10,6 +10,7 @@ import { isWideWindow, sidePanelWidth } from '../../core/tableLayout';
 import { Dice, type DiceProps } from '../board/Dice';
 import { LudoBoard, type LudoBoardProps } from '../board/LudoBoard';
 import { PlayerChip, type ChipPlayer } from '../board/PlayerChip';
+import { useMotion } from '../../../core/design/motion';
 
 export interface TablePlayer extends ChipPlayer {
   /** Board seat (0..3), which decides the corner the player sits at. */
@@ -39,6 +40,10 @@ export interface LudoTableProps {
   readonly overlay?: ReactNode;
 }
 
+/** Height of a row of player chips above or below the board, and the gap around it. */
+const CHIP_ROW_HEIGHT = 56;
+const STAGE_GAP = 6;
+
 /** Screen corner of a seat's yard: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left. */
 export function cornerOf(seat: number, viewerSeat: number | undefined): number {
   return viewerSeat === undefined ? seat : (((seat - viewerSeat - 1) % 4) + 4) % 4;
@@ -46,18 +51,25 @@ export function cornerOf(seat: number, viewerSeat: number | undefined): number {
 
 /**
  * The shared game table for offline and online Ludo, laid out like a real table: each player sits
- * at the corner of their yard, the board takes all the room left, and the big dice waits at the
- * bottom where the thumb rests (BRD UX). In a window wider than tall (split screen, a tablet held
+ * right at the corner of their yard, the board takes all the room left, and the big dice waits at
+ * the bottom where the thumb rests (BRD UX). On tall phones the board and its players stay together
+ * in the middle instead of drifting apart. In a window wider than tall (split screen, a tablet held
  * sideways) the board stays a full square on the left and the players, message and dice move to
  * a panel on the right.
  */
 export function LudoTable(props: LudoTableProps) {
   const dispatch = useAppDispatch();
+  const motion = useMotion();
   const sound = useAppSelector(state => state.settings.sound);
   const win = useWindowDimensions();
   const wide = isWideWindow(win.width, win.height);
   const [area, setArea] = useState({ width: 0, height: 0 });
-  const boardSize = Math.floor(Math.min(area.width, area.height));
+  // Tall layout: the stage holds a chip row above and below the board.
+  const boardSize = Math.floor(
+    wide
+      ? Math.min(area.width, area.height)
+      : Math.min(area.width, area.height - 2 * (CHIP_ROW_HEIGHT + STAGE_GAP)),
+  );
   const onArea = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     setArea({ width, height });
@@ -104,13 +116,13 @@ export function LudoTable(props: LudoTableProps) {
       <IconButton icon="🏠" label={props.leaveLabel} onPress={props.onLeave} testID="leave-game" />
       <View style={[styles.message, { borderColor: props.accent }]}>
         {props.notice ? (
-          <Animated.Text
-            key={String(props.noticeKey)}
-            entering={ZoomIn.springify().damping(12)}
-            style={styles.notice}
-          >
-            {props.notice}
-          </Animated.Text>
+          // The animation moves a wrapper, never the text itself: scaling text while it is laid
+          // out garbled Hindi on some phones (owner's screenshot, 2026-12-12).
+          <Animated.View key={String(props.noticeKey)} entering={motion(FadeInUp.duration(260))}>
+            <Text style={styles.notice} numberOfLines={1} adjustsFontSizeToFit>
+              {props.notice}
+            </Text>
+          </Animated.View>
         ) : null}
         <Text style={styles.instruction} numberOfLines={2}>
           {props.instruction}
@@ -153,14 +165,23 @@ export function LudoTable(props: LudoTableProps) {
     <Screen scroll={false} background={props.table}>
       <View style={styles.container}>
         {warning}
-        <View style={styles.cornerRow}>
-          {chip(0)}
-          {chip(1)}
-        </View>
-        {board}
-        <View style={styles.cornerRow}>
-          {chip(3)}
-          {chip(2)}
+        <View style={styles.stage} onLayout={onArea}>
+          {boardSize > 0 ? (
+            <View style={[styles.group, { width: boardSize }]}>
+              <View style={styles.chipRow}>
+                {chip(0)}
+                {chip(1)}
+              </View>
+              <View style={{ width: boardSize, height: boardSize }}>
+                <LudoBoard {...props.board} size={boardSize} />
+                {props.overlay}
+              </View>
+              <View style={styles.chipRow}>
+                {chip(3)}
+                {chip(2)}
+              </View>
+            </View>
+          ) : null}
         </View>
         {controls}
         <Dice {...props.dice} />
@@ -181,6 +202,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     minHeight: 54,
+  },
+  stage: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
+  group: { gap: STAGE_GAP },
+  chipRow: {
+    height: CHIP_ROW_HEIGHT,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   emptyChip: { width: 1 },
   boardArea: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },

@@ -16,7 +16,8 @@ describe('FR-06 Ludo turn status messages', () => {
         { type: 'reachedHome', player: 0, token: 1 },
       ]),
     ).toEqual({ key: 'ludo.captured' });
-    expect(eventMessage([{ type: 'noMove', player: 0 }])).toEqual({ key: 'ludo.noMove' });
+    // No move: no message; the board highlights the next player's home instead.
+    expect(eventMessage([{ type: 'noMove', player: 0 }])).toBeUndefined();
     expect(eventMessage([{ type: 'rolled', player: 0, value: 2 }])).toBeUndefined();
   });
 

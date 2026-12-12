@@ -1,6 +1,6 @@
 import React, { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { IconButton } from '../../../core/design/IconButton';
 import { Screen } from '../../../core/design/Screen';
@@ -12,6 +12,7 @@ import { PlayerStrip } from '../../ludo/board/PlayerStrip';
 import { isWideWindow, sidePanelWidth } from '../../core/tableLayout';
 import { SnakesBoard } from '../board/SnakesBoard';
 import type { SnakesConfig, SnakesEvent } from '../engine/types';
+import { useMotion } from '../../../core/design/motion';
 
 export interface SnakesTablePlayer {
   readonly name: string;
@@ -49,6 +50,7 @@ export interface SnakesTableProps {
  */
 export function SnakesTable(props: SnakesTableProps) {
   const dispatch = useAppDispatch();
+  const motion = useMotion();
   const sound = useAppSelector(state => state.settings.sound);
   const { width, height } = useWindowDimensions();
   const wide = isWideWindow(width, height);
@@ -105,13 +107,16 @@ export function SnakesTable(props: SnakesTableProps) {
       />
       <View style={[styles.message, { borderColor: currentColor }]}>
         {props.notice ? (
-          <Animated.Text
+          // The animation moves a wrapper, never the text itself (scaled Hindi text garbled on some
+          // phones).
+          <Animated.View
             key={String(props.noticeKey)}
-            entering={ZoomIn.delay(props.noticeDelayMs).springify().damping(12)}
-            style={styles.notice}
+            entering={motion(FadeInUp.delay(props.noticeDelayMs).duration(260))}
           >
-            {props.notice}
-          </Animated.Text>
+            <Text style={styles.notice} numberOfLines={1} adjustsFontSizeToFit>
+              {props.notice}
+            </Text>
+          </Animated.View>
         ) : null}
         <Text style={styles.instruction} numberOfLines={2}>
           {props.instruction}

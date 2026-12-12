@@ -128,11 +128,20 @@ export function movableTokensForHuman(match: LudoMatchState): number[] {
   );
 }
 
-/** The only possible move when a human has exactly one token to move (auto-play, FR-06 UX). */
+/**
+ * The human's move when choosing makes no difference, played automatically (FR-06 UX): one token
+ * can move, or every token that can move stands on the same spot (all in the yard on a 6, or two on
+ * one square), so any of them gives the same game.
+ */
 export function forcedHumanMove(match: LudoMatchState): LudoMove | undefined {
   const tokens = movableTokensForHuman(match);
-  const only = tokens[0];
-  return tokens.length === 1 && only !== undefined ? { type: 'move', token: only } : undefined;
+  const first = tokens[0];
+  const row = match.game?.tokens[match.game.current];
+  if (first === undefined || !row) {
+    return undefined;
+  }
+  const spots = new Set(tokens.map(token => row[token]));
+  return spots.size === 1 ? { type: 'move', token: first } : undefined;
 }
 
 export function finalRanking(match: LudoMatchState): readonly number[] | null {

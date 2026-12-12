@@ -14,12 +14,15 @@ const EVENT_MESSAGES: Partial<Record<LudoEvent['type'], string>> = {
   captured: 'ludo.captured',
   reachedHome: 'ludo.reachedHome',
   forfeited: 'ludo.forfeited',
-  noMove: 'ludo.noMove',
 };
 
-/** The most notable thing that just happened, if any (captures beat everything). */
+/**
+ * The most notable thing that just happened, if any (captures beat everything). A turn with no
+ * possible move shows nothing: the turn simply passes and the board lights up the next player's
+ * home, which players read faster than a "no move" line (owner feedback, 2026-12-12).
+ */
 export function eventMessage(events: readonly LudoEvent[]): StatusMessage | undefined {
-  const priority: LudoEvent['type'][] = ['captured', 'reachedHome', 'forfeited', 'noMove'];
+  const priority: LudoEvent['type'][] = ['captured', 'reachedHome', 'forfeited'];
   for (const type of priority) {
     const key = EVENT_MESSAGES[type];
     if (key && events.some(event => event.type === type)) {

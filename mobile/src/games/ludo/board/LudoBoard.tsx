@@ -51,6 +51,11 @@ export interface LudoBoardProps {
   /** The seat drawn at the bottom-left, like the player's own corner in a real game. */
   readonly viewerSeat?: number;
   readonly look?: BoardLook;
+  /**
+   * Light up the home (yard) of the player whose turn it is, and dim the others, so everyone sees
+   * whose turn it is at a glance (default on; off once the game is over).
+   */
+  readonly highlightTurn?: boolean;
 }
 
 const START_SQUARES = [0, 13, 26, 39];
@@ -258,6 +263,7 @@ export function LudoBoard({
   seatColors = SEAT_COLORS,
   viewerSeat,
   look = BOARD_LOOKS.classic,
+  highlightTurn = true,
 }: LudoBoardProps) {
   const seatName = (seat: number): SeatColor => seatColors[seat] ?? SEAT_COLORS[seat] ?? 'red';
   const inner = size - 2 * FRAME;
@@ -272,9 +278,19 @@ export function LudoBoard({
   );
   const touch = Math.max(sizes.minTouch, cell);
   const pulse = useSharedValue(0);
+  const turnGlow = useSharedValue(0);
   useEffect(() => {
     pulse.value = withRepeat(withTiming(1, { duration: 650 }), -1, true);
-  }, [pulse]);
+    turnGlow.value = withRepeat(
+      withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+  }, [pulse, turnGlow]);
+  const glowWidth = useDerivedValue(() => cell * (0.2 + 0.18 * turnGlow.value));
+  const glowOpacity = useDerivedValue(() => 0.55 + 0.45 * turnGlow.value);
+  const activeSeat = highlightTurn ? game.seats[game.current] : undefined;
+  const activeYard = activeSeat === undefined ? undefined : YARD_ORIGINS[activeSeat];
 
   const isMovable = (t: PlacedToken) =>
     t.player === game.current && movableTokens.includes(t.token);
@@ -328,6 +344,32 @@ export function LudoBoard({
             })}
           </Group>
         ))}
+        {activeYard !== undefined &&
+          YARD_ORIGINS.map((origin, seat) =>
+            seat === activeSeat ? null : (
+              <Rect
+                key={`dim-${seat}`}
+                x={origin.x * cell}
+                y={origin.y * cell}
+                width={6 * cell}
+                height={6 * cell}
+                color="rgba(255,253,248,0.32)"
+              />
+            ),
+          )}
+        {activeYard !== undefined && (
+          <RoundedRect
+            x={(activeYard.x + 0.18) * cell}
+            y={(activeYard.y + 0.18) * cell}
+            width={5.64 * cell}
+            height={5.64 * cell}
+            r={cell * 0.55}
+            color={colors.highlight}
+            style="stroke"
+            strokeWidth={glowWidth}
+            opacity={glowOpacity}
+          />
+        )}
         {TRACK.map((c, global) => {
           const startSeat = START_SQUARES.indexOf(global);
           return (

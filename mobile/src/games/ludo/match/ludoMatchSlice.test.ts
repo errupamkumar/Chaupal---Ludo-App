@@ -86,9 +86,33 @@ describe('FR-06 offline Ludo match vs computer', () => {
   });
 
   it('offers the human the movable tokens and auto-plays a forced move', () => {
-    const twoChoices = withGame(started(), { phase: 'move', dice: 6 });
+    // A 6 with one token out and one in the yard: two different moves, so the player chooses.
+    const twoChoices = withGame(started(), {
+      phase: 'move',
+      dice: 6,
+      tokens: [
+        [10, -1],
+        [-1, -1],
+      ],
+    });
     expect(movableTokensForHuman(twoChoices)).toEqual([0, 1]);
     expect(forcedHumanMove(twoChoices)).toBeUndefined();
+
+    // The first 6 with every token in the yard: any token gives the same game, so it is played.
+    const firstSix = withGame(started(), { phase: 'move', dice: 6 });
+    expect(movableTokensForHuman(firstSix)).toEqual([0, 1]);
+    expect(forcedHumanMove(firstSix)).toEqual({ type: 'move', token: 0 });
+
+    // Two tokens stacked on one square: the same.
+    const stacked = withGame(started(), {
+      phase: 'move',
+      dice: 2,
+      tokens: [
+        [7, 7],
+        [-1, -1],
+      ],
+    });
+    expect(forcedHumanMove(stacked)).toEqual({ type: 'move', token: 0 });
 
     const oneChoice = withGame(started(), {
       phase: 'move',
