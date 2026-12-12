@@ -129,3 +129,8 @@ Events of one `apply` are emitted in the order the steps above produce them.
 ## 10. Not in version 1 (tracked for later milestones)
 
 Blocks (two own tokens forming a wall) and "capture before entering home" are separate house rules to be added with their own fixtures. In team mode a finished player's turns are skipped (they do not roll for their partner).
+
+**Confirmed for release 1.0 (2026-12-12, owner delegated the choice):**
+- No blocks: two tokens of one colour on an unsafe square are both captured by an opponent landing there, and any token may pass them.
+- Three sixes: the third consecutive six is forfeited (no move, turn passes); moves made with the first two sixes stand (§5.3, fixture `ludo-003`).
+- Capture before home: off — a token may enter its home column without having captured.
