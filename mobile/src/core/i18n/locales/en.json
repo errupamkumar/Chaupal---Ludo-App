@@ -336,7 +336,8 @@
         "title": "Exact roll for 100",
         "body": "You need the exact number to land on 100. If the roll is too big, you stay where you are."
       }
-    }
+    },
+    "listenHint": "Tap a card to hear it read aloud 🔊"
   },
   "leave": {
     "title": "Leave this game?",

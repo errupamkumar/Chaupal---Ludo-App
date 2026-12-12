@@ -9,10 +9,13 @@ import { Title } from '../../core/design/Title';
 import { colors, fonts, radii, sizes, spacing, typography } from '../../core/design/tokens';
 import { resources, setLanguage } from '../../core/i18n/i18n';
 import { LANGUAGES, type LanguageCode } from '../../core/i18n/languages';
-import { silentVoicePrompter } from '../../core/voice/voicePrompter';
+import { useSpeakable } from '../../core/voice/useVoice';
+import { voice } from '../../core/voice/voicePrompter';
 import { languageChosen } from '../settings/settingsSlice';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Language'>;
+
+const CODES = LANGUAGES.map(l => l.code);
 
 const ACCENTS: Record<LanguageCode, string> = {
   hi: colors.primary,
@@ -20,11 +23,15 @@ const ACCENTS: Record<LanguageCode, string> = {
   en: colors.secondary,
 };
 
-/** FR-02: language picker on first launch, with a voice sample per language. */
+/**
+ * FR-02: language picker on first launch, with a voice sample per language. The 🔊 button appears
+ * only for languages this phone can actually read aloud.
+ */
 export function LanguagePickerScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
   const current = useAppSelector(state => state.settings.language);
+  const speakable = useSpeakable(CODES);
 
   const choose = (code: LanguageCode) => {
     setLanguage(code);
@@ -60,20 +67,19 @@ export function LanguagePickerScreen({ navigation }: Props) {
               <Text style={styles.name}>{language.nativeName}</Text>
               {selected && <Text style={styles.tick}>✓</Text>}
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t('language.listen')}: ${language.nativeName}`}
-              onPress={() =>
-                silentVoicePrompter.speak(
-                  resources[language.code].translation.language.sample,
-                  language.code,
-                )
-              }
-              testID={`listen-${language.code}`}
-              style={({ pressed }) => [styles.listen, pressed && styles.pressed]}
-            >
-              <Text style={styles.listenIcon}>🔊</Text>
-            </Pressable>
+            {speakable.has(language.code) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t('language.listen')}: ${language.nativeName}`}
+                onPress={() =>
+                  voice.speak(resources[language.code].translation.language.sample, language.code)
+                }
+                testID={`listen-${language.code}`}
+                style={({ pressed }) => [styles.listen, pressed && styles.pressed]}
+              >
+                <Text style={styles.listenIcon}>🔊</Text>
+              </Pressable>
+            ) : null}
           </View>
         );
       })}

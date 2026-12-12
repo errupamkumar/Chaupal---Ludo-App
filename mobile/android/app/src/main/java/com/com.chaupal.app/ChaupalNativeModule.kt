@@ -4,12 +4,16 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
 import com.chaupal.app.specs.NativeChaupalSpec
 import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableArray
 import java.security.SecureRandom
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -18,6 +22,8 @@ import java.util.concurrent.ConcurrentHashMap
  * - The background tune loops through MediaPlayer and pauses while the app is in the background.
  * - Crash reports written by [CrashCapture] are handed to JavaScript, which uploads them.
  * - Offline dice seeds come from [SecureRandom] (React Native has no crypto.getRandomValues).
+ * - Voice samples and read-aloud rules use the phone's own text-to-speech (FR-02); nothing is
+ *   downloaded or sent anywhere, and a language without a voice on this phone is reported as such.
  */
 class ChaupalNativeModule(context: ReactApplicationContext) :
     NativeChaupalSpec(context), LifecycleEventListener {
@@ -33,6 +39,11 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
   private var music: MediaPlayer? = null
   private var musicName: String? = null
   private var musicWanted = false
+  private var tts: TextToSpeech? = null
+  /** Result of the text-to-speech engine's start-up; null while it is still starting. */
+  private var ttsStatus: Int? = null
+  private val ttsWaiters = mutableListOf<(TextToSpeech?) -> Unit>()
+  private val mainHandler = Handler(Looper.getMainLooper())
 
   init {
     pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) readyIds.add(id) }
@@ -122,9 +133,80 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     return buffer.joinToString("") { "%02x".format(it.toInt() and 0xff) }
   }
 
+  /** Runs [action] with a ready engine, or with null when this phone has no working one. */
+  @Synchronized
+  private fun withTts(action: (TextToSpeech?) -> Unit) {
+    val status = ttsStatus
+    if (tts != null && status != null) {
+      action(if (status == TextToSpeech.SUCCESS) tts else null)
+      return
+    }
+    ttsWaiters.add(action)
+    if (tts == null) {
+      tts =
+          try {
+            TextToSpeech(reactApplicationContext) { result -> onTtsReady(result) }
+          } catch (e: Exception) {
+            onTtsReady(TextToSpeech.ERROR)
+            null
+          }
+    }
+  }
+
+  private fun onTtsReady(result: Int) {
+    // Posted, so the waiters run after the constructor has returned and `tts` is set.
+    mainHandler.post {
+      val waiters: List<(TextToSpeech?) -> Unit>
+      val engine: TextToSpeech?
+      synchronized(this) {
+        ttsStatus = result
+        engine = if (result == TextToSpeech.SUCCESS) tts else null
+        waiters = ttsWaiters.toList()
+        ttsWaiters.clear()
+      }
+      waiters.forEach { it(engine) }
+    }
+  }
+
+  override fun canSpeak(language: String, promise: Promise) {
+    withTts { engine ->
+      val available =
+          try {
+            engine != null && engine.isLanguageAvailable(localeFor(language)) >= TextToSpeech.LANG_AVAILABLE
+          } catch (e: Exception) {
+            false
+          }
+      promise.resolve(available)
+    }
+  }
+
+  override fun speak(text: String, language: String) {
+    val line = text.take(MAX_SPEECH_CHARS)
+    withTts { engine ->
+      if (engine == null) return@withTts
+      try {
+        if (engine.setLanguage(localeFor(language)) < TextToSpeech.LANG_AVAILABLE) return@withTts
+        engine.setSpeechRate(SPEECH_RATE)
+        engine.speak(line, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
+      } catch (e: Exception) {
+        // A broken engine must never crash the game.
+      }
+    }
+  }
+
+  @Synchronized
+  override fun stopSpeaking() {
+    try {
+      tts?.stop()
+    } catch (e: Exception) {
+      // Nothing to stop.
+    }
+  }
+
   @Synchronized
   override fun onHostPause() {
     music?.takeIf { it.isPlaying }?.pause()
+    stopSpeaking()
   }
 
   @Synchronized
@@ -134,11 +216,18 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
 
   override fun onHostDestroy() {
     stopMusic()
+    stopSpeaking()
   }
 
   override fun invalidate() {
     stopMusic()
     pool.release()
+    synchronized(this) {
+      tts?.shutdown()
+      tts = null
+      ttsStatus = null
+      ttsWaiters.clear()
+    }
     reactApplicationContext.removeLifecycleEventListener(this)
     super.invalidate()
   }
@@ -153,6 +242,13 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     const val NAME = "ChaupalNative"
     private const val MAX_STREAMS = 6
     private const val MAX_RANDOM_BYTES = 64
+    private const val MAX_SPEECH_CHARS = 600
+    private const val SPEECH_RATE = 0.9f
+    private const val UTTERANCE_ID = "chaupal"
+
+    /** Bhojpuri has no text-to-speech voice; the Hindi voice reads its Devanagari well. */
+    fun localeFor(language: String): Locale =
+        if (language == "en") Locale("en", "IN") else Locale("hi", "IN")
     private val random = SecureRandom()
     private val SAFE_NAME = Regex("^[a-z][a-z0-9_]{0,40}$")
   }

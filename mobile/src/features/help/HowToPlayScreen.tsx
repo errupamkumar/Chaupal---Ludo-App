@@ -1,8 +1,9 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../app/navigation';
 import { useTapSound } from '../../core/audio/useAudio';
 import { BigButton } from '../../core/design/BigButton';
@@ -10,6 +11,8 @@ import { ChoiceChips } from '../../core/design/ChoiceChips';
 import { Header } from '../../core/design/Header';
 import { Screen } from '../../core/design/Screen';
 import { colors, fonts, radii, spacing, typography } from '../../core/design/tokens';
+import { useSpeakable } from '../../core/voice/useVoice';
+import { voice } from '../../core/voice/voicePrompter';
 import { HELP_GAMES, RULE_CARDS, type HelpGame } from './rules';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HowToPlay'>;
@@ -19,13 +22,16 @@ const MEDALLIONS = [colors.seat.red, colors.seat.green, colors.seat.yellow, colo
 
 /**
  * How to play (P1-1): the rules as short picture cards, one idea per card, for players who have
- * never played on a phone. Ends with a button that goes straight to a game against the computer.
+ * never played on a phone. Where the phone has a voice for the language, tapping a card reads it
+ * aloud (for players who find reading hard). Ends with a button straight into a computer game.
  */
 export function HowToPlayScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
   const tap = useTapSound();
   const [game, setGame] = useState<HelpGame>(route.params?.game ?? 'ludo');
   const cards = RULE_CARDS[game];
+  const language = useAppSelector(state => state.settings.language) ?? 'en';
+  const canRead = useSpeakable([language]).has(language);
 
   return (
     <Screen>
@@ -50,33 +56,46 @@ export function HowToPlayScreen({ navigation, route }: Props) {
         testID="help-game"
       />
 
-      {cards.map((card, index) => (
-        <Animated.View
-          key={`${game}-${card.key}`}
-          entering={FadeInDown.delay(index * 60)
-            .springify()
-            .damping(16)}
-          style={styles.card}
-          accessible
-          accessibilityLabel={`${index + 1}. ${t(`help.${game}.${card.key}.title`)}. ${t(
-            `help.${game}.${card.key}.body`,
-          )}`}
-          testID={`rule-${card.key}`}
-        >
-          <View
-            style={[styles.medallion, { backgroundColor: MEDALLIONS[index % MEDALLIONS.length] }]}
+      {canRead ? <Text style={styles.listenHint}>{t('help.listenHint')}</Text> : null}
+
+      {cards.map((card, index) => {
+        const title = t(`help.${game}.${card.key}.title`);
+        const body = t(`help.${game}.${card.key}.body`);
+        return (
+          <Animated.View
+            key={`${game}-${card.key}`}
+            entering={FadeInDown.delay(index * 60)
+              .springify()
+              .damping(16)}
           >
-            <Text style={styles.icon}>{card.icon}</Text>
-            <View style={styles.number}>
-              <Text style={styles.numberText}>{index + 1}</Text>
-            </View>
-          </View>
-          <View style={styles.texts}>
-            <Text style={styles.title}>{t(`help.${game}.${card.key}.title`)}</Text>
-            <Text style={styles.body}>{t(`help.${game}.${card.key}.body`)}</Text>
-          </View>
-        </Animated.View>
-      ))}
+            <Pressable
+              disabled={!canRead}
+              onPress={() => voice.speak(`${title}. ${body}`, language)}
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              accessibilityRole={canRead ? 'button' : 'text'}
+              accessibilityLabel={`${index + 1}. ${title}. ${body}`}
+              testID={`rule-${card.key}`}
+            >
+              <View
+                style={[
+                  styles.medallion,
+                  { backgroundColor: MEDALLIONS[index % MEDALLIONS.length] },
+                ]}
+              >
+                <Text style={styles.icon}>{card.icon}</Text>
+                <View style={styles.number}>
+                  <Text style={styles.numberText}>{index + 1}</Text>
+                </View>
+              </View>
+              <View style={styles.texts}>
+                <Text style={styles.title}>{title}</Text>
+                <Text style={styles.body}>{body}</Text>
+              </View>
+              {canRead ? <Text style={styles.speaker}>🔊</Text> : null}
+            </Pressable>
+          </Animated.View>
+        );
+      })}
 
       <View style={styles.tip}>
         <Text style={styles.tipIcon}>👨‍👩‍👧</Text>
@@ -139,6 +158,9 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.inkOnDark,
   },
+  pressed: { transform: [{ scale: 0.98 }], backgroundColor: colors.backgroundDeep },
+  speaker: { fontSize: 20, alignSelf: 'flex-start' },
+  listenHint: { ...typography.caption, color: colors.inkMuted, textAlign: 'center' },
   texts: { flex: 1, gap: 2 },
   title: { ...typography.heading, fontSize: 18, lineHeight: 26, color: colors.primary },
   body: { ...typography.body, fontSize: 16, lineHeight: 24, color: colors.ink },
