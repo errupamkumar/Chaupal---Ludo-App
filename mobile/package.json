@@ -11,6 +11,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,json}\" \"*.{js,json}\"",
     "test": "jest",
     "test:conformance": "jest --testPathPattern conformance",
+    "size:check": "node scripts/size-check.js",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm test -- --coverage"
   },
   "dependencies": {
