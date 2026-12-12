@@ -6,7 +6,12 @@ module.exports = {
   ],
   testPathIgnorePatterns: ['/node_modules/', '/android/'],
   // Coverage gate on business logic (build prompt §9: ≥ 70 % on mobile business logic).
-  collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts', '!src/**/index.ts', '!src/**/*.test-helpers.ts'],
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/*.d.ts',
+    '!src/**/index.ts',
+    '!src/**/*.test-helpers.ts',
+  ],
   coverageThreshold: {
     global: { lines: 70, branches: 70, functions: 70, statements: 70 },
   },

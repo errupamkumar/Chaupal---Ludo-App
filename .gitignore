@@ -39,3 +39,6 @@ android/.cxx/
 
 # Load tests
 load-tests/results/
+
+# jqwik property-test cache
+.jqwik-database
