@@ -5,6 +5,7 @@ import {
   endpointsFor,
   endpointsForServer,
   hostOf,
+  onlineAvailableFor,
   resolveEndpoints,
 } from './endpoints';
 
@@ -61,5 +62,12 @@ describe('backend endpoints', () => {
     expect(resolveEndpoints(false, null, 'http://192.168.1.2:8080')).toEqual(
       devEndpoints('192.168.1.2'),
     );
+  });
+
+  it('offers online play in development or when a server is built in, never otherwise', () => {
+    expect(onlineAvailableFor(true, '')).toBe(true);
+    expect(onlineAvailableFor(false, 'https://api.example.in')).toBe(true);
+    // Store build without a server: offline-only release 1.0.
+    expect(onlineAvailableFor(false, '')).toBe(false);
   });
 });

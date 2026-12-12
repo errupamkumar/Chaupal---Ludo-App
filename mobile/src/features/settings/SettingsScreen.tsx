@@ -21,6 +21,7 @@ import {
 } from '../../core/design/tokens';
 import { LANGUAGES } from '../../core/i18n/languages';
 import NativeChaupal from '../../core/native/NativeChaupal';
+import { SERVER_SETTING_VISIBLE } from '../../core/network/endpoints';
 import { checkServer } from '../../core/network/serverCheck';
 import {
   BOARD_THEMES,
@@ -145,56 +146,58 @@ export function SettingsScreen({ navigation }: Props) {
         />
       </Section>
 
-      <Section title={t('settings.server')} icon="📡">
-        <Text style={styles.hint}>{t('settings.serverHint')}</Text>
-        <TextInput
-          value={server}
-          onChangeText={text => {
-            setServer(text);
-            setCheck('idle');
-          }}
-          placeholder={t('settings.serverPlaceholder')}
-          placeholderTextColor={colors.inkMuted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          style={styles.input}
-          accessibilityLabel={t('settings.server')}
-          testID="server-url"
-        />
-        <View style={styles.buttons}>
-          <View style={styles.button}>
-            <BigButton
-              icon="💾"
-              label={t('settings.serverSave')}
-              variant="secondary"
-              onPress={saveServer}
-              testID="server-save"
-            />
+      {SERVER_SETTING_VISIBLE ? (
+        <Section title={t('settings.server')} icon="📡">
+          <Text style={styles.hint}>{t('settings.serverHint')}</Text>
+          <TextInput
+            value={server}
+            onChangeText={text => {
+              setServer(text);
+              setCheck('idle');
+            }}
+            placeholder={t('settings.serverPlaceholder')}
+            placeholderTextColor={colors.inkMuted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            style={styles.input}
+            accessibilityLabel={t('settings.server')}
+            testID="server-url"
+          />
+          <View style={styles.buttons}>
+            <View style={styles.button}>
+              <BigButton
+                icon="💾"
+                label={t('settings.serverSave')}
+                variant="secondary"
+                onPress={saveServer}
+                testID="server-save"
+              />
+            </View>
+            <View style={styles.button}>
+              <BigButton
+                icon="🔍"
+                label={t('settings.serverTest')}
+                variant="plain"
+                onPress={testServer}
+                testID="server-test"
+              />
+            </View>
           </View>
-          <View style={styles.button}>
-            <BigButton
-              icon="🔍"
-              label={t('settings.serverTest')}
-              variant="plain"
-              onPress={testServer}
-              testID="server-test"
-            />
-          </View>
-        </View>
-        {checkText[check] ? (
-          <Text
-            style={[
-              styles.check,
-              check === 'ok' && { color: colors.leaf },
-              (check === 'fail' || check === 'invalid') && { color: colors.danger },
-            ]}
-            accessibilityLiveRegion="polite"
-          >
-            {checkText[check]}
-          </Text>
-        ) : null}
-      </Section>
+          {checkText[check] ? (
+            <Text
+              style={[
+                styles.check,
+                check === 'ok' && { color: colors.leaf },
+                (check === 'fail' || check === 'invalid') && { color: colors.danger },
+              ]}
+              accessibilityLiveRegion="polite"
+            >
+              {checkText[check]}
+            </Text>
+          ) : null}
+        </Section>
+      ) : null}
 
       <Section title={t('settings.about')} icon="ℹ️">
         <Text style={styles.hint}>

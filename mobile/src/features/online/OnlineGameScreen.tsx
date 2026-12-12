@@ -275,7 +275,7 @@ export function OnlineGameScreen({ navigation }: Props) {
               {headline}
             </Text>
             {online.outcome === 'COMPLETED' ? (
-              <Text style={styles.resultNote}>🪙 {t('online2.coinsEarned')}</Text>
+              <Text style={styles.resultNote}>💰 {t('online2.coinsEarned')}</Text>
             ) : null}
             <BigButton
               icon="🔁"

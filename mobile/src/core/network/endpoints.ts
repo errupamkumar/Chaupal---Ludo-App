@@ -80,6 +80,21 @@ function builtIn(): string {
   }
 }
 
+/**
+ * Whether this build offers online play (release 1.0 decision, PROJECT_STATUS Q4): always in
+ * development, and in a store build only when a game server was baked in with
+ * `-PchaupalServer=https://...`. Without one the app is offline-only: no online tiles, coins or
+ * leaderboard, and it makes no network calls at all.
+ */
+export function onlineAvailableFor(isDev: boolean, builtInServer: string): boolean {
+  return isDev || builtInServer !== '';
+}
+
+export const ONLINE_AVAILABLE: boolean = onlineAvailableFor(__DEV__, builtIn());
+
+/** The advanced "game server address" setting is a developer tool, never shown in store builds. */
+export const SERVER_SETTING_VISIBLE: boolean = __DEV__;
+
 /** The app's default endpoints (no server chosen in Settings). */
 export const endpoints: Endpoints = resolveEndpoints(
   __DEV__,

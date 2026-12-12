@@ -23,6 +23,7 @@ import {
   typography,
 } from '../../core/design/tokens';
 import { LANGUAGES } from '../../core/i18n/languages';
+import { ONLINE_AVAILABLE } from '../../core/network/endpoints';
 import { isTerminal } from '../../games/ludo/engine/ludo';
 import { isTerminal as isSnakesOver } from '../../games/snakes/engine/snakes';
 import { levelOf, levelProgress } from '../profile/profileSlice';
@@ -30,6 +31,16 @@ import { DailyRewardSheet } from '../wallet/DailyRewardSheet';
 import { useWallet } from '../wallet/useWallet';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+
+interface HomeTile {
+  readonly key: string;
+  readonly icon: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly colors: { readonly face: string; readonly edge: string };
+  readonly badge?: string;
+  readonly onPress: () => void;
+}
 
 /** The village square: who you are, games in progress, and one big tile per way to play. */
 export function HomeScreen({ navigation }: Props) {
@@ -45,19 +56,22 @@ export function HomeScreen({ navigation }: Props) {
   const level = levelOf(profile.xp);
   const { wallet, refresh, claim } = useWallet();
   const [dailyOpen, setDailyOpen] = useState(false);
-  // Coins come from the server: refresh whenever Home comes back into view.
+  // Coins come from the server: refresh whenever Home comes back into view (online builds only).
   useFocusEffect(
     useCallback(() => {
-      refresh();
+      if (ONLINE_AVAILABLE) {
+        refresh();
+      }
     }, [refresh]),
   );
+  const newPlayer = profile.stats.ludo.played + profile.stats.snakes.played === 0;
 
   const go = (action: () => void) => () => {
     tap();
     action();
   };
 
-  const tiles = [
+  const onlineTiles: HomeTile[] = [
     {
       key: 'online',
       icon: '🌐',
@@ -74,6 +88,8 @@ export function HomeScreen({ navigation }: Props) {
       colors: tileColors.friends,
       onPress: () => navigation.navigate('OnlineLobby'),
     },
+  ];
+  const offlineTiles: HomeTile[] = [
     {
       key: 'computer',
       icon: '🤖',
@@ -110,7 +126,12 @@ export function HomeScreen({ navigation }: Props) {
       onPress: () => navigation.navigate('Setup', { game: 'snakes', mode: 'computer' }),
     },
   ];
-  const rows = [tiles.slice(0, 2), tiles.slice(2, 4), tiles.slice(4, 6)];
+  // Offline-only store builds (release 1.0) show just the games that need no server.
+  const tiles = ONLINE_AVAILABLE ? [...onlineTiles, ...offlineTiles] : offlineTiles;
+  const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, r) =>
+    tiles.slice(r * 2, r * 2 + 2),
+  );
+  const openRules = go(() => navigation.navigate('HowToPlay', {}));
 
   return (
     <Screen toran>
@@ -148,40 +169,57 @@ export function HomeScreen({ navigation }: Props) {
         />
       </View>
 
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t('home.daily')}${
-            wallet ? `, ${t('wallet.coins', { coins: wallet.coins })}` : ''
-          }`}
-          onPress={go(() => setDailyOpen(true))}
-          style={({ pressed }) => [styles.coins, pressed && styles.pressed]}
-          testID="open-daily"
-        >
-          <Text style={styles.coinIcon}>🪙</Text>
-          <Text style={styles.coinText}>{wallet ? wallet.coins.toLocaleString('en-IN') : '–'}</Text>
-          <Text style={styles.giftIcon}>🎁</Text>
-          {wallet && !wallet.dailyClaimed ? <View style={styles.dot} /> : null}
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.leaderboard')}
-          onPress={go(() => navigation.navigate('Leaderboard'))}
-          style={({ pressed }) => [styles.coins, pressed && styles.pressed]}
-          testID="open-leaderboard"
-        >
-          <Text style={styles.coinIcon}>🏆</Text>
-          <Text style={styles.coinText}>{t('home.leaderboard')}</Text>
-        </Pressable>
-      </View>
-      <DailyRewardSheet
-        visible={dailyOpen}
-        wallet={wallet}
-        onClaim={claim}
-        onClose={() => setDailyOpen(false)}
-      />
+      {ONLINE_AVAILABLE ? (
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('home.daily')}${
+              wallet ? `, ${t('wallet.coins', { coins: wallet.coins })}` : ''
+            }`}
+            onPress={go(() => setDailyOpen(true))}
+            style={({ pressed }) => [styles.coins, pressed && styles.pressed]}
+            testID="open-daily"
+          >
+            <Text style={styles.coinIcon}>💰</Text>
+            <Text style={styles.coinText}>
+              {wallet ? wallet.coins.toLocaleString('en-IN') : '–'}
+            </Text>
+            <Text style={styles.giftIcon}>🎁</Text>
+            {wallet && !wallet.dailyClaimed ? <View style={styles.dot} /> : null}
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.leaderboard')}
+            onPress={go(() => navigation.navigate('Leaderboard'))}
+            style={({ pressed }) => [styles.coins, pressed && styles.pressed]}
+            testID="open-leaderboard"
+          >
+            <Text style={styles.coinIcon}>🏆</Text>
+            <Text style={styles.coinText}>{t('home.leaderboard')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {ONLINE_AVAILABLE ? (
+        <DailyRewardSheet
+          visible={dailyOpen}
+          wallet={wallet}
+          onClaim={claim}
+          onClose={() => setDailyOpen(false)}
+        />
+      ) : null}
 
       <Title text={t('appName')} subtitle={t('home.question')} />
+
+      {newPlayer && !canResumeLudo && !canResumeSnakes ? (
+        <BigButton
+          icon="📖"
+          label={t('home.learn')}
+          subtitle={t('home.learnSub')}
+          variant="secondary"
+          onPress={openRules}
+          testID="learn"
+        />
+      ) : null}
 
       {canResumeLudo && (
         <BigButton
@@ -243,6 +281,16 @@ export function HomeScreen({ navigation }: Props) {
             {t('home.changeLanguage')}: {languageName}
           </Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.howToPlay')}
+          onPress={openRules}
+          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+          testID="how-to-play"
+        >
+          <Text style={styles.chipIcon}>📖</Text>
+          <Text style={styles.chipText}>{t('home.howToPlay')}</Text>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -303,7 +351,13 @@ const styles = StyleSheet.create({
   },
   grid: { gap: spacing.s },
   row: { flexDirection: 'row', gap: spacing.m },
-  footer: { alignItems: 'center', marginTop: spacing.s },
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: spacing.s,
+    marginTop: spacing.s,
+  },
   chip: {
     minHeight: sizes.minTouch,
     flexDirection: 'row',

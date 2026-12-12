@@ -14,7 +14,7 @@ import {
 import { ErrorBoundary } from '../core/crash/ErrorBoundary';
 import { initI18n } from '../core/i18n/i18n';
 import NativeChaupal from '../core/native/NativeChaupal';
-import { endpointsFor } from '../core/network/endpoints';
+import { endpointsFor, ONLINE_AVAILABLE } from '../core/network/endpoints';
 import type { SocketLike } from '../core/network/matchSocket';
 import { createMmkvStore } from '../core/storage/kvStore';
 import { OnlineService } from '../features/online/onlineService';
@@ -65,6 +65,9 @@ const online = new OnlineService({
 });
 
 function sendCrashReports(): void {
+  if (!ONLINE_AVAILABLE) {
+    return; // offline-only build: reports stay on the phone (Play Console still sees crashes)
+  }
   uploadCrashReports({
     storage,
     apiBaseUrl: currentEndpoints().apiBaseUrl,
@@ -88,9 +91,10 @@ function AppShell() {
     return () => subscription.remove();
   }, []);
 
-  // The name shown on leaderboards follows the profile (best effort; offline is fine).
+  // The name shown on leaderboards follows the profile (best effort; offline is fine). An
+  // offline-only build never sends it anywhere.
   useEffect(() => {
-    if (name) {
+    if (ONLINE_AVAILABLE && name) {
       online.saveProfile({ name, avatar }).catch(() => undefined);
     }
   }, [name, avatar]);

@@ -1,6 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ONLINE_AVAILABLE } from '../../core/network/endpoints';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
@@ -143,7 +144,9 @@ export function ProfileScreen({ navigation }: Props) {
             </View>
           );
         })}
-        <Text style={styles.caption}>{t('profile.offlineNote')}</Text>
+        <Text style={styles.caption}>
+          {t(ONLINE_AVAILABLE ? 'profile.offlineNote' : 'profile.statsNote')}
+        </Text>
       </Section>
     </Screen>
   );
