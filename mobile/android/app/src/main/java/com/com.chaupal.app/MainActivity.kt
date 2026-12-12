@@ -1,9 +1,10 @@
 package com.chaupal.app
 
+import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
-import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
 
 class MainActivity : ReactActivity() {
 
@@ -13,10 +14,14 @@ class MainActivity : ReactActivity() {
    */
   override fun getMainComponentName(): String = "Chaupal"
 
-  /**
-   * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]
-   * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
-   */
+  override fun onCreate(savedInstanceState: Bundle?) {
+    // If Android closed the app in the background (low memory), screens are rebuilt from the
+    // saved game state by JavaScript; react-native-screens must not restore its own fragments.
+    supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
+    super.onCreate(savedInstanceState)
+  }
+
+  /** New Architecture is always on in React Native 0.87; the delegate needs no flags. */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-      DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+      DefaultReactActivityDelegate(this, mainComponentName)
 }
