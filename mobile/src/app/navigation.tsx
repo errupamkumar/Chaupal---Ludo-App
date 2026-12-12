@@ -1,6 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { setLanguage } from '../core/i18n/i18n';
+import { HowToPlayScreen } from '../features/help/HowToPlayScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { LeaderboardScreen } from '../features/leaderboard/LeaderboardScreen';
 import { OnlineGameScreen } from '../features/online/OnlineGameScreen';
@@ -32,6 +33,7 @@ export type RootStackParamList = {
   Leaderboard: undefined;
   Profile: undefined;
   Settings: undefined;
+  HowToPlay: { game?: GameKind };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -81,6 +83,11 @@ export function RootNavigator() {
       <Stack.Screen
         name="Settings"
         component={SettingsScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
+      <Stack.Screen
+        name="HowToPlay"
+        component={HowToPlayScreen}
         options={{ animation: 'slide_from_right' }}
       />
     </Stack.Navigator>

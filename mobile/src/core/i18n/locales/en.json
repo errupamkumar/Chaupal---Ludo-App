@@ -36,7 +36,10 @@
     "settings": "Settings",
     "profile": "Profile",
     "badgeTeam": "2 vs 2",
-    "badgeNew": "NEW"
+    "badgeNew": "NEW",
+    "learn": "New here? Learn in 1 minute",
+    "learnSub": "Simple picture rules, then play",
+    "howToPlay": "How to play"
   },
   "ludo": {
     "you": "You",
@@ -171,7 +174,8 @@
     "saved": "Saved!",
     "ludo": "Ludo",
     "snakes": "Snakes & Ladders",
-    "offlineNote": "Offline games count here. Online games also earn coins."
+    "offlineNote": "Offline games count here. Online games also earn coins.",
+    "statsNote": "Every game you play on this phone is counted here."
   },
   "settings": {
     "title": "Settings",
@@ -266,5 +270,72 @@
     "offline": "Could not load the leaderboard",
     "retry": "Try again",
     "player": "Player"
+  },
+  "help": {
+    "title": "How to play",
+    "play": "Play now against the computer",
+    "passTip": "Playing with family on one phone? Pass the phone to whoever’s turn it is.",
+    "ludo": {
+      "name": "Ludo",
+      "goal": {
+        "title": "Bring your tokens home",
+        "body": "Move all your tokens around the board and into the centre before the others."
+      },
+      "six": {
+        "title": "Roll a 6 to come out",
+        "body": "A token leaves its yard only on a 6. It lands on your start square."
+      },
+      "move": {
+        "title": "Tap a glowing token",
+        "body": "After you roll, the tokens that can move glow. Tap one. If only one can move, it moves by itself."
+      },
+      "again": {
+        "title": "A 6 means roll again",
+        "body": "Rolled a 6? Roll once more. But three 6s in a row and your turn is over."
+      },
+      "cut": {
+        "title": "Cut and send back",
+        "body": "Land exactly on another colour’s token to send it back to its yard. You get another roll."
+      },
+      "safe": {
+        "title": "Star squares are safe",
+        "body": "Nobody can be cut on a star or on a start square."
+      },
+      "home": {
+        "title": "Exact roll to reach home",
+        "body": "Your token needs the exact number to enter the centre. Every token that reaches home gives you another roll."
+      },
+      "win": {
+        "title": "Who wins",
+        "body": "Quick: first to bring both tokens home wins. Classic: play goes on for 2nd and 3rd place. Team Up: both partners must finish."
+      }
+    },
+    "snakes": {
+      "name": "Snakes & Ladders",
+      "goal": {
+        "title": "Reach square 100",
+        "body": "Everyone starts off the board. The first player to reach 100 wins."
+      },
+      "move": {
+        "title": "Roll and move",
+        "body": "Tap the dice. Your token moves forward by the number you roll."
+      },
+      "ladder": {
+        "title": "Ladders take you up",
+        "body": "Stop at the bottom of a ladder and you climb straight to its top."
+      },
+      "snake": {
+        "title": "Snakes bring you down",
+        "body": "Stop on a snake’s head and you slide down to its tail."
+      },
+      "again": {
+        "title": "A 6 means roll again",
+        "body": "Rolled a 6? You get one more roll."
+      },
+      "exact": {
+        "title": "Exact roll for 100",
+        "body": "You need the exact number to land on 100. If the roll is too big, you stay where you are."
+      }
+    }
   }
 }

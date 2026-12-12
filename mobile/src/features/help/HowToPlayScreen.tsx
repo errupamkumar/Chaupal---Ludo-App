@@ -1,0 +1,155 @@
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import type { RootStackParamList } from '../../app/navigation';
+import { useTapSound } from '../../core/audio/useAudio';
+import { BigButton } from '../../core/design/BigButton';
+import { ChoiceChips } from '../../core/design/ChoiceChips';
+import { Header } from '../../core/design/Header';
+import { Screen } from '../../core/design/Screen';
+import { colors, fonts, radii, spacing, typography } from '../../core/design/tokens';
+import { HELP_GAMES, RULE_CARDS, type HelpGame } from './rules';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'HowToPlay'>;
+
+/** Medallion colours cycle through the four seat colours, like the board. */
+const MEDALLIONS = [colors.seat.red, colors.seat.green, colors.seat.yellow, colors.seat.blue];
+
+/**
+ * How to play (P1-1): the rules as short picture cards, one idea per card, for players who have
+ * never played on a phone. Ends with a button that goes straight to a game against the computer.
+ */
+export function HowToPlayScreen({ navigation, route }: Props) {
+  const { t } = useTranslation();
+  const tap = useTapSound();
+  const [game, setGame] = useState<HelpGame>(route.params?.game ?? 'ludo');
+  const cards = RULE_CARDS[game];
+
+  return (
+    <Screen>
+      <Header
+        title={t('help.title')}
+        onBack={() => navigation.goBack()}
+        backLabel={t('common.back')}
+      />
+
+      <ChoiceChips
+        choices={HELP_GAMES.map(g => ({
+          value: g,
+          label: t(`help.${g}.name`),
+          icon: g === 'ludo' ? '🎲' : '🐍',
+        }))}
+        value={game}
+        onChange={g => {
+          tap();
+          setGame(g);
+        }}
+        accent={colors.secondary}
+        testID="help-game"
+      />
+
+      {cards.map((card, index) => (
+        <Animated.View
+          key={`${game}-${card.key}`}
+          entering={FadeInDown.delay(index * 60)
+            .springify()
+            .damping(16)}
+          style={styles.card}
+          accessible
+          accessibilityLabel={`${index + 1}. ${t(`help.${game}.${card.key}.title`)}. ${t(
+            `help.${game}.${card.key}.body`,
+          )}`}
+          testID={`rule-${card.key}`}
+        >
+          <View
+            style={[styles.medallion, { backgroundColor: MEDALLIONS[index % MEDALLIONS.length] }]}
+          >
+            <Text style={styles.icon}>{card.icon}</Text>
+            <View style={styles.number}>
+              <Text style={styles.numberText}>{index + 1}</Text>
+            </View>
+          </View>
+          <View style={styles.texts}>
+            <Text style={styles.title}>{t(`help.${game}.${card.key}.title`)}</Text>
+            <Text style={styles.body}>{t(`help.${game}.${card.key}.body`)}</Text>
+          </View>
+        </Animated.View>
+      ))}
+
+      <View style={styles.tip}>
+        <Text style={styles.tipIcon}>👨‍👩‍👧</Text>
+        <Text style={styles.tipText}>{t('help.passTip')}</Text>
+      </View>
+
+      <BigButton
+        icon="▶️"
+        label={t('help.play')}
+        variant="leaf"
+        onPress={() => {
+          tap('turn');
+          navigation.replace('Setup', { game, mode: 'computer' });
+        }}
+        testID="help-play"
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.m,
+    padding: spacing.m,
+    borderRadius: radii.l,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  medallion: {
+    width: 64,
+    height: 64,
+    borderRadius: radii.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: colors.surface,
+    elevation: 2,
+  },
+  icon: { fontSize: 30, lineHeight: 40 },
+  number: {
+    position: 'absolute',
+    bottom: -6,
+    right: -6,
+    minWidth: 26,
+    height: 26,
+    borderRadius: radii.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ink,
+    borderWidth: 2,
+    borderColor: colors.surface,
+  },
+  numberText: {
+    fontFamily: fonts.extrabold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.inkOnDark,
+  },
+  texts: { flex: 1, gap: 2 },
+  title: { ...typography.heading, fontSize: 18, lineHeight: 26, color: colors.primary },
+  body: { ...typography.body, fontSize: 16, lineHeight: 24, color: colors.ink },
+  tip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.s,
+    padding: spacing.m,
+    borderRadius: radii.l,
+    backgroundColor: colors.backgroundDeep,
+  },
+  tipIcon: { fontSize: 26 },
+  tipText: { ...typography.body, fontSize: 15, lineHeight: 22, color: colors.ink, flex: 1 },
+});
