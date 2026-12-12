@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same values as src/core/design/tokens.ts. -->
+    <color name="parchment">#FFF4DE</color>
+    <color name="marigold">#F4A300</color>
+</resources>

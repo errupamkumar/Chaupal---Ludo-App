@@ -1,9 +1,15 @@
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+    <!-- The app is always drawn light (parchment); it does not follow the phone's dark mode. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:windowBackground">@color/parchment</item>
+    </style>
+
+    <!-- Launch theme: the logo shows until the first screen is drawn; App.tsx then calls
+         appReady(), which swaps the window background back to plain parchment. -->
+    <style name="LaunchTheme" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/launch_screen</item>
     </style>
 
 </resources>

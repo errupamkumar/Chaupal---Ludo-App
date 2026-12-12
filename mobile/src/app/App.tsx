@@ -47,6 +47,15 @@ installGlobalErrorHandler(
   deviceInfo,
 );
 
+/** The first screen is up: the launch logo behind the app is no longer needed. */
+function hideLaunchLogo() {
+  try {
+    NativeChaupal?.appReady();
+  } catch {
+    // An older native build without appReady keeps the logo behind opaque screens: harmless.
+  }
+}
+
 /** The server to use now: the one chosen in Settings, else the app's default. */
 const currentEndpoints = () => endpointsFor(store.getState().settings.serverUrl);
 
@@ -100,7 +109,7 @@ function AppShell() {
   }, [name, avatar]);
 
   return (
-    <NavigationContainer>
+    <NavigationContainer onReady={hideLaunchLogo}>
       <RootNavigator />
     </NavigationContainer>
   );

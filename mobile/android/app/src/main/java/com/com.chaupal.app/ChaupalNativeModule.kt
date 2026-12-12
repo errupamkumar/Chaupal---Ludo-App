@@ -126,6 +126,12 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     }
   }
 
+  /** The first screen is drawn: replace the launch logo behind the app with plain parchment. */
+  override fun appReady() {
+    val activity = reactApplicationContext.currentActivity ?: return
+    activity.runOnUiThread { activity.window.setBackgroundDrawableResource(R.color.parchment) }
+  }
+
   override fun randomHex(bytes: Double): String {
     val count = bytes.toInt().coerceIn(1, MAX_RANDOM_BYTES)
     val buffer = ByteArray(count)
