@@ -1,5 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -25,6 +26,8 @@ import { LANGUAGES } from '../../core/i18n/languages';
 import { isTerminal } from '../../games/ludo/engine/ludo';
 import { isTerminal as isSnakesOver } from '../../games/snakes/engine/snakes';
 import { levelOf, levelProgress } from '../profile/profileSlice';
+import { DailyRewardSheet } from '../wallet/DailyRewardSheet';
+import { useWallet } from '../wallet/useWallet';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -40,6 +43,14 @@ export function HomeScreen({ navigation }: Props) {
   const canResumeSnakes = snakes !== null && !isSnakesOver(snakes);
   const languageName = LANGUAGES.find(l => l.code === language)?.nativeName ?? '';
   const level = levelOf(profile.xp);
+  const { wallet, refresh, claim } = useWallet();
+  const [dailyOpen, setDailyOpen] = useState(false);
+  // Coins come from the server: refresh whenever Home comes back into view.
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
 
   const go = (action: () => void) => () => {
     tap();
@@ -53,7 +64,7 @@ export function HomeScreen({ navigation }: Props) {
       title: t('home.online'),
       subtitle: t('home.onlineSub'),
       colors: tileColors.online,
-      onPress: () => navigation.navigate('OnlineLobby'),
+      onPress: () => navigation.navigate('QuickMatch'),
     },
     {
       key: 'friends',
@@ -136,6 +147,39 @@ export function HomeScreen({ navigation }: Props) {
           testID="open-settings"
         />
       </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('home.daily')}${
+            wallet ? `, ${t('wallet.coins', { coins: wallet.coins })}` : ''
+          }`}
+          onPress={go(() => setDailyOpen(true))}
+          style={({ pressed }) => [styles.coins, pressed && styles.pressed]}
+          testID="open-daily"
+        >
+          <Text style={styles.coinIcon}>🪙</Text>
+          <Text style={styles.coinText}>{wallet ? wallet.coins.toLocaleString('en-IN') : '–'}</Text>
+          <Text style={styles.giftIcon}>🎁</Text>
+          {wallet && !wallet.dailyClaimed ? <View style={styles.dot} /> : null}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.leaderboard')}
+          onPress={go(() => navigation.navigate('Leaderboard'))}
+          style={({ pressed }) => [styles.coins, pressed && styles.pressed]}
+          testID="open-leaderboard"
+        >
+          <Text style={styles.coinIcon}>🏆</Text>
+          <Text style={styles.coinText}>{t('home.leaderboard')}</Text>
+        </Pressable>
+      </View>
+      <DailyRewardSheet
+        visible={dailyOpen}
+        wallet={wallet}
+        onClaim={claim}
+        onClose={() => setDailyOpen(false)}
+      />
 
       <Title text={t('appName')} subtitle={t('home.question')} />
 
@@ -229,6 +273,34 @@ const styles = StyleSheet.create({
   },
   xpFill: { height: 8, borderRadius: radii.round, backgroundColor: colors.leaf },
   pressed: { opacity: 0.85 },
+  actions: { flexDirection: 'row', gap: spacing.s },
+  coins: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: sizes.minTouch,
+    paddingHorizontal: spacing.m,
+    borderRadius: radii.round,
+    borderWidth: 2,
+    borderColor: colors.marigoldDark,
+    backgroundColor: '#FFF6DC',
+  },
+  coinIcon: { fontSize: 20, lineHeight: 26 },
+  coinText: { fontFamily: fonts.extrabold, fontSize: 16, lineHeight: 22, color: colors.ink },
+  giftIcon: { fontSize: 18, lineHeight: 24, marginLeft: spacing.xs },
+  dot: {
+    position: 'absolute',
+    top: 6,
+    right: 10,
+    width: 12,
+    height: 12,
+    borderRadius: radii.round,
+    backgroundColor: colors.danger,
+    borderWidth: 2,
+    borderColor: colors.surface,
+  },
   grid: { gap: spacing.s },
   row: { flexDirection: 'row', gap: spacing.m },
   footer: { alignItems: 'center', marginTop: spacing.s },

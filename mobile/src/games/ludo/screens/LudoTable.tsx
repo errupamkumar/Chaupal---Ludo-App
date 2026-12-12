@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
@@ -32,6 +32,10 @@ export interface LudoTableProps {
   readonly accent: string;
   /** Table colour behind the board (board look). */
   readonly table?: string;
+  /** Extra button next to the sound toggle (online reactions). */
+  readonly extraAction?: ReactNode;
+  /** Drawn over the board (reaction bubbles). */
+  readonly overlay?: ReactNode;
 }
 
 /** Screen corner of a seat's yard: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left. */
@@ -88,7 +92,12 @@ export function LudoTable(props: LudoTableProps) {
           {chip(1)}
         </View>
         <View style={styles.boardArea} onLayout={onArea}>
-          {boardSize > 0 ? <LudoBoard {...props.board} size={boardSize} /> : null}
+          {boardSize > 0 ? (
+            <View style={{ width: boardSize, height: boardSize }}>
+              <LudoBoard {...props.board} size={boardSize} />
+              {props.overlay}
+            </View>
+          ) : null}
         </View>
         <View style={styles.cornerRow}>
           {chip(3)}
@@ -115,6 +124,7 @@ export function LudoTable(props: LudoTableProps) {
               {props.instruction}
             </Text>
           </View>
+          {props.extraAction}
           <IconButton
             icon={sound ? '🔊' : '🔇'}
             label={props.soundLabel}

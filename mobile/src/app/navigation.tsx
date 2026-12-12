@@ -2,8 +2,10 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { setLanguage } from '../core/i18n/i18n';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { LeaderboardScreen } from '../features/leaderboard/LeaderboardScreen';
 import { OnlineGameScreen } from '../features/online/OnlineGameScreen';
 import { OnlineLobbyScreen } from '../features/online/OnlineLobbyScreen';
+import { QuickMatchScreen } from '../features/online/QuickMatchScreen';
 import { LanguagePickerScreen } from '../features/onboarding/LanguagePickerScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
@@ -25,7 +27,9 @@ export type RootStackParamList = {
   SnakesGame: undefined;
   Result: { game: GameKind };
   OnlineLobby: undefined;
+  QuickMatch: undefined;
   OnlineGame: undefined;
+  Leaderboard: undefined;
   Profile: undefined;
   Settings: undefined;
 };
@@ -58,7 +62,17 @@ export function RootNavigator() {
       <Stack.Screen name="SnakesGame" component={SnakesGameScreen} />
       <Stack.Screen name="Result" component={MatchResultScreen} />
       <Stack.Screen name="OnlineLobby" component={OnlineLobbyScreen} />
+      <Stack.Screen
+        name="QuickMatch"
+        component={QuickMatchScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
       <Stack.Screen name="OnlineGame" component={OnlineGameScreen} />
+      <Stack.Screen
+        name="Leaderboard"
+        component={LeaderboardScreen}
+        options={{ animation: 'slide_from_right' }}
+      />
       <Stack.Screen
         name="Profile"
         component={ProfileScreen}

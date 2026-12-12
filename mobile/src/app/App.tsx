@@ -1,24 +1,57 @@
 import { NavigationContainer } from '@react-navigation/native';
-import React from 'react';
-import { StatusBar } from 'react-native';
+import React, { useEffect } from 'react';
+import { AppState, Platform, StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
+import { useBackgroundMusic } from '../core/audio/useAudio';
+import {
+  installGlobalErrorHandler,
+  queueCrashes,
+  reportFor,
+  uploadCrashReports,
+  type DeviceInfo,
+} from '../core/crash/crashReports';
+import { ErrorBoundary } from '../core/crash/ErrorBoundary';
 import { initI18n } from '../core/i18n/i18n';
-import { endpoints } from '../core/network/endpoints';
+import NativeChaupal from '../core/native/NativeChaupal';
+import { endpointsFor } from '../core/network/endpoints';
 import type { SocketLike } from '../core/network/matchSocket';
 import { createMmkvStore } from '../core/storage/kvStore';
 import { OnlineService } from '../features/online/onlineService';
 import { OnlineServiceProvider } from '../features/online/OnlineServiceContext';
+import { useAppSelector } from './hooks';
 import { RootNavigator } from './navigation';
 import { createAppStore } from './store';
 
 const storage = createMmkvStore();
 const store = createAppStore(storage);
-initI18n(store.getState().settings.language ?? undefined);
+const i18n = initI18n(store.getState().settings.language ?? undefined);
+
+function deviceInfo(): DeviceInfo {
+  try {
+    const constants = NativeChaupal?.getConstants();
+    return {
+      appVersion: constants?.appVersion ?? 'dev',
+      osVersion: constants?.osVersion ?? String(Platform.Version),
+      device: constants?.device ?? 'unknown',
+    };
+  } catch {
+    return { appVersion: 'dev', osVersion: String(Platform.Version), device: 'unknown' };
+  }
+}
+
+// Every uncaught JavaScript error is queued for upload (NFR-Reliability).
+installGlobalErrorHandler(
+  (globalThis as { ErrorUtils?: Parameters<typeof installGlobalErrorHandler>[0] }).ErrorUtils,
+  storage,
+  deviceInfo,
+);
+
+/** The server to use now: the one chosen in Settings, else the app's default. */
+const currentEndpoints = () => endpointsFor(store.getState().settings.serverUrl);
 
 const online = new OnlineService({
-  apiBaseUrl: endpoints.apiBaseUrl,
-  realtimeUrl: endpoints.realtimeUrl,
+  endpoints: currentEndpoints,
   storage,
   dispatch: store.dispatch,
   getState: () => store.getState().online,
@@ -31,15 +64,63 @@ const online = new OnlineService({
     ) => SocketLike)(url, null, { headers: { Authorization: `Bearer ${token}` } }),
 });
 
+function sendCrashReports(): void {
+  uploadCrashReports({
+    storage,
+    apiBaseUrl: currentEndpoints().apiBaseUrl,
+    takeNativeReports: () => NativeChaupal?.takeCrashReports() ?? Promise.resolve('[]'),
+  }).catch(() => undefined);
+}
+
+/** App-wide behaviour that needs the store: music, crash upload, profile on leaderboards. */
+function AppShell() {
+  useBackgroundMusic();
+  const name = useAppSelector(state => state.profile.name);
+  const avatar = useAppSelector(state => state.profile.avatar);
+
+  useEffect(() => {
+    sendCrashReports();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        sendCrashReports();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  // The name shown on leaderboards follows the profile (best effort; offline is fine).
+  useEffect(() => {
+    if (name) {
+      online.saveProfile({ name, avatar }).catch(() => undefined);
+    }
+  }, [name, avatar]);
+
+  return (
+    <NavigationContainer>
+      <RootNavigator />
+    </NavigationContainer>
+  );
+}
+
 export default function App() {
   return (
     <Provider store={store}>
       <OnlineServiceProvider service={online}>
         <SafeAreaProvider>
           <StatusBar barStyle="dark-content" />
-          <NavigationContainer>
-            <RootNavigator />
-          </NavigationContainer>
+          <ErrorBoundary
+            onError={error =>
+              queueCrashes(storage, [reportFor(error, 'render', false, deviceInfo(), Date.now())])
+            }
+            onRestart={() => online.leave()}
+            texts={() => ({
+              title: i18n.t('crash.title'),
+              body: i18n.t('crash.body'),
+              restart: i18n.t('crash.restart'),
+            })}
+          >
+            <AppShell />
+          </ErrorBoundary>
         </SafeAreaProvider>
       </OnlineServiceProvider>
     </Provider>

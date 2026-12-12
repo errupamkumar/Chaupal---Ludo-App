@@ -12,12 +12,14 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { useAppSelector } from '../../app/hooks';
+import { ChoiceChips, type Choice } from '../../core/design/ChoiceChips';
 import type { RootStackParamList } from '../../app/navigation';
 import { BigButton } from '../../core/design/BigButton';
 import { CodeBoxes } from '../../core/design/CodeBoxes';
 import { Screen } from '../../core/design/Screen';
 import { colors, radii, spacing, typography } from '../../core/design/tokens';
-import { QUICK_CONFIG } from '../../games/ludo/match/presets';
+import { roomConfig } from './onlinePresets';
+import type { OnlineGameId } from './onlineSlice';
 import { useOnlineService } from './OnlineServiceContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OnlineLobby'>;
@@ -30,6 +32,9 @@ export function OnlineLobbyScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const service = useOnlineService();
   const online = useAppSelector(state => state.online);
+  const profile = useAppSelector(state => state.profile);
+  const [game, setGame] = useState<OnlineGameId>('ludo');
+  const [players, setPlayers] = useState(2);
   const [code, setCode] = useState('');
   const [typing, setTyping] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -67,6 +72,16 @@ export function OnlineLobbyScreen({ navigation }: Props) {
   };
 
   const choosing = online.phase === 'idle' || online.error !== null;
+  const me = { name: profile.name, avatar: profile.avatar };
+  const gameChoices: Choice<OnlineGameId>[] = [
+    { value: 'ludo', label: t('quick.ludo'), icon: '🎲' },
+    { value: 'snakes', label: t('quick.snakes'), icon: '🐍' },
+  ];
+  const playerChoices: Choice<number>[] = [2, 3, 4].map(n => ({
+    value: n,
+    label: t('room.players', { count: n }),
+    icon: n === 2 ? '👥' : n === 3 ? '👨‍👩‍👦' : '👨‍👩‍👧‍👦',
+  }));
   const compact = choosing && keyboardOpen;
 
   const typeCode = (text: string) => {
@@ -123,7 +138,9 @@ export function OnlineLobbyScreen({ navigation }: Props) {
           />
           <View style={styles.waitingRow}>
             <ActivityIndicator color={colors.secondary} />
-            <Text style={styles.info}>{t('online.waiting')}</Text>
+            <Text style={styles.info}>
+              {t('online.waiting')} ({online.players}/{online.capacity})
+            </Text>
           </View>
         </Animated.View>
       )}
@@ -132,15 +149,33 @@ export function OnlineLobbyScreen({ navigation }: Props) {
         <Animated.View entering={FadeIn} layout={LinearTransition} style={styles.choices}>
           {!compact && (
             <>
-              <BigButton
-                icon="➕"
-                label={t('online.create')}
-                subtitle={t('online.createSub')}
-                onPress={() => {
-                  service.createRoom(QUICK_CONFIG).catch(() => undefined);
-                }}
-                testID="create-room"
-              />
+              <View style={styles.card}>
+                <Text style={styles.label}>{t('room.setup')}</Text>
+                <ChoiceChips
+                  choices={gameChoices}
+                  value={game}
+                  onChange={setGame}
+                  testID="room-game"
+                />
+                <ChoiceChips
+                  choices={playerChoices}
+                  value={players}
+                  onChange={setPlayers}
+                  accent={colors.leaf}
+                  testID="room-players"
+                />
+                <BigButton
+                  icon="➕"
+                  label={t('online.create')}
+                  subtitle={t('online.createSub')}
+                  onPress={() => {
+                    service
+                      .createRoom(game, roomConfig({ game, variant: 'classic', players }), me)
+                      .catch(() => undefined);
+                  }}
+                  testID="create-room"
+                />
+              </View>
               <View style={styles.divider}>
                 <View style={styles.rule} />
                 <Text style={styles.or}>{t('online.or')}</Text>
@@ -180,7 +215,7 @@ export function OnlineLobbyScreen({ navigation }: Props) {
               variant="secondary"
               disabled={code.length !== CODE_LENGTH}
               onPress={() => {
-                service.joinRoom(code).catch(() => undefined);
+                service.joinRoom(code, me).catch(() => undefined);
               }}
               testID="join-room"
             />

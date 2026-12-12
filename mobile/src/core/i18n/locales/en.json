@@ -202,5 +202,69 @@
     "title": "Oops! Something went wrong",
     "body": "The game hit a problem. Your saved games are safe.",
     "restart": "Start again"
+  },
+  "quick": {
+    "title": "Play Online",
+    "game": "Game",
+    "find": "Find players",
+    "finding": "Finding players…",
+    "waiting": "{{waiting}} of {{capacity}} players here",
+    "botsSoon": "Computer players join in {{seconds}} s",
+    "botsNow": "Computer players are joining…",
+    "cancel": "Cancel",
+    "ludo": "Ludo",
+    "snakes": "Snakes & Ladders",
+    "computerTag": "Computer",
+    "note": "You play with real people. If nobody comes, computer players (marked 🤖) fill the table."
+  },
+  "room": {
+    "setup": "Room for",
+    "players": "{{count}} players"
+  },
+  "reactions": {
+    "title": "Say something",
+    "namaste": "Namaste",
+    "laugh": "Ha ha",
+    "wow": "Wow",
+    "angry": "Grr",
+    "cry": "Oh no",
+    "clap": "Clap",
+    "fire": "On fire",
+    "heart": "Love",
+    "thumbs": "Nice",
+    "oops": "Oops!",
+    "hurry": "Hurry up!",
+    "wellPlayed": "Well played!",
+    "goodLuck": "Good luck!",
+    "thanks": "Thank you!"
+  },
+  "online2": {
+    "left": "left",
+    "away": "away",
+    "coinsEarned": "Coins added to your wallet",
+    "again": "Play again",
+    "react": "Send a reaction"
+  },
+  "wallet": {
+    "coins": "{{coins}} coins",
+    "dailyTitle": "Daily reward",
+    "dailyDay": "Day {{day}}",
+    "dailyClaim": "Collect {{coins}} coins",
+    "dailyDone": "Come back tomorrow for more!",
+    "dailyGot": "+{{coins}} coins!",
+    "dailyStreak": "Play every day: the reward grows for 7 days",
+    "offline": "Connect to the internet to collect rewards"
+  },
+  "board": {
+    "title": "This week's champions",
+    "week": "Week {{week}}",
+    "wins": "{{wins}} wins",
+    "you": "You",
+    "yourPlace": "Your place: {{rank}}",
+    "noPlace": "Win an online match to join the board",
+    "empty": "No wins yet this week. Be the first!",
+    "offline": "Could not load the leaderboard",
+    "retry": "Try again",
+    "player": "Player"
   }
 }
