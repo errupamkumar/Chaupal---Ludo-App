@@ -9,6 +9,7 @@ import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableArray
+import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -16,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
  * - Sound effects play through SoundPool for low latency on cheap phones.
  * - The background tune loops through MediaPlayer and pauses while the app is in the background.
  * - Crash reports written by [CrashCapture] are handed to JavaScript, which uploads them.
+ * - Offline dice seeds come from [SecureRandom] (React Native has no crypto.getRandomValues).
  */
 class ChaupalNativeModule(context: ReactApplicationContext) :
     NativeChaupalSpec(context), LifecycleEventListener {
@@ -113,6 +115,13 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     }
   }
 
+  override fun randomHex(bytes: Double): String {
+    val count = bytes.toInt().coerceIn(1, MAX_RANDOM_BYTES)
+    val buffer = ByteArray(count)
+    random.nextBytes(buffer)
+    return buffer.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+  }
+
   @Synchronized
   override fun onHostPause() {
     music?.takeIf { it.isPlaying }?.pause()
@@ -143,6 +152,8 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
   companion object {
     const val NAME = "ChaupalNative"
     private const val MAX_STREAMS = 6
+    private const val MAX_RANDOM_BYTES = 64
+    private val random = SecureRandom()
     private val SAFE_NAME = Regex("^[a-z][a-z0-9_]{0,40}$")
   }
 }
