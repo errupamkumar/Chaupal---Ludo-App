@@ -4,6 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Toran } from './Toran';
 import { colors, spacing } from './tokens';
 
+/** Widest a scrolling screen's content grows (tablets, split screen). */
+export const CONTENT_MAX_WIDTH = 640;
+
 /** Standard screen frame: safe area, parchment background, optional festive toran on top. */
 export function Screen({
   children,
@@ -42,5 +45,12 @@ export function Screen({
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   toran: { marginBottom: -spacing.s, zIndex: 1, elevation: 2 },
-  content: { padding: spacing.m, gap: spacing.m },
+  // On tablets the content keeps a phone-like reading width instead of stretching edge to edge.
+  content: {
+    padding: spacing.m,
+    gap: spacing.m,
+    width: '100%',
+    maxWidth: CONTENT_MAX_WIDTH,
+    alignSelf: 'center',
+  },
 });

@@ -1,5 +1,5 @@
-import React, { type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useState, type ReactNode } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { IconButton } from '../../../core/design/IconButton';
@@ -9,6 +9,7 @@ import { settingToggled } from '../../../features/settings/settingsSlice';
 import { Dice, type DiceProps } from '../../ludo/board/Dice';
 import type { SeatColor } from '../../ludo/board/geometry';
 import { PlayerStrip } from '../../ludo/board/PlayerStrip';
+import { isWideWindow, sidePanelWidth } from '../../core/tableLayout';
 import { SnakesBoard } from '../board/SnakesBoard';
 import type { SnakesConfig, SnakesEvent } from '../engine/types';
 
@@ -42,74 +43,115 @@ export interface SnakesTableProps {
   readonly overlay?: ReactNode;
 }
 
-/** The Snakes & Ladders table, shared by offline and online play. */
+/**
+ * The Snakes & Ladders table, shared by offline and online play. In a window wider than tall
+ * (split screen, a tablet held sideways) the board sits on the left and the rest on the right.
+ */
 export function SnakesTable(props: SnakesTableProps) {
   const dispatch = useAppDispatch();
   const sound = useAppSelector(state => state.settings.sound);
   const { width, height } = useWindowDimensions();
+  const wide = isWideWindow(width, height);
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const onArea = (event: LayoutChangeEvent) => {
+    const { width: w, height: h } = event.nativeEvent.layout;
+    setArea({ width: w, height: h });
+  };
   // Room for the player strip (~110), message (~70), dice (~130) and system bars on 5-inch phones.
-  const boardSize = Math.min(width - 2 * spacing.m, height - 380);
+  const boardSize = wide
+    ? Math.floor(Math.min(area.width, area.height))
+    : Math.min(width - 2 * spacing.m, height - 380);
   const currentColor = colors.seat[props.players[props.current ?? 0]?.color ?? 'red'];
+
+  const strip = (
+    <View style={styles.strip}>
+      <PlayerStrip
+        players={props.players.map(p => ({
+          name: p.name,
+          avatar: p.avatar,
+          color: p.color,
+          tokens: [],
+          detail: `📍 ${p.square}`,
+          tag: p.tag,
+        }))}
+        current={props.current}
+        turnLabel={props.labels.turn}
+      />
+    </View>
+  );
+  const warning = props.warning ? <Text style={styles.warning}>{props.warning}</Text> : null;
+  const board =
+    boardSize > 0 ? (
+      <View>
+        <SnakesBoard
+          config={props.config}
+          positions={props.positions}
+          colors={props.players.map(p => p.color)}
+          lastEvents={props.lastEvents}
+          size={boardSize}
+          look={props.look}
+          startLabel={props.labels.start}
+        />
+        {props.overlay}
+      </View>
+    ) : null;
+  const controls = (
+    <View style={styles.bottom}>
+      <IconButton
+        icon="🏠"
+        label={props.labels.leave}
+        onPress={props.onLeave}
+        testID="leave-game"
+      />
+      <View style={[styles.message, { borderColor: currentColor }]}>
+        {props.notice ? (
+          <Animated.Text
+            key={String(props.noticeKey)}
+            entering={ZoomIn.delay(props.noticeDelayMs).springify().damping(12)}
+            style={styles.notice}
+          >
+            {props.notice}
+          </Animated.Text>
+        ) : null}
+        <Text style={styles.instruction} numberOfLines={2}>
+          {props.instruction}
+        </Text>
+      </View>
+      {props.extraAction}
+      <IconButton
+        icon={sound ? '🔊' : '🔇'}
+        label={props.labels.sound}
+        onPress={() => dispatch(settingToggled('sound'))}
+        testID="toggle-sound"
+      />
+    </View>
+  );
+
+  if (wide) {
+    return (
+      <Screen scroll={false} background={props.look.table}>
+        <View style={styles.wide}>
+          <View style={styles.boardArea} onLayout={onArea}>
+            {board}
+          </View>
+          <View style={[styles.side, { width: sidePanelWidth(width) }]}>
+            {strip}
+            {warning}
+            {controls}
+            <Dice {...props.dice} />
+          </View>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll={false} background={props.look.table}>
       <View style={styles.container}>
-        <View style={styles.strip}>
-          <PlayerStrip
-            players={props.players.map(p => ({
-              name: p.name,
-              avatar: p.avatar,
-              color: p.color,
-              tokens: [],
-              detail: `📍 ${p.square}`,
-              tag: p.tag,
-            }))}
-            current={props.current}
-            turnLabel={props.labels.turn}
-          />
-        </View>
-        {props.warning ? <Text style={styles.warning}>{props.warning}</Text> : null}
-        <View>
-          <SnakesBoard
-            config={props.config}
-            positions={props.positions}
-            colors={props.players.map(p => p.color)}
-            lastEvents={props.lastEvents}
-            size={boardSize}
-            look={props.look}
-            startLabel={props.labels.start}
-          />
-          {props.overlay}
-        </View>
-        <View style={styles.bottom}>
-          <IconButton
-            icon="🏠"
-            label={props.labels.leave}
-            onPress={props.onLeave}
-            testID="leave-game"
-          />
-          <View style={[styles.message, { borderColor: currentColor }]}>
-            {props.notice ? (
-              <Animated.Text
-                key={String(props.noticeKey)}
-                entering={ZoomIn.delay(props.noticeDelayMs).springify().damping(12)}
-                style={styles.notice}
-              >
-                {props.notice}
-              </Animated.Text>
-            ) : null}
-            <Text style={styles.instruction} numberOfLines={2}>
-              {props.instruction}
-            </Text>
-          </View>
-          {props.extraAction}
-          <IconButton
-            icon={sound ? '🔊' : '🔇'}
-            label={props.labels.sound}
-            onPress={() => dispatch(settingToggled('sound'))}
-            testID="toggle-sound"
-          />
-        </View>
+        {strip}
+        {warning}
+        {board}
+        {controls}
         <Dice {...props.dice} />
       </View>
     </Screen>
@@ -118,6 +160,9 @@ export function SnakesTable(props: SnakesTableProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', gap: spacing.s, padding: spacing.m },
+  wide: { flex: 1, flexDirection: 'row', gap: spacing.m, padding: spacing.s },
+  boardArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  side: { justifyContent: 'center', alignItems: 'center', gap: spacing.s },
   strip: { alignSelf: 'stretch' },
   warning: { ...typography.caption, color: colors.danger, textAlign: 'center' },
   bottom: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.s },

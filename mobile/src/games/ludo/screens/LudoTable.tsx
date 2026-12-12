@@ -1,11 +1,12 @@
 import React, { useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import { IconButton } from '../../../core/design/IconButton';
 import { Screen } from '../../../core/design/Screen';
 import { colors, radii, spacing, typography } from '../../../core/design/tokens';
 import { settingToggled } from '../../../features/settings/settingsSlice';
+import { isWideWindow, sidePanelWidth } from '../../core/tableLayout';
 import { Dice, type DiceProps } from '../board/Dice';
 import { LudoBoard, type LudoBoardProps } from '../board/LudoBoard';
 import { PlayerChip, type ChipPlayer } from '../board/PlayerChip';
@@ -46,11 +47,15 @@ export function cornerOf(seat: number, viewerSeat: number | undefined): number {
 /**
  * The shared game table for offline and online Ludo, laid out like a real table: each player sits
  * at the corner of their yard, the board takes all the room left, and the big dice waits at the
- * bottom where the thumb rests (BRD UX).
+ * bottom where the thumb rests (BRD UX). In a window wider than tall (split screen, a tablet held
+ * sideways) the board stays a full square on the left and the players, message and dice move to
+ * a panel on the right.
  */
 export function LudoTable(props: LudoTableProps) {
   const dispatch = useAppDispatch();
   const sound = useAppSelector(state => state.settings.sound);
+  const win = useWindowDimensions();
+  const wide = isWideWindow(win.width, win.height);
   const [area, setArea] = useState({ width: 0, height: 0 });
   const boardSize = Math.floor(Math.min(area.width, area.height));
   const onArea = (event: LayoutChangeEvent) => {
@@ -79,59 +84,85 @@ export function LudoTable(props: LudoTableProps) {
     );
   };
 
+  const warning = props.warning ? (
+    <Text style={styles.warning} numberOfLines={2}>
+      {props.warning}
+    </Text>
+  ) : null;
+  const board = (
+    <View style={styles.boardArea} onLayout={onArea}>
+      {boardSize > 0 ? (
+        <View style={{ width: boardSize, height: boardSize }}>
+          <LudoBoard {...props.board} size={boardSize} />
+          {props.overlay}
+        </View>
+      ) : null}
+    </View>
+  );
+  const controls = (
+    <View style={styles.bottom}>
+      <IconButton icon="🏠" label={props.leaveLabel} onPress={props.onLeave} testID="leave-game" />
+      <View style={[styles.message, { borderColor: props.accent }]}>
+        {props.notice ? (
+          <Animated.Text
+            key={String(props.noticeKey)}
+            entering={ZoomIn.springify().damping(12)}
+            style={styles.notice}
+          >
+            {props.notice}
+          </Animated.Text>
+        ) : null}
+        <Text style={styles.instruction} numberOfLines={2}>
+          {props.instruction}
+        </Text>
+      </View>
+      {props.extraAction}
+      <IconButton
+        icon={sound ? '🔊' : '🔇'}
+        label={props.soundLabel}
+        onPress={() => dispatch(settingToggled('sound'))}
+        testID="toggle-sound"
+      />
+    </View>
+  );
+
+  if (wide) {
+    return (
+      <Screen scroll={false} background={props.table}>
+        <View style={styles.wide}>
+          {board}
+          <View style={[styles.side, { width: sidePanelWidth(win.width) }]}>
+            {warning}
+            <View style={styles.cornerRow}>
+              {chip(0)}
+              {chip(1)}
+            </View>
+            <View style={styles.cornerRow}>
+              {chip(3)}
+              {chip(2)}
+            </View>
+            {controls}
+            <Dice {...props.dice} />
+          </View>
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen scroll={false} background={props.table}>
       <View style={styles.container}>
-        {props.warning ? (
-          <Text style={styles.warning} numberOfLines={2}>
-            {props.warning}
-          </Text>
-        ) : null}
+        {warning}
         <View style={styles.cornerRow}>
           {chip(0)}
           {chip(1)}
         </View>
-        <View style={styles.boardArea} onLayout={onArea}>
-          {boardSize > 0 ? (
-            <View style={{ width: boardSize, height: boardSize }}>
-              <LudoBoard {...props.board} size={boardSize} />
-              {props.overlay}
-            </View>
-          ) : null}
-        </View>
+        {board}
         <View style={styles.cornerRow}>
           {chip(3)}
           {chip(2)}
         </View>
-        <View style={styles.bottom}>
-          <IconButton
-            icon="🏠"
-            label={props.leaveLabel}
-            onPress={props.onLeave}
-            testID="leave-game"
-          />
-          <View style={[styles.message, { borderColor: props.accent }]}>
-            {props.notice ? (
-              <Animated.Text
-                key={String(props.noticeKey)}
-                entering={ZoomIn.springify().damping(12)}
-                style={styles.notice}
-              >
-                {props.notice}
-              </Animated.Text>
-            ) : null}
-            <Text style={styles.instruction} numberOfLines={2}>
-              {props.instruction}
-            </Text>
-          </View>
-          {props.extraAction}
-          <IconButton
-            icon={sound ? '🔊' : '🔇'}
-            label={props.soundLabel}
-            onPress={() => dispatch(settingToggled('sound'))}
-            testID="toggle-sound"
-          />
-        </View>
+        {controls}
         <Dice {...props.dice} />
       </View>
     </Screen>
@@ -140,6 +171,8 @@ export function LudoTable(props: LudoTableProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', gap: spacing.xs + 2, padding: spacing.s },
+  wide: { flex: 1, flexDirection: 'row', gap: spacing.m, padding: spacing.s },
+  side: { justifyContent: 'center', alignItems: 'center', gap: spacing.s },
   bottom: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.s },
   warning: { ...typography.caption, color: colors.danger, textAlign: 'center' },
   cornerRow: {
