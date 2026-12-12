@@ -1,5 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { colors, fonts, radii, sizes, spacing } from './tokens';
 
 export interface ModeTileProps {
@@ -8,15 +14,22 @@ export interface ModeTileProps {
   readonly subtitle: string;
   readonly face: string;
   readonly edge: string;
+  /** Text colour on the face (dark ink on light faces such as yellow). */
+  readonly ink?: string;
   readonly onPress: () => void;
   /** Small corner ribbon, e.g. "2 vs 2" or "NEW". */
   readonly badge?: string;
+  /** Which top corner carries the badge: the one away from the board's centre. */
+  readonly badgeSide?: 'left' | 'right';
   readonly testID?: string;
+  /** Side of the square tile. */
+  readonly size: number;
 }
 
 /**
- * A big, glossy game-mode tile for the home grid (two per row). Like BigButton it presses down into
- * its darker edge; the icon sits in a white medallion so it reads at a glance in sunlight.
+ * A square game-mode tile, drawn like one home (yard) of a Ludo board: a coloured square with a
+ * white inner yard holding the picture. Four of them make the Home grid look like the board itself.
+ * It presses down into its darker edge like a physical key.
  */
 export function ModeTile({
   icon,
@@ -24,63 +37,71 @@ export function ModeTile({
   subtitle,
   face,
   edge,
+  ink = colors.inkOnDark,
   onPress,
   badge,
+  badgeSide = 'right',
   testID,
+  size,
 }: ModeTileProps) {
+  const press = useSharedValue(0);
+  const faceStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -sizes.buttonDepth * (1 - press.value) }],
+  }));
+  const yard = Math.round(size * 0.44);
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${subtitle}`}
       onPress={onPress}
+      onPressIn={() => {
+        press.value = withTiming(1, { duration: 70 });
+      }}
+      onPressOut={() => {
+        press.value = withSpring(0, { damping: 11, stiffness: 220 });
+      }}
       testID={testID}
-      style={[styles.edge, { backgroundColor: edge }]}
+      style={[styles.edge, { backgroundColor: edge, width: size, height: size }]}
     >
-      {({ pressed }) => (
-        <View
-          style={[
-            styles.face,
-            {
-              backgroundColor: face,
-              transform: [{ translateY: pressed ? 0 : -sizes.buttonDepth }],
-            },
-          ]}
-        >
-          <View style={styles.gloss} />
-          <View style={styles.medallion}>
-            <Text style={styles.icon}>{icon}</Text>
-          </View>
-          <Text style={styles.title} numberOfLines={2}>
+      <Animated.View style={[styles.face, { backgroundColor: face }, faceStyle]}>
+        <View style={styles.gloss} />
+        <View style={[styles.yard, { width: yard, height: yard, borderRadius: yard * 0.26 }]}>
+          <Text style={[styles.icon, { fontSize: yard * 0.52, lineHeight: yard * 0.7 }]}>
+            {icon}
+          </Text>
+        </View>
+        <View style={styles.texts}>
+          <Text style={[styles.title, { color: ink }]} numberOfLines={2} adjustsFontSizeToFit>
             {title}
           </Text>
-          <Text style={styles.subtitle} numberOfLines={2}>
+          <Text style={[styles.subtitle, { color: ink }]} numberOfLines={1} adjustsFontSizeToFit>
             {subtitle}
           </Text>
-          {badge ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{badge}</Text>
-            </View>
-          ) : null}
         </View>
-      )}
+        {badge ? (
+          <View style={[styles.badge, badgeSide === 'left' ? styles.badgeLeft : styles.badgeRight]}>
+            <Text style={styles.badgeText}>{badge}</Text>
+          </View>
+        ) : null}
+      </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   edge: {
-    flex: 1,
     borderRadius: radii.l,
-    marginTop: sizes.buttonDepth,
+    paddingTop: sizes.buttonDepth,
   },
   face: {
-    minHeight: 150,
+    flex: 1,
     borderRadius: radii.l,
     borderWidth: 2.5,
     borderColor: colors.border,
-    padding: spacing.s + 2,
+    padding: spacing.s,
     alignItems: 'center',
-    gap: 2,
+    justifyContent: 'space-between',
     overflow: 'hidden',
   },
   gloss: {
@@ -88,45 +109,42 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: '45%',
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    height: '42%',
+    backgroundColor: 'rgba(255,255,255,0.13)',
   },
-  medallion: {
-    width: 62,
-    height: 62,
-    borderRadius: radii.round,
+  yard: {
+    marginTop: spacing.xs,
     backgroundColor: colors.surface,
     borderWidth: 3,
-    borderColor: 'rgba(43,29,20,0.25)',
+    borderColor: 'rgba(43,29,20,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
     elevation: 3,
   },
-  icon: { fontSize: 32, lineHeight: 42 },
+  icon: { textAlign: 'center' },
+  texts: { alignSelf: 'stretch', alignItems: 'center' },
   title: {
     fontFamily: fonts.extrabold,
     fontSize: 17,
-    lineHeight: 24,
-    color: colors.inkOnDark,
+    lineHeight: 23,
     textAlign: 'center',
   },
   subtitle: {
     fontFamily: fonts.medium,
     fontSize: 12.5,
     lineHeight: 17,
-    color: 'rgba(255,255,255,0.92)',
+    opacity: 0.92,
     textAlign: 'center',
   },
   badge: {
     position: 'absolute',
-    top: 8,
-    right: -26,
-    width: 96,
+    top: 10,
+    width: 100,
     paddingVertical: 2,
     backgroundColor: colors.marigold,
-    transform: [{ rotate: '35deg' }],
     alignItems: 'center',
   },
+  badgeRight: { right: -28, transform: [{ rotate: '35deg' }] },
+  badgeLeft: { left: -28, transform: [{ rotate: '-35deg' }] },
   badgeText: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 15, color: colors.ink },
 });

@@ -107,12 +107,11 @@ export const BOARD_LOOKS = {
   },
 } as const satisfies Record<string, BoardLook>;
 
-/** Accent colours of the home-screen mode tiles. */
+/**
+ * Accent colours of the online home tiles. The four offline tiles take the four seat colours, so
+ * together they look like the homes of a Ludo board.
+ */
 export const tileColors = {
-  online: { face: '#1E5BB8', edge: '#123A75' },
-  friends: { face: '#2F7D32', edge: '#1D5220' },
-  computer: { face: '#B3261E', edge: '#7A1712' },
-  local: { face: '#7B3FA0', edge: '#4E2368' },
-  team: { face: '#E8590C', edge: '#9C3A06' },
-  snakes: { face: '#0E8A7E', edge: '#085A52' },
+  online: { face: '#7B3FA0', edge: '#4E2368' },
+  friends: { face: '#0E8A7E', edge: '#085A52' },
 } as const;
