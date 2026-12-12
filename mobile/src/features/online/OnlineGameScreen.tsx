@@ -24,6 +24,7 @@ import { SnakesTable } from '../../games/snakes/screens/SnakesTable';
 import { canRoll, myMovableTokens, myTurn, type OnlineState } from './onlineSlice';
 import { useOnlineService } from './OnlineServiceContext';
 import { cornerAnchor, ReactionBubbles, ReactionButton } from './Reactions';
+import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OnlineGame'>;
 
@@ -47,6 +48,7 @@ function snakesAnchor(seat: number) {
 /** FR-07: an online match. The server decides everything; this screen shows and asks. */
 export function OnlineGameScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const tap = useTapSound();
   const service = useOnlineService();
   const online = useAppSelector(state => state.online);
@@ -269,7 +271,10 @@ export function OnlineGameScreen({ navigation }: Props) {
       {table}
       {over && (
         <View style={styles.resultLayer}>
-          <Animated.View entering={FadeInUp.springify().damping(14)} style={styles.resultCard}>
+          <Animated.View
+            entering={motion(FadeInUp.springify().damping(14))}
+            style={styles.resultCard}
+          >
             <Text style={styles.resultIcon}>{youWon ? '🏆' : '🎲'}</Text>
             <Text style={styles.resultTitle} accessibilityRole="header" testID="online-result">
               {headline}

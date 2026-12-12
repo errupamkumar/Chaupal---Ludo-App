@@ -21,6 +21,7 @@ import { colors, radii, spacing, typography } from '../../core/design/tokens';
 import { roomConfig } from './onlinePresets';
 import type { OnlineGameId } from './onlineSlice';
 import { useOnlineService } from './OnlineServiceContext';
+import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OnlineLobby'>;
 
@@ -30,6 +31,7 @@ const CODE_LENGTH = 6;
 /** FR-07: create a private room and share its 6-digit code, or join a friend's room. */
 export function OnlineLobbyScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const service = useOnlineService();
   const online = useAppSelector(state => state.online);
   const profile = useAppSelector(state => state.profile);
@@ -105,7 +107,7 @@ export function OnlineLobbyScreen({ navigation }: Props) {
       )}
 
       {errorKey && (
-        <Animated.View entering={ZoomIn} style={styles.errorCard}>
+        <Animated.View entering={motion(ZoomIn)} style={styles.errorCard}>
           <Text style={styles.errorIcon}>⚠️</Text>
           <Text style={styles.error} accessibilityRole="alert">
             {t(errorKey)}
@@ -121,7 +123,7 @@ export function OnlineLobbyScreen({ navigation }: Props) {
       )}
 
       {online.phase === 'waiting' && online.code && (
-        <Animated.View entering={ZoomIn.springify().damping(14)} style={styles.card}>
+        <Animated.View entering={motion(ZoomIn.springify().damping(14))} style={styles.card}>
           <Text style={styles.label}>{t('online.yourCode')}</Text>
           <CodeBoxes
             value={online.code}
@@ -146,7 +148,7 @@ export function OnlineLobbyScreen({ navigation }: Props) {
       )}
 
       {choosing && (
-        <Animated.View entering={FadeIn} layout={LinearTransition} style={styles.choices}>
+        <Animated.View entering={motion(FadeIn)} layout={LinearTransition} style={styles.choices}>
           {!compact && (
             <>
               <View style={styles.card}>

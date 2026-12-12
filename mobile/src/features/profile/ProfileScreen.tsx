@@ -22,6 +22,7 @@ import {
   type GameId,
   type GameStats,
 } from './profileSlice';
+import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 
@@ -32,6 +33,7 @@ function winRate(stats: GameStats): string {
 /** The player's name, look, level and offline statistics. */
 export function ProfileScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const dispatch = useAppDispatch();
   const tap = useTapSound();
   const profile = useAppSelector(state => state.profile);
@@ -113,7 +115,7 @@ export function ProfileScreen({ navigation }: Props) {
       </Section>
 
       {dirty || saved ? (
-        <Animated.View entering={FadeIn}>
+        <Animated.View entering={motion(FadeIn)}>
           {saved && !dirty ? (
             <Text style={styles.saved}>✓ {t('profile.saved')}</Text>
           ) : (

@@ -24,6 +24,7 @@ import type { LudoVariant } from '../../games/ludo/match/presets';
 import { quickMatchCapacity, quickMatchPreset, type OnlineChoice } from './onlinePresets';
 import type { OnlineGameId } from './onlineSlice';
 import { useOnlineService } from './OnlineServiceContext';
+import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'QuickMatch'>;
 
@@ -46,6 +47,7 @@ function EmptySeat() {
 /** FR-07 matchmaking: play online with real people; computers (disclosed) fill empty seats. */
 export function QuickMatchScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const tap = useTapSound();
   const service = useOnlineService();
   const online = useAppSelector(state => state.online);
@@ -137,7 +139,7 @@ export function QuickMatchScreen({ navigation }: Props) {
       />
 
       {errorKey && (
-        <Animated.View entering={ZoomIn} style={styles.errorCard}>
+        <Animated.View entering={motion(ZoomIn)} style={styles.errorCard}>
           <Text style={styles.errorIcon}>⚠️</Text>
           <Text style={styles.error} accessibilityRole="alert">
             {t(errorKey)}
@@ -146,7 +148,7 @@ export function QuickMatchScreen({ navigation }: Props) {
       )}
 
       {searching ? (
-        <Animated.View entering={FadeIn} style={styles.searchCard}>
+        <Animated.View entering={motion(FadeIn)} style={styles.searchCard}>
           <Text style={styles.searchTitle} accessibilityRole="header">
             {t('quick.finding')}
           </Text>
@@ -155,7 +157,7 @@ export function QuickMatchScreen({ navigation }: Props) {
               i === 0 ? (
                 <Avatar key={i} emoji={profile.avatar} size={64} />
               ) : i < waiting ? (
-                <Animated.View key={i} entering={ZoomIn}>
+                <Animated.View key={i} entering={motion(ZoomIn)}>
                   <Avatar emoji="🙂" size={64} ring={colors.leaf} />
                 </Animated.View>
               ) : (

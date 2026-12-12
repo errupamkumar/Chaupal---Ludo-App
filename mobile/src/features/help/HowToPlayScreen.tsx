@@ -14,6 +14,7 @@ import { colors, fonts, radii, spacing, typography } from '../../core/design/tok
 import { useSpeakable } from '../../core/voice/useVoice';
 import { voice } from '../../core/voice/voicePrompter';
 import { HELP_GAMES, RULE_CARDS, type HelpGame } from './rules';
+import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HowToPlay'>;
 
@@ -27,6 +28,7 @@ const MEDALLIONS = [colors.seat.red, colors.seat.green, colors.seat.yellow, colo
  */
 export function HowToPlayScreen({ navigation, route }: Props) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const tap = useTapSound();
   const [game, setGame] = useState<HelpGame>(route.params?.game ?? 'ludo');
   const cards = RULE_CARDS[game];
@@ -64,9 +66,11 @@ export function HowToPlayScreen({ navigation, route }: Props) {
         return (
           <Animated.View
             key={`${game}-${card.key}`}
-            entering={FadeInDown.delay(index * 60)
-              .springify()
-              .damping(16)}
+            entering={motion(
+              FadeInDown.delay(index * 60)
+                .springify()
+                .damping(16),
+            )}
           >
             <Pressable
               disabled={!canRead}

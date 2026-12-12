@@ -6,6 +6,7 @@ import { useTapSound } from '../../core/audio/useAudio';
 import { BigButton } from '../../core/design/BigButton';
 import { colors, fonts, radii, spacing, typography } from '../../core/design/tokens';
 import type { DailyClaim, WalletInfo } from '../online/onlineService';
+import { useMotion } from '../../core/design/motion';
 
 /** FR-10: the daily reward, with the 7-day streak and today's coins. */
 export function DailyRewardSheet({
@@ -20,6 +21,7 @@ export function DailyRewardSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const tap = useTapSound();
   const [claimed, setClaimed] = useState<DailyClaim | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,7 +76,7 @@ export function DailyRewardSheet({
           {wallet === null ? (
             <Text style={styles.hint}>{t('wallet.offline')}</Text>
           ) : claimed?.granted ? (
-            <Animated.Text entering={ZoomIn.springify()} style={styles.got}>
+            <Animated.Text entering={motion(ZoomIn.springify())} style={styles.got}>
               {t('wallet.dailyGot', { coins: claimed.coins })}
             </Animated.Text>
           ) : wallet.dailyClaimed || claimed ? (

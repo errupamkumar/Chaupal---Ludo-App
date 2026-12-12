@@ -5,6 +5,7 @@ import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
 import { IconButton } from '../../core/design/IconButton';
 import { colors, fonts, radii, sizes, spacing, typography } from '../../core/design/tokens';
 import type { Reaction } from './onlineSlice';
+import { useMotion } from '../../core/design/motion';
 
 /** The fixed reactions (server: MatchService.EMOTES). No free text with strangers (BRD scope). */
 export const EMOTES: readonly { id: string; icon: string }[] = [
@@ -109,6 +110,7 @@ export function ReactionBubbles({
   nameOf: (seat: number) => string;
 }) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const [visible, setVisible] = useState<readonly Reaction[]>([]);
   const newest = reactions[reactions.length - 1];
 
@@ -131,8 +133,8 @@ export function ReactionBubbles({
         return (
           <Animated.View
             key={reaction.id}
-            entering={ZoomIn.springify().damping(10)}
-            exiting={FadeOut}
+            entering={motion(ZoomIn.springify().damping(10))}
+            exiting={motion(FadeOut)}
             style={[styles.bubble, anchorOf(reaction.seat)]}
             accessibilityLiveRegion="polite"
             accessibilityLabel={`${nameOf(reaction.seat)}: ${t(`reactions.${reaction.emote}`)}`}

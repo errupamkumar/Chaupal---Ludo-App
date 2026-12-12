@@ -1,8 +1,9 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { BigButton, type ButtonVariant } from './BigButton';
 import { colors, radii, spacing, typography } from './tokens';
+import { useMotion } from './motion';
 
 export interface ConfirmDialogProps {
   readonly visible: boolean;
@@ -39,6 +40,7 @@ export function ConfirmDialog({
   onLeave,
   testID,
 }: ConfirmDialogProps) {
+  const motion = useMotion();
   return (
     <Modal
       transparent
@@ -50,7 +52,8 @@ export function ConfirmDialog({
       {/* A tap outside the card means "stay". Not a separate accessible element: screen-reader
           users have the two buttons, and Back also means "stay". */}
       <Pressable style={styles.backdrop} onPress={onStay} accessible={false}>
-        <Animated.View entering={ZoomIn.springify().damping(15)} style={styles.cardWrap}>
+        {/* Rises rather than zooms: scaling Devanagari text mid-animation garbles it on some phones. */}
+        <Animated.View entering={motion(FadeInUp.duration(240))} style={styles.cardWrap}>
           {/* Catches taps on the card so they don't reach the backdrop. Not accessible itself, or
               TalkBack would read the card as one element and skip the buttons inside. */}
           <Pressable

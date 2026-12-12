@@ -10,6 +10,7 @@ import { Screen } from '../../core/design/Screen';
 import { colors, fonts, radii, spacing, typography } from '../../core/design/tokens';
 import type { BoardRow, WeeklyBoardInfo } from '../online/onlineService';
 import { useOnlineService } from '../online/OnlineServiceContext';
+import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Leaderboard'>;
 
@@ -18,6 +19,7 @@ const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 /** FR-14: this week's online champions and the player's own place. */
 export function LeaderboardScreen({ navigation }: Props) {
   const { t } = useTranslation();
+  const motion = useMotion();
   const service = useOnlineService();
   const [board, setBoard] = useState<WeeklyBoardInfo | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'offline'>('loading');
@@ -69,7 +71,7 @@ export function LeaderboardScreen({ navigation }: Props) {
             board.top.map((row, i) => (
               <Animated.View
                 key={`${row.rank}-${i}`}
-                entering={FadeInDown.delay(Math.min(i, 10) * 60)}
+                entering={motion(FadeInDown.delay(Math.min(i, 10) * 60))}
                 style={[styles.row, row.you && styles.rowYou, row.rank <= 3 && styles.rowTop]}
                 accessible
                 accessibilityLabel={`${row.rank}. ${nameOf(row)}, ${t('board.wins', {
