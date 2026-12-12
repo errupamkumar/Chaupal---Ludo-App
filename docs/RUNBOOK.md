@@ -59,6 +59,8 @@ Store them as encrypted repository secrets. Decode the keystore from a base64 se
 | `./gradlew assembleRelease` without the key | Fails with instructions, on purpose. |
 | `./gradlew assembleRelease -PchaupalTestSigning=true -PchaupalAbiSplits=true` | Debug-signed test APKs, one per CPU type, for testers' phones. Play rejects these. |
 
+Don't combine `-PchaupalAbiSplits=true` with `bundleRelease`: the Android Gradle Plugin refuses split APKs and a bundle in the same build. Run them separately.
+
 ## Deploy _(to be written with the Helm charts)_
 
 Migrations run first as a pre-deploy job (`CHAUPAL_MIGRATE_ON_START=true` on a one-off api-app pod); apps start with it `false`. Migrations are expand/contract, so the previous release keeps working against the new schema.
