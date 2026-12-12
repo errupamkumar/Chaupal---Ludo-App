@@ -1,4 +1,5 @@
 import {
+  friendNamesRemembered,
   initialProfile,
   levelOf,
   levelProgress,
@@ -66,5 +67,18 @@ describe('Player profile and offline statistics', () => {
     expect(damaged.avatar).toBe(initialProfile.avatar);
     expect(damaged.xp).toBe(0);
     expect(restoreProfile('nonsense')).toEqual(initialProfile);
+    expect(
+      restoreProfile({ friendNames: ['  Ravi ', 7, 'Meena', 'Gopal', 'extra'] }).friendNames,
+    ).toEqual(['Ravi', '', 'Meena']);
+    // Profiles saved before friends were remembered start with none.
+    expect(restoreProfile({ name: 'Sunita' }).friendNames).toEqual([]);
+  });
+
+  it("remembers friends' names for the next pass-and-play game", () => {
+    let profile = profileReducer(initialProfile, friendNamesRemembered(['Ravi', ' Meena  ']));
+    expect(profile.friendNames).toEqual(['Ravi', 'Meena']);
+    // A name left empty keeps the one typed last time; a new one replaces it.
+    profile = profileReducer(profile, friendNamesRemembered(['', 'Asha', 'Gopal', 'Too many']));
+    expect(profile.friendNames).toEqual(['Ravi', 'Asha', 'Gopal']);
   });
 });

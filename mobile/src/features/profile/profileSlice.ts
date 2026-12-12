@@ -20,7 +20,12 @@ export interface ProfileState {
   readonly xp: number;
   /** Seed of the last recorded match, so a finished match is never counted twice. */
   readonly lastRecorded: string | null;
+  /** Names last typed for the friends at seats 2, 3 and 4 (pass-and-play), offered next time. */
+  readonly friendNames: readonly string[];
 }
+
+/** Friends remembered for pass-and-play (seats 2–4). */
+export const MAX_FRIEND_NAMES = 3;
 
 export const initialProfile: ProfileState = {
   name: '',
@@ -28,6 +33,7 @@ export const initialProfile: ProfileState = {
   stats: { ludo: { played: 0, won: 0 }, snakes: { played: 0, won: 0 } },
   xp: 0,
   lastRecorded: null,
+  friendNames: [],
 };
 
 /** XP for finishing a match, by outcome (UX tunables; levels are cosmetic). */
@@ -50,6 +56,15 @@ const profileSlice = createSlice({
       const avatar = AVATARS.includes(action.payload.avatar) ? action.payload.avatar : state.avatar;
       return { ...state, name, avatar };
     },
+    /** Remembers the friends' names typed for a pass-and-play game (empty ones keep the old name). */
+    friendNamesRemembered(state, action: PayloadAction<readonly string[]>) {
+      const typed = action.payload.slice(0, MAX_FRIEND_NAMES).map(cleanName);
+      const friendNames = Array.from(
+        { length: Math.max(typed.length, state.friendNames.length) },
+        (_, i) => typed[i] || state.friendNames[i] || '',
+      );
+      return { ...state, friendNames };
+    },
     matchRecorded(state, action: PayloadAction<MatchRecord>) {
       const { game, matchKey, won } = action.payload;
       if (state.lastRecorded === matchKey) {
@@ -69,7 +84,7 @@ const profileSlice = createSlice({
   },
 });
 
-export const { profileEdited, matchRecorded } = profileSlice.actions;
+export const { profileEdited, friendNamesRemembered, matchRecorded } = profileSlice.actions;
 export const profileReducer = profileSlice.reducer;
 
 /** Level for an XP total: level n needs 100·(1 + 2 + … + (n−1)) XP. */
@@ -108,5 +123,10 @@ export function restoreProfile(saved: unknown): ProfileState {
     stats: { ludo: stats('ludo'), snakes: stats('snakes') },
     xp: Number.isInteger(p.xp) && (p.xp as number) >= 0 ? (p.xp as number) : 0,
     lastRecorded: typeof p.lastRecorded === 'string' ? p.lastRecorded : null,
+    friendNames: Array.isArray(p.friendNames)
+      ? p.friendNames
+          .slice(0, MAX_FRIEND_NAMES)
+          .map(n => (typeof n === 'string' ? cleanName(n) : ''))
+      : [],
   };
 }
