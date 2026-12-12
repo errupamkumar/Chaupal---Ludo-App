@@ -5,6 +5,7 @@ function fakeNative(canSpeak: (language: string) => Promise<boolean>) {
     speak: jest.fn(),
     stopSpeaking: jest.fn(),
     canSpeak: jest.fn(canSpeak),
+    openVoiceSettings: jest.fn(),
   };
 }
 
@@ -31,6 +32,31 @@ describe('FR-02 voice sample', () => {
     expect(native.speak).toHaveBeenCalledTimes(1);
     expect(native.speak).toHaveBeenCalledWith('चौपाल में स्वागत है', 'hi');
     expect(native.stopSpeaking).toHaveBeenCalled();
+  });
+
+  it('asks again after a "no", so a voice downloaded later is found', async () => {
+    let installed = false;
+    const native = fakeNative(async () => installed);
+    const prompter = createVoicePrompter(native);
+    expect(await prompter.canSpeak('hi')).toBe(false);
+    prompter.openSettings();
+    expect(native.openVoiceSettings).toHaveBeenCalledTimes(1);
+    installed = true;
+    expect(await prompter.canSpeak('hi')).toBe(true);
+    expect(await prompter.canSpeak('hi')).toBe(true);
+    expect(native.canSpeak).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens nothing, and does not fail, without a native settings screen', () => {
+    const native = fakeNative(async () => false);
+    // A build from before the settings screen existed: only the first three methods.
+    const older = {
+      speak: native.speak,
+      stopSpeaking: native.stopSpeaking,
+      canSpeak: native.canSpeak,
+    };
+    expect(() => createVoicePrompter(older).openSettings()).not.toThrow();
+    expect(() => silentVoicePrompter.openSettings()).not.toThrow();
   });
 
   it('treats an engine error as "cannot speak" instead of failing', async () => {

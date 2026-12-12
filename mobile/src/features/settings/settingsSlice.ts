@@ -1,4 +1,4 @@
-/** Player settings (FR-02 language; sound, music, vibration, board theme, server address). */
+/** Player settings (FR-02 language; sound, music, vibration, voice, board theme, server address). */
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { isLanguageCode, type LanguageCode } from '../../core/i18n/languages';
 
@@ -10,6 +10,8 @@ export interface SettingsState {
   readonly sound: boolean;
   readonly music: boolean;
   readonly haptics: boolean;
+  /** Spoken lines ("Your turn", "Token cut!") with the phone's text-to-speech. */
+  readonly voice: boolean;
   readonly theme: BoardTheme;
   /**
    * The game server chosen by the player (advanced setting), e.g. a computer on the same Wi-Fi.
@@ -23,11 +25,12 @@ export const initialSettings: SettingsState = {
   sound: true,
   music: true,
   haptics: true,
+  voice: true,
   theme: 'classic',
   serverUrl: null,
 };
 
-export type Toggle = 'sound' | 'music' | 'haptics';
+export type Toggle = 'sound' | 'music' | 'haptics' | 'voice';
 
 const settingsSlice = createSlice({
   name: 'settings',
@@ -87,6 +90,7 @@ export function restoreSettings(saved: unknown): SettingsState {
     sound: bool('sound'),
     music: bool('music'),
     haptics: bool('haptics'),
+    voice: bool('voice'),
     theme: BOARD_THEMES.includes(s.theme as BoardTheme) ? (s.theme as BoardTheme) : 'classic',
     serverUrl: typeof s.serverUrl === 'string' ? normaliseServerUrl(s.serverUrl) : null,
   };

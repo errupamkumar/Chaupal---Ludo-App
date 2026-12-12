@@ -11,6 +11,7 @@ import { resources, setLanguage } from '../../core/i18n/i18n';
 import { LANGUAGES, type LanguageCode } from '../../core/i18n/languages';
 import { useSpeakable } from '../../core/voice/useVoice';
 import { voice } from '../../core/voice/voicePrompter';
+import { markWelcomed } from '../home/welcome';
 import { languageChosen } from '../settings/settingsSlice';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Language'>;
@@ -25,17 +26,25 @@ const ACCENTS: Record<LanguageCode, string> = {
 
 /**
  * FR-02: language picker on first launch, with a voice sample per language. The 🔊 button appears
- * only for languages this phone can actually read aloud.
+ * only for languages this phone can actually read aloud. Choosing a language says so aloud in that
+ * language ("You chose Hindi. Welcome to Chaupal!"), which also stands in for this launch's
+ * welcome on Home.
  */
 export function LanguagePickerScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
   const current = useAppSelector(state => state.settings.language);
-  const speakable = useSpeakable(CODES);
+  const speaks = useAppSelector(state => state.settings.sound && state.settings.voice);
+  // The "you chose" line carries on while Home opens.
+  const speakable = useSpeakable(CODES, voice, { keepSpeaking: true });
 
   const choose = (code: LanguageCode) => {
     setLanguage(code);
     dispatch(languageChosen(code));
+    if (speaks) {
+      voice.speak(resources[code].translation.voice.languageChosen, code);
+    }
+    markWelcomed();
     navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
   };
 

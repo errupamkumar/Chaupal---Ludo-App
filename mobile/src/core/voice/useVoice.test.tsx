@@ -7,6 +7,7 @@ function prompter(speakable: string[]): VoicePrompter & { stop: jest.Mock } {
     speak: jest.fn(),
     stop: jest.fn(),
     canSpeak: async language => speakable.includes(language),
+    openSettings: jest.fn(),
   };
 }
 
@@ -25,5 +26,12 @@ describe('FR-02 which languages can be read aloud', () => {
     expect(result.current.size).toBe(0);
     await act(async () => unmount());
     expect(fake.stop).toHaveBeenCalled();
+  });
+
+  it('can let a last line carry on into the next screen', async () => {
+    const fake = prompter(['hi']);
+    const { unmount } = await renderHook(() => useSpeakable(['hi'], fake, { keepSpeaking: true }));
+    await act(async () => unmount());
+    expect(fake.stop).not.toHaveBeenCalled();
   });
 });

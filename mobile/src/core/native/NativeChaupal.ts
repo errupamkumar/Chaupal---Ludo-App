@@ -30,6 +30,8 @@ export interface Spec extends TurboModule {
   stopSpeaking(): void;
   /** Whether this phone has a text-to-speech voice for `language`. */
   canSpeak(language: string): Promise<boolean>;
+  /** Opens the phone's screen for downloading text-to-speech voices (free, from the phone maker). */
+  openVoiceSettings(): void;
   /** The first screen is drawn: the launch logo behind the app can go. */
   appReady(): void;
 }

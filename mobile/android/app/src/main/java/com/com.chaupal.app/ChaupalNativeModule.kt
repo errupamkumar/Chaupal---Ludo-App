@@ -1,12 +1,15 @@
 package com.chaupal.app
 
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import com.chaupal.app.specs.NativeChaupalSpec
 import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
@@ -22,8 +25,10 @@ import java.util.concurrent.ConcurrentHashMap
  * - The background tune loops through MediaPlayer and pauses while the app is in the background.
  * - Crash reports written by [CrashCapture] are handed to JavaScript, which uploads them.
  * - Offline dice seeds come from [SecureRandom] (React Native has no crypto.getRandomValues).
- * - Voice samples and read-aloud rules use the phone's own text-to-speech (FR-02); nothing is
- *   downloaded or sent anywhere, and a language without a voice on this phone is reported as such.
+ * - Voice samples, read-aloud rules and spoken game moments use the phone's own text-to-speech
+ *   (FR-02); nothing is downloaded or sent anywhere. The phone's default engine is asked first, then
+ *   Google's if it is installed; a language neither can speak is reported as such. Where the engine
+ *   says which voices are female, a female voice is used (owner's choice, 2026-12-12).
  */
 class ChaupalNativeModule(context: ReactApplicationContext) :
     NativeChaupalSpec(context), LifecycleEventListener {
@@ -39,11 +44,20 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
   private var music: MediaPlayer? = null
   private var musicName: String? = null
   private var musicWanted = false
-  private var tts: TextToSpeech? = null
-  /** Result of the text-to-speech engine's start-up; null while it is still starting. */
-  private var ttsStatus: Int? = null
-  private val ttsWaiters = mutableListOf<(TextToSpeech?) -> Unit>()
+  /** Text-to-speech engines by package ([DEFAULT_ENGINE] for the phone's default), started lazily. */
+  private val engines = mutableMapOf<String, EngineSlot>()
+  /** Which engine speaks each language, once found. */
+  private val engineForLanguage = mutableMapOf<String, String>()
+  /** The voice chosen per engine and language (null: keep the engine's own default voice). */
+  private val chosenVoices = mutableMapOf<String, Voice?>()
   private val mainHandler = Handler(Looper.getMainLooper())
+
+  private class EngineSlot {
+    var tts: TextToSpeech? = null
+    /** Result of the engine's start-up; null while it is still starting. */
+    var status: Int? = null
+    val waiters = mutableListOf<(TextToSpeech?) -> Unit>()
+  }
 
   init {
     pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) readyIds.add(id) }
@@ -139,60 +153,115 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     return buffer.joinToString("") { "%02x".format(it.toInt() and 0xff) }
   }
 
-  /** Runs [action] with a ready engine, or with null when this phone has no working one. */
+  /** Runs [action] with the engine [key] once it is ready, or with null if it does not work. */
   @Synchronized
-  private fun withTts(action: (TextToSpeech?) -> Unit) {
-    val status = ttsStatus
-    if (tts != null && status != null) {
-      action(if (status == TextToSpeech.SUCCESS) tts else null)
+  private fun withEngine(key: String, action: (TextToSpeech?) -> Unit) {
+    val slot = engines.getOrPut(key) { EngineSlot() }
+    val status = slot.status
+    if (slot.tts != null && status != null) {
+      action(if (status == TextToSpeech.SUCCESS) slot.tts else null)
       return
     }
-    ttsWaiters.add(action)
-    if (tts == null) {
-      tts =
+    slot.waiters.add(action)
+    if (slot.tts == null) {
+      slot.tts =
           try {
-            TextToSpeech(reactApplicationContext) { result -> onTtsReady(result) }
+            val listener = TextToSpeech.OnInitListener { result -> onEngineReady(key, result) }
+            if (key == DEFAULT_ENGINE) TextToSpeech(reactApplicationContext, listener)
+            else TextToSpeech(reactApplicationContext, listener, key)
           } catch (e: Exception) {
-            onTtsReady(TextToSpeech.ERROR)
+            onEngineReady(key, TextToSpeech.ERROR)
             null
           }
     }
   }
 
-  private fun onTtsReady(result: Int) {
-    // Posted, so the waiters run after the constructor has returned and `tts` is set.
+  private fun onEngineReady(key: String, result: Int) {
+    // Posted, so the waiters run after the constructor has returned and the engine is stored.
     mainHandler.post {
       val waiters: List<(TextToSpeech?) -> Unit>
       val engine: TextToSpeech?
       synchronized(this) {
-        ttsStatus = result
-        engine = if (result == TextToSpeech.SUCCESS) tts else null
-        waiters = ttsWaiters.toList()
-        ttsWaiters.clear()
+        val slot = engines.getOrPut(key) { EngineSlot() }
+        slot.status = result
+        engine = if (result == TextToSpeech.SUCCESS) slot.tts else null
+        waiters = slot.waiters.toList()
+        slot.waiters.clear()
       }
       waiters.forEach { it(engine) }
     }
   }
 
-  override fun canSpeak(language: String, promise: Promise) {
-    withTts { engine ->
-      val available =
+  private fun isInstalled(packageName: String): Boolean =
+      try {
+        reactApplicationContext.packageManager.getPackageInfo(packageName, 0)
+        true
+      } catch (e: Exception) {
+        false
+      }
+
+  /**
+   * Runs [action] with an engine that has a voice for [language]: the phone's default engine first,
+   * then Google's. Null when none has one (a "no" is not remembered, so a voice installed later is
+   * found).
+   */
+  private fun withEngineFor(language: String, action: (String?, TextToSpeech?) -> Unit) {
+    val known = synchronized(this) { engineForLanguage[language] }
+    if (known != null) {
+      withEngine(known) { engine -> action(known, engine) }
+      return
+    }
+    val keys = mutableListOf(DEFAULT_ENGINE)
+    if (isInstalled(GOOGLE_ENGINE)) keys.add(GOOGLE_ENGINE)
+    tryEngines(keys, 0, language, action)
+  }
+
+  private fun tryEngines(
+      keys: List<String>,
+      index: Int,
+      language: String,
+      action: (String?, TextToSpeech?) -> Unit,
+  ) {
+    val key = keys.getOrNull(index)
+    if (key == null) {
+      action(null, null)
+      return
+    }
+    withEngine(key) { engine ->
+      val speaks =
           try {
             engine != null && engine.isLanguageAvailable(localeFor(language)) >= TextToSpeech.LANG_AVAILABLE
           } catch (e: Exception) {
             false
           }
-      promise.resolve(available)
+      if (speaks) {
+        synchronized(this) { engineForLanguage[language] = key }
+        action(key, engine)
+      } else {
+        // Skip Google when it already is the default engine that just said no.
+        val default = if (key == DEFAULT_ENGINE) engine?.defaultEngine else null
+        val next = if (default != null && keys.getOrNull(index + 1) == default) index + 2 else index + 1
+        tryEngines(keys, next, language, action)
+      }
     }
+  }
+
+  override fun canSpeak(language: String, promise: Promise) {
+    withEngineFor(language) { _, engine -> promise.resolve(engine != null) }
   }
 
   override fun speak(text: String, language: String) {
     val line = text.take(MAX_SPEECH_CHARS)
-    withTts { engine ->
-      if (engine == null) return@withTts
+    withEngineFor(language) { key, engine ->
+      if (key == null || engine == null) return@withEngineFor
       try {
-        if (engine.setLanguage(localeFor(language)) < TextToSpeech.LANG_AVAILABLE) return@withTts
+        val locale = localeFor(language)
+        if (engine.setLanguage(locale) < TextToSpeech.LANG_AVAILABLE) return@withEngineFor
+        // setLanguage() picks the engine's default voice for the language; swap in the chosen one.
+        femaleVoice(key, language, engine, locale)?.let { engine.voice = it }
         engine.setSpeechRate(SPEECH_RATE)
+        // Other engines may still be talking (a different language a moment ago).
+        synchronized(this) { engines.filterKeys { it != key }.values.forEach { it.tts?.stop() } }
         engine.speak(line, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
       } catch (e: Exception) {
         // A broken engine must never crash the game.
@@ -200,12 +269,65 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     }
   }
 
+  /** The best installed female voice for [locale] on this engine, if the engine labels any. */
+  private fun femaleVoice(key: String, language: String, engine: TextToSpeech, locale: Locale): Voice? {
+    val cacheKey = "$key|$language"
+    synchronized(this) { if (chosenVoices.containsKey(cacheKey)) return chosenVoices[cacheKey] }
+    val voices =
+        try {
+          engine.voices.orEmpty()
+        } catch (e: Exception) {
+          emptySet<Voice>()
+        }
+    val best =
+        voices
+            .filter { voice ->
+              // Installed, offline voices only: the game is played without internet.
+              voice.locale.language == locale.language &&
+                  !voice.isNetworkConnectionRequired &&
+                  TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
+            }
+            .map { voice ->
+              voice to
+                  voiceScore(voice.name, voice.features.orEmpty(), voice.locale.country == locale.country)
+            }
+            .filter { (_, score) -> score >= FEMALE }
+            .maxByOrNull { (_, score) -> score }
+            ?.first
+    synchronized(this) { chosenVoices[cacheKey] = best }
+    return best
+  }
+
+  /** Opens the engine's voice download screen, else the phone's text-to-speech settings. */
+  override fun openVoiceSettings() {
+    val context = reactApplicationContext.currentActivity ?: reactApplicationContext
+    val intents =
+        listOf(
+            Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+            Intent(ACTION_TTS_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS),
+        )
+    for (intent in intents) {
+      if (context === reactApplicationContext) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        context.startActivity(intent)
+        // A voice installed there is picked up on the next canSpeak() or speak().
+        synchronized(this) { chosenVoices.clear() }
+        return
+      } catch (e: Exception) {
+        // Try the next screen.
+      }
+    }
+  }
+
   @Synchronized
   override fun stopSpeaking() {
-    try {
-      tts?.stop()
-    } catch (e: Exception) {
-      // Nothing to stop.
+    engines.values.forEach { slot ->
+      try {
+        slot.tts?.stop()
+      } catch (e: Exception) {
+        // Nothing to stop.
+      }
     }
   }
 
@@ -229,10 +351,10 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     stopMusic()
     pool.release()
     synchronized(this) {
-      tts?.shutdown()
-      tts = null
-      ttsStatus = null
-      ttsWaiters.clear()
+      engines.values.forEach { it.tts?.shutdown() }
+      engines.clear()
+      engineForLanguage.clear()
+      chosenVoices.clear()
     }
     reactApplicationContext.removeLifecycleEventListener(this)
     super.invalidate()
@@ -251,6 +373,31 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     private const val MAX_SPEECH_CHARS = 600
     private const val SPEECH_RATE = 0.9f
     private const val UTTERANCE_ID = "chaupal"
+    private const val DEFAULT_ENGINE = ""
+    private const val GOOGLE_ENGINE = "com.google.android.tts"
+    private const val ACTION_TTS_SETTINGS = "com.android.settings.TTS_SETTINGS"
+    /** Score from which a voice counts as labelled female. */
+    private const val FEMALE = 100
+
+    private val SAMSUNG_FEMALE = Regex("smtf\\d")
+    private val SAMSUNG_MALE = Regex("smtm\\d")
+    private val MALE = Regex("(^|[^e])male")
+
+    /**
+     * How well a voice fits: labelled female first (engines that label gender use names such as
+     * "hi-in-x-hia#female_1-local", or Samsung's "hi-IN-SMTf00"), then the right country.
+     * Unlabelled voices score below [FEMALE] and are never forced on.
+     */
+    fun voiceScore(name: String, features: Set<String>, countryMatches: Boolean): Int {
+      val label = (name + " " + features.joinToString(" ")).lowercase(Locale.ROOT)
+      val gender =
+          when {
+            "female" in label || SAMSUNG_FEMALE.containsMatchIn(label) -> FEMALE
+            MALE.containsMatchIn(label) || SAMSUNG_MALE.containsMatchIn(label) -> -FEMALE
+            else -> 0
+          }
+      return gender + if (countryMatches) 10 else 0
+    }
 
     /** Bhojpuri has no text-to-speech voice; the Hindi voice reads its Devanagari well. */
     fun localeFor(language: String): Locale =

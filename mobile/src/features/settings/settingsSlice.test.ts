@@ -10,15 +10,18 @@ import {
 } from './settingsSlice';
 
 describe('FR-02 player settings', () => {
-  it('toggles sound, music and vibration and picks a language and board theme', () => {
+  it('toggles sound, music, vibration and voice and picks a language and board theme', () => {
+    expect(initialSettings.voice).toBe(true);
     let settings = settingsReducer(initialSettings, settingToggled('sound'));
     settings = settingsReducer(settings, settingToggled('haptics'));
+    settings = settingsReducer(settings, settingToggled('voice'));
     settings = settingsReducer(settings, languageChosen('hi'));
     settings = settingsReducer(settings, themeChosen('royal'));
     expect(settings).toMatchObject({
       sound: false,
       music: true,
       haptics: false,
+      voice: false,
       language: 'hi',
       theme: 'royal',
     });
@@ -51,6 +54,7 @@ describe('FR-02 player settings', () => {
         sound: false,
         music: 'yes',
         haptics: false,
+        voice: false,
         theme: 'festive',
         serverUrl: 'http://10.0.0.2:8080',
       }),
@@ -59,6 +63,7 @@ describe('FR-02 player settings', () => {
       sound: false,
       music: true,
       haptics: false,
+      voice: false,
       theme: 'festive',
       serverUrl: 'http://10.0.0.2:8080',
     });
@@ -66,5 +71,7 @@ describe('FR-02 player settings', () => {
       initialSettings,
     );
     expect(restoreSettings(null)).toEqual(initialSettings);
+    // Settings saved before the voice setting existed keep voice on.
+    expect(restoreSettings({ language: 'hi', sound: true }).voice).toBe(true);
   });
 });

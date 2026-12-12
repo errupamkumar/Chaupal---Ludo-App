@@ -51,7 +51,6 @@
     "rolled": "{{name}} rolled {{value}}",
     "captured": "Token cut!",
     "reachedHome": "A token reached home!",
-    "noMove": "No move possible",
     "forfeited": "Three sixes: turn lost",
     "leave": "Leave game",
     "token": "{{color}} token {{number}}",
@@ -147,7 +146,44 @@
     "modes": {
       "computer": "vs Computer",
       "local": "Friends"
-    }
+    },
+    "next": "Next",
+    "stepOf": "Step {{number}} of {{total}}",
+    "q": {
+      "who": "Who will you play with?",
+      "computers": "How many computers?",
+      "people": "How many people will play?",
+      "myName": "What's your name?",
+      "names": "Write everyone's name",
+      "color": "Pick your colour",
+      "colorOf": "Pick {{name}}'s colour",
+      "level": "How clever is the computer?",
+      "length": "How long a game?",
+      "board": "Pick a board"
+    },
+    "whoHints": {
+      "computer": "Just you",
+      "local": "Friends on this phone",
+      "teamComputer": "You and a computer partner",
+      "teamLocal": "4 friends, 2 vs 2"
+    },
+    "computers1": "1 computer",
+    "computers2": "2 computers",
+    "computers3": "3 computers",
+    "peopleN": "{{number}} people",
+    "inAll": "{{number}} players in all",
+    "levelHints": {
+      "easy": "For beginners",
+      "medium": "A fair match",
+      "hard": "A real challenge"
+    },
+    "lengths": {
+      "classic": "Full game",
+      "classicHint": "4 tokens, 15–20 min",
+      "quick": "Quick game",
+      "quickHint": "2 tokens, 5–8 min"
+    },
+    "yourName": "Your name"
   },
   "snakes": {
     "climbed": "Up the ladder!",
@@ -200,7 +236,11 @@
     "serverDefault": "Using the default server",
     "about": "About",
     "version": "Version {{version}}",
-    "privacy": "We keep only what the game needs: no contacts, no location, no phone number."
+    "privacy": "We keep only what the game needs: no contacts, no location, no phone number.",
+    "voice": "Voice",
+    "voiceHint": "Says whose turn it is and cheers your moves",
+    "voiceMissing": "This phone has no {{language}} voice yet. You can download it free.",
+    "voiceInstall": "Get the voice"
   },
   "crash": {
     "title": "Oops! Something went wrong",
@@ -344,5 +384,29 @@
     "body": "Your game is saved. Tap “Continue your game” on the home screen to pick it up later.",
     "stay": "Keep playing",
     "go": "Leave"
+  },
+  "voice": {
+    "yourTurn": "Your turn",
+    "turnOf": "{{name}}, your turn",
+    "youCut": "Well done! You cut a token!",
+    "playerCut": "{{name}} cut a token!",
+    "youWereCut": "Oh no! Your token was cut.",
+    "playerWasCut": "Oh no, {{name}}! Your token was cut.",
+    "youHome": "Great! Your token reached home!",
+    "playerHome": "{{name}}, your token reached home!",
+    "threeSixes": "Three sixes. Turn lost.",
+    "ladder": "Up the ladder!",
+    "playerLadder": "{{name}} climbs a ladder!",
+    "snake": "Oh no, a snake!",
+    "playerSnake": "Oh no, {{name}}, a snake!",
+    "languageChosen": "You chose English. Welcome to Chaupal!"
+  },
+  "welcome": {
+    "hello": "Namaste, {{name}}!",
+    "helloNoName": "Namaste!",
+    "first": "Welcome to Chaupal",
+    "back": "Welcome back to Chaupal",
+    "invite": "Shall we play a game?",
+    "skip": "Tap to continue"
   }
 }

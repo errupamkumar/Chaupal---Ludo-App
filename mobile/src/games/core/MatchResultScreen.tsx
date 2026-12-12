@@ -10,6 +10,7 @@ import { BigButton } from '../../core/design/BigButton';
 import { Confetti } from '../../core/design/Confetti';
 import { Screen } from '../../core/design/Screen';
 import { colors, radii, spacing, typography } from '../../core/design/tokens';
+import { useSpokenLine } from '../../core/voice/useVoice';
 import { SEAT_COLORS, type SeatColor } from '../ludo/board/geometry';
 import { winningTeam } from '../ludo/engine/ludo';
 import { finalRanking, matchCleared, offlineMatchStarted } from '../ludo/match/ludoMatchSlice';
@@ -21,6 +22,7 @@ import {
 } from '../snakes/match/snakesMatchSlice';
 import { seatAvatar, seatName } from './names';
 import { newOfflineSeed } from './seed';
+import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Result'>;
 
@@ -41,6 +43,7 @@ export function MatchResultScreen({ navigation, route }: Props) {
   const dispatch = useAppDispatch();
   const tap = useTapSound();
   const { t } = useTranslation();
+  const motion = useMotion();
 
   const match = kind === 'ludo' ? ludo : snakes;
   const ranking = (kind === 'ludo' ? finalRanking(ludo) : snakesRanking(snakes)) ?? [];
@@ -84,6 +87,8 @@ export function MatchResultScreen({ navigation, route }: Props) {
     tap(celebrate ? 'win' : 'lose');
     // Plays once when the result appears.
   }, [tap, celebrate]);
+  // The winner is announced aloud once, after the fanfare starts.
+  useSpokenLine({ text: headline, delayMs: 700 }, 'result');
 
   const playAgain = () => {
     tap();
@@ -123,18 +128,27 @@ export function MatchResultScreen({ navigation, route }: Props) {
   return (
     <View style={styles.fill}>
       <Screen toran>
-        <Animated.View entering={ZoomIn.springify().damping(12)} style={styles.hero}>
-          <View style={[styles.badge, celebrate ? styles.badgeWon : styles.badgeLost]}>
+        {/* Only the trophy zooms: scaling Devanagari text mid-animation garbles it on some phones. */}
+        <View style={styles.hero}>
+          <Animated.View
+            entering={motion(ZoomIn.springify().damping(12))}
+            style={[styles.badge, celebrate ? styles.badgeWon : styles.badgeLost]}
+          >
             <Text style={styles.badgeIcon}>
               {celebrate ? '🏆' : kind === 'snakes' ? '🐍' : '🎲'}
             </Text>
-          </View>
-          <Text style={styles.title}>{t('result.title')}</Text>
-          <Text style={styles.headline} testID="result-headline" accessibilityRole="header">
-            {headline}
-          </Text>
-          <Text style={styles.cheer}>{celebrate ? t('result.cheer') : t('result.tryAgain')}</Text>
-        </Animated.View>
+          </Animated.View>
+          <Animated.View
+            entering={motion(FadeInDown.delay(150).duration(400))}
+            style={styles.heroTexts}
+          >
+            <Text style={styles.title}>{t('result.title')}</Text>
+            <Text style={styles.headline} testID="result-headline" accessibilityRole="header">
+              {headline}
+            </Text>
+            <Text style={styles.cheer}>{celebrate ? t('result.cheer') : t('result.tryAgain')}</Text>
+          </Animated.View>
+        </View>
 
         <View style={styles.ranking}>
           {rows.map((row, index) => {
@@ -142,7 +156,7 @@ export function MatchResultScreen({ navigation, route }: Props) {
             return (
               <Animated.View
                 key={row.player}
-                entering={FadeInDown.delay(250 + index * 120).springify()}
+                entering={motion(FadeInDown.delay(250 + index * 120).springify())}
                 style={[styles.row, first && styles.rowFirst]}
                 accessible
                 accessibilityLabel={`${t('result.place', { place: index + 1 })}: ${row.name}`}
@@ -190,6 +204,7 @@ export function MatchResultScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   hero: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.s },
+  heroTexts: { alignItems: 'center', gap: spacing.xs },
   badge: {
     width: 116,
     height: 116,
