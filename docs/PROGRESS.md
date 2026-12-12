@@ -1,5 +1,7 @@
 # Chaupal — Progress Log
 
+> **Superseded on 2026-12-12.** This log stops at 2026-10-01. Current status, decisions and the release plan live in [PROJECT_STATUS.md](../PROJECT_STATUS.md). Kept for history.
+
 Source of truth: [BRD.md](BRD.md) · Build rules: [BUILD_PROMPT.md](BUILD_PROMPT.md)
 
 ## Status

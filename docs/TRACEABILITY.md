@@ -1,5 +1,7 @@
 # Traceability Matrix
 
+> **Partly stale (2026-12-12).** The requirement → test mapping below was last updated on 2026-10-01. Release 1.0 is offline-only: online items (FR-07…FR-14) are built and tested but hidden in store builds. See [PROJECT_STATUS.md](../PROJECT_STATUS.md) for the current scope.
+
 Every requirement in [BRD.md](BRD.md) and every compliance rule in [BUILD_PROMPT.md](BUILD_PROMPT.md) §2, mapped to the code and tests that prove it. Tests carry the ID as a tag (JUnit `@Tag("FR-07")`, Jest `describe('FR-07 …')`).
 
 Status: **Planned** · **In progress** · **Done** (tests green) · **Deferred** (with reason)
