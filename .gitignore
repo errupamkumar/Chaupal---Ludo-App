@@ -4,6 +4,10 @@
 !.env.example
 *.keystore
 !debug.keystore
+# Upload and signing keys in other formats (docs/RUNBOOK.md uses .p12)
+*.p12
+*.jks
+*.pfx
 google-services.json
 service-account*.json
 
@@ -14,6 +18,8 @@ Thumbs.db
 *.iml
 .vscode/*
 !.vscode/extensions.json
+# Python tool caches (mobile/scripts/*.py)
+__pycache__/
 
 # Backend (Gradle / Java)
 .gradle/
