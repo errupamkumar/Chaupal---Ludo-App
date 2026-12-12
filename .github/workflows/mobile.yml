@@ -45,9 +45,11 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v5
       - run: npm ci
-      - name: Release bundle (AAB)
+      # CI has no upload key, so it builds a test-signed bundle to check that the release build
+      # (R8, resource shrinking) works and fits the size budget. It is never uploaded to Play.
+      - name: Release bundle (AAB, test-signed)
         working-directory: mobile/android
-        run: ./gradlew bundleRelease --no-daemon
+        run: ./gradlew bundleRelease -PchaupalTestSigning=true --no-daemon
       - name: Size budget (NFR-Size)
         run: npm run size:check
       - uses: actions/upload-artifact@v5

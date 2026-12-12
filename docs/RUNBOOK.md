@@ -16,6 +16,49 @@ Metrics: `/actuator/prometheus`. Logs: ECS JSON on stdout, searchable by `trace.
 
 - **realtime-app must run as exactly one replica** until ADR-0008 (match ownership and failover) is implemented (F-05). Restarting it ends all live matches; players see "connection lost" and their matches are gone. Deploy realtime-app outside peak hours.
 
+## Android release signing (P0-4)
+
+Google Play App Signing holds the **app signing key**. We hold only the **upload key**, which signs what we upload. If the upload key is lost, Play support can reset it, so losing it is an inconvenience, not a disaster. It must still never be committed or shared.
+
+**Create the upload key (once, by the owner, on a trusted computer):**
+
+```sh
+keytool -genkeypair -v -storetype PKCS12 -keystore chaupal-upload.p12 \
+  -alias chaupal -keyalg RSA -keysize 4096 -validity 10000
+```
+
+- Use a long random password. Put it in a password manager.
+- Keep `chaupal-upload.p12` **outside** the repository, for example `~/keys/chaupal-upload.p12`.
+- Back up the file and the password **separately**. For example:
+  - the file on an encrypted USB drive and in a private cloud folder;
+  - the password only in the password manager.
+
+**Point the build at it** in `~/.gradle/gradle.properties` (your home folder, never the project's `gradle.properties`):
+
+```properties
+chaupalReleaseStoreFile=/home/you/keys/chaupal-upload.p12
+chaupalReleaseStorePassword=...
+chaupalReleaseKeyAlias=chaupal
+chaupalReleaseKeyPassword=...
+```
+
+CI uses the same names as environment variables:
+
+- `CHAUPAL_RELEASE_STORE_FILE`
+- `CHAUPAL_RELEASE_STORE_PASSWORD`
+- `CHAUPAL_RELEASE_KEY_ALIAS`
+- `CHAUPAL_RELEASE_KEY_PASSWORD`
+
+Store them as encrypted repository secrets. Decode the keystore from a base64 secret at build time.
+
+**Builds:**
+
+| Command (in `mobile/android`) | Result |
+|---|---|
+| `./gradlew bundleRelease -PchaupalVersionCode=N` | Signed AAB for Play. Every upload needs a higher `N`. |
+| `./gradlew assembleRelease` without the key | Fails with instructions, on purpose. |
+| `./gradlew assembleRelease -PchaupalTestSigning=true -PchaupalAbiSplits=true` | Debug-signed test APKs, one per CPU type, for testers' phones. Play rejects these. |
+
 ## Deploy _(to be written with the Helm charts)_
 
 Migrations run first as a pre-deploy job (`CHAUPAL_MIGRATE_ON_START=true` on a one-off api-app pod); apps start with it `false`. Migrations are expand/contract, so the previous release keeps working against the new schema.

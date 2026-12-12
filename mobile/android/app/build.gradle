@@ -72,18 +72,28 @@ def enableProguardInReleaseBuilds = true // R8 + resource shrinking (NFR-Size)
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
-android {
-    ndkVersion rootProject.ext.ndkVersion
-    buildToolsVersion rootProject.ext.buildToolsVersion
-    compileSdk rootProject.ext.compileSdkVersion
+// Release signing (P0-4). The upload key lives outside the repository; its location and
+// passwords come from ~/.gradle/gradle.properties or environment variables (see docs/RUNBOOK.md).
+def releaseStorePath = findProperty('chaupalReleaseStoreFile') ?: System.getenv('CHAUPAL_RELEASE_STORE_FILE')
+// -PchaupalTestSigning=true signs a release build with the debug key, for testers' phones only:
+// Google Play rejects such a build, so it can never be uploaded by mistake.
+def testSigning = (findProperty('chaupalTestSigning') ?: 'false').toString() == 'true'
+// -PchaupalAbiSplits=true also writes one smaller APK per CPU type (for sending to testers).
+def abiSplits = (findProperty('chaupalAbiSplits') ?: 'false').toString() == 'true'
 
-    namespace "com.chaupal.app"
+android {
+    ndkVersion = rootProject.ext.ndkVersion
+    buildToolsVersion = rootProject.ext.buildToolsVersion
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    namespace = "com.chaupal.app"
     defaultConfig {
-        applicationId "com.chaupal.app"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        applicationId = "com.chaupal.app"
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        // Every upload to Play needs a higher versionCode: CI passes -PchaupalVersionCode.
+        versionCode = (findProperty('chaupalVersionCode') ?: '1').toString().toInteger()
+        versionName = (findProperty('chaupalVersionName') ?: '1.0').toString()
         // Game server for this build, e.g. -PchaupalServer=http://192.168.1.5:8080 (empty: default).
         def chaupalServer = (project.findProperty('chaupalServer') ?: '').toString()
         if (!(chaupalServer ==~ /^$|^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/)) {
@@ -92,44 +102,68 @@ android {
         buildConfigField "String", "CHAUPAL_SERVER", "\"${chaupalServer}\""
     }
     buildFeatures {
-        buildConfig true
+        buildConfig = true
+    }
+    splits {
+        abi {
+            enable = abiSplits
+            reset()
+            include "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+            universalApk = true
+        }
     }
     signingConfigs {
         debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            storeFile = file('debug.keystore')
+            storePassword = 'android'
+            keyAlias = 'androiddebugkey'
+            keyPassword = 'android'
         }
-        // The release key lives outside the repository. Its location and passwords come from
-        // ~/.gradle/gradle.properties or environment variables (never committed), see RUNBOOK.
         release {
-            def storePath = findProperty('chaupalReleaseStoreFile') ?: System.getenv('CHAUPAL_RELEASE_STORE_FILE')
-            if (storePath) {
-                storeFile file(storePath)
-                storePassword findProperty('chaupalReleaseStorePassword') ?: System.getenv('CHAUPAL_RELEASE_STORE_PASSWORD')
-                keyAlias findProperty('chaupalReleaseKeyAlias') ?: System.getenv('CHAUPAL_RELEASE_KEY_ALIAS') ?: 'chaupal'
-                keyPassword findProperty('chaupalReleaseKeyPassword') ?: System.getenv('CHAUPAL_RELEASE_KEY_PASSWORD')
+            if (releaseStorePath) {
+                storeFile = file(releaseStorePath)
+                storePassword = findProperty('chaupalReleaseStorePassword') ?: System.getenv('CHAUPAL_RELEASE_STORE_PASSWORD')
+                keyAlias = findProperty('chaupalReleaseKeyAlias') ?: System.getenv('CHAUPAL_RELEASE_KEY_ALIAS') ?: 'chaupal'
+                keyPassword = findProperty('chaupalReleaseKeyPassword') ?: System.getenv('CHAUPAL_RELEASE_KEY_PASSWORD')
             }
         }
     }
     buildTypes {
         debug {
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
         }
         release {
-            // Signed with the release key when it is configured; otherwise with the debug key, which
-            // is fine for local testing but can never be uploaded to the Play Store.
-            signingConfig signingConfigs.release.storeFile ? signingConfigs.release : signingConfigs.debug
+            // The upload key when configured; the debug key only when asked for a test build.
+            // With neither, checkReleaseSigning below stops the build.
+            if (releaseStorePath) {
+                signingConfig = signingConfigs.release
+            } else if (testSigning) {
+                signingConfig = signingConfigs.debug
+            }
             // Plain HTTP only for a home-network build (-PchaupalServer=http://...); store builds
             // talk to TLS endpoints and keep cleartext traffic blocked.
             manifestPlaceholders = [usesCleartextTraffic: (findProperty('chaupalServer') ?: '').toString().startsWith('http://').toString()]
-            minifyEnabled enableProguardInReleaseBuilds
-            shrinkResources enableProguardInReleaseBuilds
+            minifyEnabled = enableProguardInReleaseBuilds
+            shrinkResources = enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 }
+
+// A release build without the upload key fails early with instructions, instead of silently
+// producing a debug-signed or unsigned file.
+def releaseSigned = releaseStorePath != null || testSigning
+tasks.register('checkReleaseSigning') {
+    doLast {
+        if (!releaseSigned) {
+            throw new GradleException(
+                "Release builds need the upload key. Set chaupalReleaseStoreFile and its passwords " +
+                "in ~/.gradle/gradle.properties (or CHAUPAL_RELEASE_* environment variables), see " +
+                "docs/RUNBOOK.md. For a test build that will never go to Play, add -PchaupalTestSigning=true.")
+        }
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'checkReleaseSigning' }
 
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
