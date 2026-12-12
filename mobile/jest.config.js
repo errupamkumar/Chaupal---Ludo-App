@@ -1,6 +1,8 @@
 module.exports = {
   preset: '@react-native/jest-preset',
   setupFiles: ['<rootDir>/jest.setup.js'],
+  // Reanimated 4 + Worklets run their web (JS) implementation under Jest, so screens can render.
+  resolver: 'react-native-reanimated/jest/resolver',
   transformIgnorePatterns: [
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|@shopify/react-native-skia|react-native-.*|@noble/hashes|fast-check|@reduxjs/toolkit|immer|redux|reselect|react-redux|i18next|react-i18next)/)',
   ],

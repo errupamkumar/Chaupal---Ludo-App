@@ -10,6 +10,7 @@ import { Screen } from '../../../core/design/Screen';
 import { BOARD_LOOKS, colors } from '../../../core/design/tokens';
 import { matchRecorded } from '../../../features/profile/profileSlice';
 import { seatAvatar, seatName } from '../../core/names';
+import { useLeaveGuard } from '../../core/useLeaveGuard';
 import type { SeatColor } from '../board/geometry';
 import { partnerOf } from '../engine/ludo';
 import type { LudoState } from '../engine/types';
@@ -73,26 +74,28 @@ export function LudoGameScreen({ navigation }: Props) {
   }, [match.lastEvents, match.controllers, match.mode]);
   useEventSounds(cues);
   useEventVibration(hapticFor(match.lastEvents), match.lastEvents);
+  // Back or 🏠 during a game asks first; the computer waits while the question is open.
+  const guard = useLeaveGuard(game !== null && game.phase !== 'over');
 
   // The computer plays its turn after a short, readable pause.
   useEffect(() => {
-    const move = pendingBotMove(match);
+    const move = guard.paused ? null : pendingBotMove(match);
     if (!move) {
       return undefined;
     }
     const timer = setTimeout(() => dispatch(moveRequested(move)), TIMING.botThinkMs);
     return () => clearTimeout(timer);
-  }, [match, dispatch]);
+  }, [match, dispatch, guard.paused]);
 
   // With only one token to move, the human's move is played automatically.
   useEffect(() => {
-    const move = forcedHumanMove(match);
+    const move = guard.paused ? null : forcedHumanMove(match);
     if (!move) {
       return undefined;
     }
     const timer = setTimeout(() => dispatch(moveRequested(move)), TIMING.forcedMoveMs);
     return () => clearTimeout(timer);
-  }, [match, dispatch]);
+  }, [match, dispatch, guard.paused]);
 
   // At the end: count the match on the profile (once per match) and show the result.
   useEffect(() => {
@@ -110,7 +113,7 @@ export function LudoGameScreen({ navigation }: Props) {
   if (!game) {
     return (
       <Screen>
-        <BigButton icon="🏠" label={t('result.home')} onPress={() => navigation.navigate('Home')} />
+        <BigButton icon="🏠" label={t('result.home')} onPress={() => navigation.popTo('Home')} />
       </Screen>
     );
   }
@@ -121,46 +124,49 @@ export function LudoGameScreen({ navigation }: Props) {
   const instruction = instructionFor(match, game, name);
 
   return (
-    <LudoTable
-      players={game.tokens.map((tokens, player) => {
-        const partner = partnerOf(game.config, player);
-        return {
-          name: name(player),
-          avatar: seatAvatar(match.players, match.controllers, player),
-          color: colorOf(player),
-          seat: game.seats[player] ?? 0,
-          tokens,
-          tag: partner === null ? undefined : `🤝 ${t(`colors.${colorOf(partner)}`)}`,
-        };
-      })}
-      current={game.phase === 'over' ? null : game.current}
-      turnLabel={t('ludo.turn')}
-      board={{
-        game,
-        movableTokens: movableTokensForHuman(match),
-        onTokenPress: token => dispatch(moveRequested({ type: 'move', token })),
-        tokenLabel: (player, token) =>
-          t('ludo.token', { color: t(`colors.${colorOf(player)}`), number: token + 1 }),
-        seatColors,
-        viewerSeat: game.seats[0] ?? 0,
-        look,
-      }}
-      dice={{
-        value: shownDice(game, match.lastRoll),
-        rollKey: match.lastRoll,
-        enabled: currentController(match) === 'human' && game.phase === 'roll',
-        color: currentColor,
-        label: t('ludo.roll'),
-        onRoll: () => dispatch(moveRequested({ type: 'roll' })),
-      }}
-      notice={notice ? t(notice.key) : null}
-      noticeKey={match.moveCount}
-      instruction={t(instruction.key, instruction.params)}
-      leaveLabel={t('ludo.leave')}
-      soundLabel={t('settings.sound')}
-      onLeave={() => navigation.navigate('Home')}
-      accent={currentColor}
-      table={look.table}
-    />
+    <>
+      <LudoTable
+        players={game.tokens.map((tokens, player) => {
+          const partner = partnerOf(game.config, player);
+          return {
+            name: name(player),
+            avatar: seatAvatar(match.players, match.controllers, player),
+            color: colorOf(player),
+            seat: game.seats[player] ?? 0,
+            tokens,
+            tag: partner === null ? undefined : `🤝 ${t(`colors.${colorOf(partner)}`)}`,
+          };
+        })}
+        current={game.phase === 'over' ? null : game.current}
+        turnLabel={t('ludo.turn')}
+        board={{
+          game,
+          movableTokens: movableTokensForHuman(match),
+          onTokenPress: token => dispatch(moveRequested({ type: 'move', token })),
+          tokenLabel: (player, token) =>
+            t('ludo.token', { color: t(`colors.${colorOf(player)}`), number: token + 1 }),
+          seatColors,
+          viewerSeat: game.seats[0] ?? 0,
+          look,
+        }}
+        dice={{
+          value: shownDice(game, match.lastRoll),
+          rollKey: match.lastRoll,
+          enabled: currentController(match) === 'human' && game.phase === 'roll',
+          color: currentColor,
+          label: t('ludo.roll'),
+          onRoll: () => dispatch(moveRequested({ type: 'roll' })),
+        }}
+        notice={notice ? t(notice.key) : null}
+        noticeKey={match.moveCount}
+        instruction={t(instruction.key, instruction.params)}
+        leaveLabel={t('ludo.leave')}
+        soundLabel={t('settings.sound')}
+        onLeave={() => navigation.popTo('Home')}
+        accent={currentColor}
+        table={look.table}
+      />
+      {guard.dialog}
+    </>
   );
 }

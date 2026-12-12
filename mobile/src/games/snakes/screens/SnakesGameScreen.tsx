@@ -9,6 +9,7 @@ import { Screen } from '../../../core/design/Screen';
 import { BOARD_LOOKS, colors } from '../../../core/design/tokens';
 import { matchRecorded } from '../../../features/profile/profileSlice';
 import { seatAvatar, seatName } from '../../core/names';
+import { useLeaveGuard } from '../../core/useLeaveGuard';
 import { SEAT_COLORS } from '../../ludo/board/geometry';
 import { animationMs } from '../board/geometry';
 import { snakesCues, snakesHaptic } from '../match/cues';
@@ -39,8 +40,11 @@ export function SnakesGameScreen({ navigation }: Props) {
   useEventSounds(useMemo(() => snakesCues(match.lastEvents), [match.lastEvents]));
   useEventVibration(snakesHaptic(match.lastEvents), match.lastEvents);
 
+  // Back or 🏠 during a game asks first; the computer waits while the question is open.
+  const guard = useLeaveGuard(game !== null && game.phase !== 'over');
+
   // The computer rolls once the last move has finished animating.
-  const botTurn = currentSnakesController(match) === 'bot';
+  const botTurn = currentSnakesController(match) === 'bot' && !guard.paused;
   useEffect(() => {
     if (!botTurn) {
       return undefined;
@@ -66,7 +70,7 @@ export function SnakesGameScreen({ navigation }: Props) {
   if (!game) {
     return (
       <Screen>
-        <BigButton icon="🏠" label={t('result.home')} onPress={() => navigation.navigate('Home')} />
+        <BigButton icon="🏠" label={t('result.home')} onPress={() => navigation.popTo('Home')} />
       </Screen>
     );
   }
@@ -81,37 +85,42 @@ export function SnakesGameScreen({ navigation }: Props) {
     : t('snakes.yourTurn');
 
   return (
-    <SnakesTable
-      config={game.config}
-      positions={game.positions}
-      players={game.positions.map((square, player) => ({
-        name: name(player),
-        avatar: seatAvatar(match.players, match.controllers, player),
-        color: SEAT_COLORS[player] ?? 'red',
-        square,
-      }))}
-      current={game.phase === 'over' ? null : game.current}
-      lastEvents={match.lastEvents}
-      look={BOARD_LOOKS[theme]}
-      dice={{
-        value: match.lastRoll?.value ?? null,
-        rollKey: match.lastRoll ? match.moveCount : null,
-        enabled: humanTurn,
-        color: colors.seat[SEAT_COLORS[game.current] ?? 'red'],
-        label: t('ludo.roll'),
-        onRoll: () => dispatch(snakesRolled()),
-      }}
-      notice={noticeKey ? `${mover !== undefined ? `${name(mover)}: ` : ''}${t(noticeKey)}` : null}
-      noticeKey={match.moveCount}
-      noticeDelayMs={Math.max(0, settleMs - 300)}
-      instruction={instruction}
-      labels={{
-        leave: t('ludo.leave'),
-        sound: t('settings.sound'),
-        turn: t('ludo.turn'),
-        start: t('snakes.start'),
-      }}
-      onLeave={() => navigation.navigate('Home')}
-    />
+    <>
+      <SnakesTable
+        config={game.config}
+        positions={game.positions}
+        players={game.positions.map((square, player) => ({
+          name: name(player),
+          avatar: seatAvatar(match.players, match.controllers, player),
+          color: SEAT_COLORS[player] ?? 'red',
+          square,
+        }))}
+        current={game.phase === 'over' ? null : game.current}
+        lastEvents={match.lastEvents}
+        look={BOARD_LOOKS[theme]}
+        dice={{
+          value: match.lastRoll?.value ?? null,
+          rollKey: match.lastRoll ? match.moveCount : null,
+          enabled: humanTurn,
+          color: colors.seat[SEAT_COLORS[game.current] ?? 'red'],
+          label: t('ludo.roll'),
+          onRoll: () => dispatch(snakesRolled()),
+        }}
+        notice={
+          noticeKey ? `${mover !== undefined ? `${name(mover)}: ` : ''}${t(noticeKey)}` : null
+        }
+        noticeKey={match.moveCount}
+        noticeDelayMs={Math.max(0, settleMs - 300)}
+        instruction={instruction}
+        labels={{
+          leave: t('ludo.leave'),
+          sound: t('settings.sound'),
+          turn: t('ludo.turn'),
+          start: t('snakes.start'),
+        }}
+        onLeave={() => navigation.popTo('Home')}
+      />
+      {guard.dialog}
+    </>
   );
 }

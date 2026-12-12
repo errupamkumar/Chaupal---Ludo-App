@@ -230,7 +230,7 @@ export function OnlineLobbyScreen({ navigation }: Props) {
           variant="plain"
           onPress={() => {
             service.leave();
-            navigation.navigate('Home');
+            navigation.popTo('Home');
           }}
           testID="online-home"
         />

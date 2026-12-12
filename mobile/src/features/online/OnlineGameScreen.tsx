@@ -117,7 +117,7 @@ export function OnlineGameScreen({ navigation }: Props) {
 
   const leave = () => {
     service.leave();
-    navigation.navigate('Home');
+    navigation.popTo('Home');
   };
   const playAgain = () => {
     tap();

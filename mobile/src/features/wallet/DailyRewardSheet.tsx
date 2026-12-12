@@ -64,7 +64,7 @@ export function DailyRewardSheet({
                   style={[styles.day, done && styles.dayDone, isToday && styles.dayToday]}
                   accessibilityLabel={t('wallet.dailyDay', { day })}
                 >
-                  <Text style={styles.dayIcon}>{done ? '✅' : day === 7 ? '💰' : '💰'}</Text>
+                  <Text style={styles.dayIcon}>{done ? '✅' : day === 7 ? '🎁' : '💰'}</Text>
                   <Text style={styles.dayText}>{day}</Text>
                 </View>
               );

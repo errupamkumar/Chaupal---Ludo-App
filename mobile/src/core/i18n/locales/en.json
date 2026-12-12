@@ -337,5 +337,11 @@
         "body": "You need the exact number to land on 100. If the roll is too big, you stay where you are."
       }
     }
+  },
+  "leave": {
+    "title": "Leave this game?",
+    "body": "Your game is saved. Tap “Continue your game” on the home screen to pick it up later.",
+    "stay": "Keep playing",
+    "go": "Leave"
   }
 }
