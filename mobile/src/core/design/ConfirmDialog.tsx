@@ -47,14 +47,18 @@ export function ConfirmDialog({
       onRequestClose={onStay}
       statusBarTranslucent
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={onStay}
-        accessibilityRole="button"
-        accessibilityLabel={stayLabel}
-      >
+      {/* A tap outside the card means "stay". Not a separate accessible element: screen-reader
+          users have the two buttons, and Back also means "stay". */}
+      <Pressable style={styles.backdrop} onPress={onStay} accessible={false}>
         <Animated.View entering={ZoomIn.springify().damping(15)} style={styles.cardWrap}>
-          <Pressable style={styles.card} onPress={() => undefined} testID={testID}>
+          {/* Catches taps on the card so they don't reach the backdrop. Not accessible itself, or
+              TalkBack would read the card as one element and skip the buttons inside. */}
+          <Pressable
+            style={styles.card}
+            onPress={() => undefined}
+            accessible={false}
+            testID={testID}
+          >
             <Text style={styles.icon}>{icon}</Text>
             <Text style={styles.title} accessibilityRole="header">
               {title}
