@@ -1,6 +1,7 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radii, shade, sizes, spacing, typography } from './tokens';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Chevron } from './Chevron';
+import { colors, fonts, radii, shade, sizes, spacing, typography } from './tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'marigold' | 'leaf' | 'plain';
 
@@ -8,35 +9,51 @@ export interface BigButtonProps {
   readonly label: string;
   /** Short second line, e.g. "2 tokens · 5–8 min". */
   readonly subtitle?: string;
-  /** Icon glyph shown in a round badge: every key action has an icon (NFR-Accessibility). */
+  /** Icon glyph shown in a round disc: every key action has an icon (NFR-Accessibility). */
   readonly icon: string;
   readonly onPress: () => void;
   readonly variant?: ButtonVariant;
   readonly disabled?: boolean;
   readonly testID?: string;
+  /** m: 56 dp, for most screens; l: 76 dp, for the one main action of a screen. */
+  readonly size?: 'm' | 'l';
+  /** The "go on" arrow at the end (off for buttons that stay on the screen, like "Keep playing"). */
+  readonly chevron?: boolean;
+  /** Outer layout, e.g. `{ flex: 1 }` in a row of buttons. */
+  readonly style?: StyleProp<ViewStyle>;
 }
 
-const FACE: Record<ButtonVariant, { face: string; edge: string; ink: string; badge: string }> = {
-  primary: { face: colors.primary, edge: shade.primary, ink: colors.inkOnDark, badge: '#FFFFFF33' },
+const DARK_DISC = 'rgba(255,255,255,0.22)';
+
+const FACE: Record<ButtonVariant, { face: string; edge: string; ink: string; disc: string }> = {
+  primary: { face: colors.primary, edge: shade.primary, ink: colors.inkOnDark, disc: DARK_DISC },
   secondary: {
     face: colors.secondary,
     edge: shade.secondary,
     ink: colors.inkOnDark,
-    badge: '#FFFFFF33',
+    disc: DARK_DISC,
   },
-  marigold: { face: colors.marigold, edge: shade.marigold, ink: colors.ink, badge: '#FFFFFF66' },
-  leaf: { face: colors.leaf, edge: shade.leaf, ink: colors.inkOnDark, badge: '#FFFFFF33' },
+  marigold: {
+    face: colors.marigold,
+    edge: shade.marigold,
+    ink: colors.ink,
+    disc: colors.backgroundDeep,
+  },
+  leaf: { face: colors.leaf, edge: shade.leaf, ink: colors.inkOnDark, disc: DARK_DISC },
   plain: {
     face: colors.surface,
-    edge: colors.border,
+    edge: colors.backgroundDeep,
     ink: colors.ink,
-    badge: colors.backgroundDeep,
+    disc: colors.backgroundDeep,
   },
 };
 
 /**
- * A large, tactile, icon-first button for one-handed play by low-literacy players. The face sits on
- * a darker edge and presses down into it, like a physical key.
+ * A large, tactile, icon-first button for one-handed play by low-literacy players: a coloured
+ * face with a 2.5 dp ink outline on a 6 dp darker edge. Pressed, the face sinks 5 dp into the
+ * edge like a physical key. The text block takes all the free width and may wrap to two lines
+ * (Hindi and Bhojpuri), and the drawn chevron sits centred at the end, so they never collide.
+ * Text never scales: only the face moves.
  */
 export function BigButton({
   label,
@@ -46,8 +63,12 @@ export function BigButton({
   variant = 'primary',
   disabled = false,
   testID,
+  size = 'm',
+  chevron = true,
+  style,
 }: BigButtonProps) {
   const palette = FACE[variant];
+  const large = size === 'l';
   return (
     <Pressable
       accessibilityRole="button"
@@ -56,63 +77,93 @@ export function BigButton({
       disabled={disabled}
       onPress={onPress}
       testID={testID}
-      style={[styles.edge, { backgroundColor: palette.edge }, disabled && styles.disabled]}
+      style={[styles.root, disabled && styles.disabled, style]}
     >
       {({ pressed }) => (
-        <View
-          style={[
-            styles.face,
-            {
-              backgroundColor: palette.face,
-              transform: [{ translateY: pressed ? 0 : -sizes.buttonDepth }],
-            },
-          ]}
-        >
-          <View style={[styles.badge, { backgroundColor: palette.badge }]}>
-            <Text style={styles.icon}>{icon}</Text>
-          </View>
-          <View style={styles.texts}>
-            <Text style={[styles.label, { color: palette.ink }]} numberOfLines={2}>
-              {label}
-            </Text>
-            {subtitle ? (
-              <Text style={[styles.subtitle, { color: palette.ink }]} numberOfLines={2}>
-                {subtitle}
+        <>
+          <View style={[styles.edge, { backgroundColor: palette.edge }]} />
+          <View
+            style={[
+              styles.face,
+              large ? styles.faceLarge : null,
+              {
+                backgroundColor: palette.face,
+                transform: [{ translateY: pressed ? sizes.pressDepth : 0 }],
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.disc,
+                large ? styles.discLarge : null,
+                { backgroundColor: palette.disc },
+              ]}
+            >
+              <Text style={large ? styles.iconLarge : styles.icon}>{icon}</Text>
+            </View>
+            <View style={styles.texts}>
+              <Text
+                style={[large ? styles.labelLarge : styles.label, { color: palette.ink }]}
+                numberOfLines={2}
+              >
+                {label}
               </Text>
-            ) : null}
+              {subtitle ? (
+                <Text
+                  style={[large ? styles.subtitleLarge : styles.subtitle, { color: palette.ink }]}
+                  numberOfLines={2}
+                >
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+            {chevron ? <Chevron color={palette.ink} /> : null}
           </View>
-        </View>
+        </>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  edge: {
-    borderRadius: radii.l,
-    marginTop: sizes.buttonDepth,
-  },
+  root: { paddingBottom: sizes.buttonDepth },
   disabled: { opacity: 0.45 },
-  face: {
-    minHeight: sizes.bigButtonHeight,
-    borderRadius: radii.l,
-    borderWidth: 2.5,
+  edge: {
+    position: 'absolute',
+    top: sizes.buttonDepth,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderRadius: radii.button,
+    borderWidth: sizes.outline,
     borderColor: colors.border,
-    paddingHorizontal: spacing.m,
-    paddingVertical: spacing.s,
+  },
+  face: {
+    minHeight: sizes.buttonHeight,
+    borderRadius: radii.button,
+    borderWidth: sizes.outline,
+    borderColor: colors.border,
+    paddingLeft: 10,
+    paddingRight: spacing.m - 4,
+    paddingVertical: 6,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.m,
+    gap: 12,
   },
-  badge: {
-    width: 52,
-    height: 52,
+  faceLarge: { minHeight: sizes.bigButtonHeight, paddingLeft: spacing.m - 4, gap: spacing.m },
+  disc: {
+    width: 42,
+    height: 42,
     borderRadius: radii.round,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: { fontSize: 28 },
-  texts: { flex: 1 },
-  label: { ...typography.button },
-  subtitle: { ...typography.caption, opacity: 0.9 },
+  discLarge: { width: 52, height: 52 },
+  icon: { fontSize: 21, lineHeight: 28 },
+  iconLarge: { fontSize: 27, lineHeight: 36 },
+  texts: { flex: 1, minWidth: 0 },
+  label: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
+  labelLarge: { ...typography.button },
+  subtitle: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, opacity: 0.88 },
+  subtitleLarge: { ...typography.caption, opacity: 0.9 },
 });

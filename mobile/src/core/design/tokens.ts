@@ -34,8 +34,43 @@ export const colors = {
     yellow: '#9A6B00',
     blue: '#123A75',
   },
+  /** Light and deep ends of each seat's gradient (standing pawns, mini boards). */
+  seatLight: {
+    red: '#FF8A7A',
+    green: '#7BD17F',
+    yellow: '#FFDC70',
+    blue: '#7DB0F5',
+  },
+  seatDeep: {
+    red: '#8E1C1C',
+    green: '#174D1A',
+    yellow: '#A87400',
+    blue: '#0F3A7A',
+  },
   highlight: '#FFE14D',
   danger: '#C62828',
+  /** The 3D edge under a white dice. */
+  diceEdge: '#D9C7A5',
+  /** Evening sky of the Home hero, the welcome and the game tables (top to horizon). */
+  sky: {
+    top: '#1E2560',
+    middle: '#3B2366',
+    low: '#8E2A44',
+    horizon: '#D9622B',
+    /** Bottom of the game table, where the sky has not reached the sunset yet. */
+    table: '#4A2350',
+  },
+  /**
+   * "Glass-lite" on the dark sky: a semi-transparent white fill, a light edge and a thin inner
+   * highlight. Never a live blur (too heavy for 2 GB phones).
+   */
+  glass: {
+    fillTop: 'rgba(255,255,255,0.18)',
+    fillBottom: 'rgba(255,255,255,0.06)',
+    edge: 'rgba(255,255,255,0.35)',
+    shine: 'rgba(255,255,255,0.45)',
+    activeFill: 'rgba(255,225,77,0.25)',
+  },
 } as const;
 
 export const fonts = {
@@ -47,13 +82,23 @@ export const fonts = {
 
 export const spacing = { xs: 4, s: 8, m: 16, l: 24, xl: 32 } as const;
 
-export const radii = { s: 10, m: 16, l: 22, round: 999 } as const;
+/** Corners: 16 for cards and rows, 20 for buttons, 22 for big panels; pills are fully round. */
+export const radii = { s: 10, m: 16, button: 20, l: 22, round: 999 } as const;
 
 export const sizes = {
   minTouch: 48,
+  /** Main buttons are 56–76 dp tall. */
+  buttonHeight: 56,
   bigButtonHeight: 76,
   dice: 92,
+  /** The player's own dice in a table dock, and everyone else's. */
+  diceMine: 76,
+  diceOther: 58,
+  /** The darker edge under every 3D button, and how far the face sinks when pressed. */
   buttonDepth: 6,
+  pressDepth: 5,
+  /** Ink outline of buttons, cards and tiles. */
+  outline: 2.5,
 } as const;
 
 /** Text styles. Custom fonts carry their own weight, so no fontWeight is set (Android). */
@@ -64,6 +109,14 @@ export const typography = {
   body: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 26 },
   caption: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
   button: { fontFamily: fonts.bold, fontSize: 19, lineHeight: 28 },
+  /** The चौपाल wordmark when it is set as text. */
+  wordmark: { fontFamily: fonts.extrabold, fontSize: 48, lineHeight: 64 },
+  /** The welcome greeting ("नमस्ते, रमेश!"). */
+  greeting: { fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 56 },
+  /** Tile titles and setting rows. */
+  label: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22 },
+  /** The short line under a tile title (12 SemiBold, full opacity). */
+  small: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
 } as const;
 
 /** A darker shade for 3D button edges and shadows. */
