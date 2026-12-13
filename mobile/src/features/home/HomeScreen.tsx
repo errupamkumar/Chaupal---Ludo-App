@@ -24,18 +24,17 @@ import { useMotion } from '../../core/design/motion';
 import { CONTENT_MAX_WIDTH } from '../../core/design/Screen';
 import { Toast } from '../../core/design/Toast';
 import { colors, fonts, radii, sizes, spacing, tileColors } from '../../core/design/tokens';
-import { WifiOff } from '../../core/design/WifiOff';
 import { ONLINE_AVAILABLE } from '../../core/network/endpoints';
 import type { PlayMode } from '../../games/core/players';
 import { isTerminal } from '../../games/ludo/engine/ludo';
 import { isTerminal as isSnakesOver } from '../../games/snakes/engine/snakes';
-import { levelOf, levelProgress } from '../profile/profileSlice';
+import { levelOf } from '../profile/profileSlice';
 import type { LastSetup } from '../setup/lastSetup';
 import { launchMatch } from '../setup/launchMatch';
 import { DailyRewardSheet } from '../wallet/DailyRewardSheet';
 import { useWallet } from '../wallet/useWallet';
 import { HomeHero } from './HomeHero';
-import { heroHeight, heroLayout } from './heroLayout';
+import { heroHeight } from './heroLayout';
 import { homeButton, winsToNextLevel } from './homeState';
 import { SKY } from './sky';
 import { isWelcomePending, markWelcomed } from './welcome';
@@ -58,11 +57,24 @@ function Ladder() {
   );
 }
 
+/** Phones at least this tall (dp, inside the system bars) get the roomy Home. */
+const ROOMY_HEIGHT = 700;
+
+/** The small picture of a saved or last game's mode, beside "Continue" and "Again". */
+function modePicture(game: 'ludo' | 'snakes', mode: PlayMode, team: boolean): string {
+  if (game === 'snakes') {
+    return '🐍';
+  }
+  return team ? '👫' : mode === 'computer' ? '🤖' : '👨‍👩‍👧';
+}
+
 /**
- * Home (redesign round 2): the evening-sky hero with the emblem, then one wide button chosen from
- * saved data (learn / continue / play again), the four offline ways to play under a "No internet
- * needed" sign, online as a locked "coming soon" row, and the language and how-to-play chips.
- * A welcome greets a returning player once each time the app opens.
+ * Home (redesign round 2, icon-first): the evening-sky hero with the emblem and round buttons for
+ * profile, language, help and settings; then one wide button chosen from saved data (learn /
+ * continue / play again), two big tiles (computer, family) and three small ones (team, snakes, and
+ * online as the one "coming soon" tile). Buttons carry a picture and one short word; the full
+ * sentence is for the screen reader. A welcome greets a returning player once each time the app
+ * opens.
  */
 export function HomeScreen({ navigation }: Props) {
   const { t } = useTranslation();
@@ -110,7 +122,7 @@ export function HomeScreen({ navigation }: Props) {
 
   const width = Math.min(window.width - insets.left - insets.right, CONTENT_MAX_WIDTH);
   const hero = heroHeight(window.height - insets.top);
-  const layout = heroLayout(width, hero);
+  const roomy = window.height - insets.top - insets.bottom >= ROOMY_HEIGHT;
 
   const go = (action: () => void) => () => {
     tap();
@@ -152,8 +164,8 @@ export function HomeScreen({ navigation }: Props) {
     {
       key: 'online',
       icon: '🌐',
-      title: t('home.online'),
-      subtitle: t('home.onlineSub'),
+      title: t('home.tile.online'),
+      a11yLabel: `${t('home.online')}. ${t('home.onlineSub')}`,
       ...tileColors.online,
       onPress: () => navigation.navigate('QuickMatch'),
     },
@@ -161,7 +173,7 @@ export function HomeScreen({ navigation }: Props) {
       key: 'friends',
       icon: '🔑',
       title: t('home.friends'),
-      subtitle: t('home.friendsSub'),
+      a11yLabel: `${t('home.friends')}. ${t('home.friendsSub')}`,
       ...tileColors.friends,
       onPress: () => navigation.navigate('OnlineLobby'),
     },
@@ -169,50 +181,48 @@ export function HomeScreen({ navigation }: Props) {
 
   const bar = (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${t('home.profile')}: ${name || t('ludo.you')}, ${t('home.level', {
-          level,
-        })}`}
-        onPress={go(() => navigation.navigate('Profile'))}
-        style={({ pressed }) => [
-          styles.pill,
-          { maxWidth: layout.pillMax },
-          pressed && styles.pressed,
-        ]}
-        testID="open-profile"
-      >
-        <Avatar emoji={profile.avatar} size={40} level={level} />
-        <View style={styles.pillTexts}>
-          <Text style={styles.pillName} numberOfLines={1}>
-            {name || t('ludo.you')}
-          </Text>
-          <View style={styles.pillRow}>
-            <View style={styles.xpTrack}>
-              <View
-                style={[
-                  styles.xpFill,
-                  { width: `${Math.round(levelProgress(profile.xp) * 100)}%` },
-                ]}
-              />
-            </View>
-            <Text style={styles.pillSmall} numberOfLines={2}>
-              {t(wins === 1 ? 'home.winToLevel' : 'home.winsToLevel', {
-                count: wins,
-                level: level + 1,
-              })}
-            </Text>
-          </View>
-        </View>
-      </Pressable>
-      <IconButton
-        icon="⚙️"
-        label={t('home.settings')}
-        onPress={go(() => navigation.navigate('Settings'))}
-        testID="open-settings"
-        size={sizes.minTouch}
-        tone="sky"
-      />
+      <View style={styles.barSide}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t('home.profile')}: ${name || t('ludo.you')}, ${t('home.level', {
+            level,
+          })}, ${t(wins === 1 ? 'home.winToLevel' : 'home.winsToLevel', {
+            count: wins,
+            level: level + 1,
+          })}`}
+          onPress={go(() => navigation.navigate('Profile'))}
+          style={({ pressed }) => [styles.face, pressed && styles.pressed]}
+          testID="open-profile"
+        >
+          <Avatar emoji={profile.avatar} size={40} level={level} />
+        </Pressable>
+        <IconButton
+          icon="अA"
+          label={t('home.changeLanguage')}
+          onPress={go(() => navigation.navigate('Language'))}
+          testID="change-language"
+          size={sizes.minTouch}
+          tone="sky"
+        />
+      </View>
+      <View style={styles.barSide}>
+        <IconButton
+          icon="❓"
+          label={t('home.howToPlay')}
+          onPress={openRules}
+          testID="how-to-play"
+          size={sizes.minTouch}
+          tone="sky"
+        />
+        <IconButton
+          icon="⚙️"
+          label={t('home.settings')}
+          onPress={go(() => navigation.navigate('Settings'))}
+          testID="open-settings"
+          size={sizes.minTouch}
+          tone="sky"
+        />
+      </View>
     </>
   );
 
@@ -238,17 +248,20 @@ export function HomeScreen({ navigation }: Props) {
         </View>
 
         <View style={[styles.body, styles.column]}>
-          <Animated.View entering={motion(FadeIn.delay(150).duration(400))}>
-            <Text style={styles.question} accessibilityRole="header">
-              {t('home.question')}
-            </Text>
-          </Animated.View>
+          {roomy ? (
+            <Animated.View entering={motion(FadeIn.delay(150).duration(400))}>
+              <Text style={styles.question} accessibilityRole="header">
+                {t('home.question')}
+              </Text>
+            </Animated.View>
+          ) : null}
 
           {state === 'learn' ? (
             <BigButton
               icon="🎓"
-              label={t('home.learn')}
-              subtitle={t('home.learnSub')}
+              label={t('home.btn.learn')}
+              a11yLabel={t('home.learn')}
+              size={roomy ? 'l' : 'm'}
               variant="secondary"
               onPress={openRules}
               testID="learn"
@@ -257,11 +270,13 @@ export function HomeScreen({ navigation }: Props) {
           {state === 'continue' && canResumeLudo ? (
             <BigButton
               icon="▶️"
-              label={t('home.resume')}
-              subtitle={t('home.savedLine', {
+              label={t('home.btn.continue')}
+              a11yLabel={`${t('home.resume')}. ${t('home.savedLine', {
                 game: gameName('ludo'),
                 mode: modeName(ludo.mode, ludo.game?.config.teams ?? false),
-              })}
+              })}`}
+              extraIcon={modePicture('ludo', ludo.mode, ludo.game?.config.teams ?? false)}
+              size={roomy ? 'l' : 'm'}
               variant="marigold"
               onPress={go(() => navigation.navigate('LudoGame'))}
               testID="resume"
@@ -270,11 +285,13 @@ export function HomeScreen({ navigation }: Props) {
           {state === 'continue' && canResumeSnakes ? (
             <BigButton
               icon="▶️"
-              label={t('home.resume')}
-              subtitle={t('home.savedLine', {
+              label={t('home.btn.continue')}
+              a11yLabel={`${t('home.resume')}. ${t('home.savedLine', {
                 game: gameName('snakes'),
                 mode: modeName(snakes.mode, false),
-              })}
+              })}`}
+              extraIcon={modePicture('snakes', snakes.mode, false)}
+              size={roomy ? 'l' : 'm'}
               variant="marigold"
               onPress={go(() => navigation.navigate('SnakesGame'))}
               testID="resume-snakes"
@@ -283,8 +300,20 @@ export function HomeScreen({ navigation }: Props) {
           {state === 'playAgain' ? (
             <BigButton
               icon="🔁"
-              label={t('home.playAgain')}
-              subtitle={profile.lastSetup ? againLine(profile.lastSetup) : t('home.playAgainSub')}
+              label={t('home.btn.again')}
+              a11yLabel={`${t('home.playAgain')}. ${
+                profile.lastSetup ? againLine(profile.lastSetup) : t('home.playAgainSub')
+              }`}
+              extraIcon={
+                profile.lastSetup
+                  ? modePicture(
+                      profile.lastSetup.game,
+                      profile.lastSetup.mode,
+                      profile.lastSetup.game === 'ludo' && profile.lastSetup.variant === 'team',
+                    )
+                  : undefined
+              }
+              size={roomy ? 'l' : 'm'}
               variant="marigold"
               onPress={playAgain}
               testID="play-again-home"
@@ -333,7 +362,8 @@ export function HomeScreen({ navigation }: Props) {
                     key={tile.key}
                     icon={tile.icon}
                     title={tile.title}
-                    subtitle={tile.subtitle}
+                    a11yLabel={tile.a11yLabel}
+                    dense={!roomy}
                     face={tile.face}
                     edge={tile.edge}
                     onPress={go(tile.onPress)}
@@ -344,22 +374,15 @@ export function HomeScreen({ navigation }: Props) {
             </>
           ) : null}
 
-          <View style={styles.offline} accessibilityRole="header">
-            <View style={styles.offlinePill}>
-              <WifiOff size={18} />
-              <Text style={styles.offlinePillText}>{t('home.noInternet')}</Text>
-            </View>
-            <Text style={styles.offlineText}>{t('home.onThisPhone')}</Text>
-          </View>
-
           <Animated.View
             entering={motion(FadeInDown.delay(200).springify().damping(15))}
             style={styles.row}
           >
             <ModeTile
               icon="📱🤖"
-              title={t('home.computer')}
-              subtitle={t('home.computerSub')}
+              title={t('home.tile.computer')}
+              a11yLabel={`${t('home.computer')}. ${t('home.computerSub')}`}
+              dense={!roomy}
               face={colors.seat.red}
               edge={colors.seatDark.red}
               onPress={go(() => navigation.navigate('Setup', { game: 'ludo', mode: 'computer' }))}
@@ -367,8 +390,9 @@ export function HomeScreen({ navigation }: Props) {
             />
             <ModeTile
               icon="👨‍👩‍👧"
-              title={t('home.local')}
-              subtitle={t('home.localSub')}
+              title={t('home.tile.family')}
+              a11yLabel={`${t('home.local')}. ${t('home.localSub')}`}
+              dense={!roomy}
               face={colors.seat.green}
               edge={colors.seatDark.green}
               onPress={go(() => navigation.navigate('Setup', { game: 'ludo', mode: 'local' }))}
@@ -381,8 +405,10 @@ export function HomeScreen({ navigation }: Props) {
           >
             <ModeTile
               icon="👫🤝"
-              title={t('home.team')}
-              subtitle={t('home.teamSub')}
+              title={t('home.tile.team')}
+              a11yLabel={`${t('home.team')}. ${t('home.teamSub')}`}
+              size="compact"
+              dense={!roomy}
               face={colors.seat.blue}
               edge={colors.seatDark.blue}
               badge={t('home.badgeTeam')}
@@ -398,8 +424,10 @@ export function HomeScreen({ navigation }: Props) {
                   <Ladder />
                 </>
               }
-              title={t('home.snakes')}
-              subtitle={t('home.snakesSub')}
+              title={t('home.tile.snakes')}
+              a11yLabel={`${t('home.snakes')}. ${t('home.snakesSub')}`}
+              size="compact"
+              dense={!roomy}
               face={colors.seat.yellow}
               edge={colors.seatDark.yellow}
               ink={colors.ink}
@@ -407,52 +435,22 @@ export function HomeScreen({ navigation }: Props) {
               onPress={go(() => navigation.navigate('Setup', { game: 'snakes', mode: 'computer' }))}
               testID="mode-snakes"
             />
+            {ONLINE_AVAILABLE ? null : (
+              <ModeTile
+                icon="🌐"
+                title={t('home.tile.online')}
+                a11yLabel={`${t('home.onlineSoon')}. ${t('home.onlineSoonSub')}`}
+                face={colors.secondary}
+                edge={colors.secondaryDark}
+                badge={`🔒 ${t('home.soon')}`}
+                size="compact"
+                dense={!roomy}
+                soon
+                onPress={onlineSoon}
+                testID="online-soon"
+              />
+            )}
           </Animated.View>
-
-          {ONLINE_AVAILABLE ? null : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t('home.onlineSoon')}. ${t('home.onlineSoonSub')}`}
-              accessibilityState={{ disabled: true }}
-              onPress={onlineSoon}
-              style={({ pressed }) => [styles.soonRow, pressed && styles.pressed]}
-              testID="online-soon"
-            >
-              <View style={styles.globe}>
-                <Text style={styles.globeIcon}>🌐</Text>
-              </View>
-              <View style={styles.soonTexts}>
-                <Text style={styles.soonTitle}>{t('home.onlineSoon')}</Text>
-                <Text style={styles.soonSub}>{t('home.onlineSoonSub')}</Text>
-              </View>
-              <View style={styles.lock}>
-                <Text style={styles.lockText}>🔒 {t('home.soon')}</Text>
-              </View>
-            </Pressable>
-          )}
-
-          <View style={styles.footer}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('home.changeLanguage')}
-              onPress={go(() => navigation.navigate('Language'))}
-              style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-              testID="change-language"
-            >
-              <Text style={styles.chipIcon}>🗣️</Text>
-              <Text style={styles.chipText}>{t('home.languageChip')}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('home.howToPlay')}
-              onPress={openRules}
-              style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-              testID="how-to-play"
-            >
-              <Text style={styles.chipIcon}>❓</Text>
-              <Text style={styles.chipText}>{t('home.howToPlay')}</Text>
-            </Pressable>
-          </View>
         </View>
       </ScrollView>
 
@@ -471,44 +469,22 @@ export function HomeScreen({ navigation }: Props) {
   );
 }
 
-const PARCHMENT = colors.background;
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   statusSky: { backgroundColor: SKY.top },
   column: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' },
-  pill: {
-    flexShrink: 1,
-    flexDirection: 'row',
+  barSide: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
+  // The profile button: the avatar with its level, on a marigold ring.
+  face: {
+    width: sizes.minTouch,
+    height: sizes.minTouch,
     alignItems: 'center',
-    gap: spacing.s,
-    minHeight: sizes.minTouch,
-    paddingVertical: 3,
-    paddingLeft: 3,
-    paddingRight: 12,
+    justifyContent: 'center',
     borderRadius: radii.round,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,244,222,0.47)',
+    borderWidth: 2,
+    borderColor: colors.marigold,
     backgroundColor: colors.secondaryDark,
   },
-  pillTexts: { flexShrink: 1, gap: 2 },
-  pillName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: PARCHMENT },
-  pillRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  pillSmall: {
-    flexShrink: 1,
-    fontFamily: fonts.semibold,
-    fontSize: 10,
-    lineHeight: 13,
-    color: PARCHMENT,
-  },
-  xpTrack: {
-    width: 34,
-    height: 6,
-    borderRadius: radii.round,
-    backgroundColor: 'rgba(255,244,222,0.25)',
-    overflow: 'hidden',
-  },
-  xpFill: { height: 6, borderRadius: radii.round, backgroundColor: colors.marigold },
   pressed: { opacity: 0.85 },
   body: { paddingHorizontal: spacing.m, paddingTop: GAP + 2, gap: GAP },
   question: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.ink },
@@ -539,25 +515,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.surface,
   },
-  offline: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    columnGap: spacing.s,
-    rowGap: spacing.xs,
-  },
-  offlinePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 4,
-    paddingLeft: spacing.s,
-    paddingRight: 12,
-    borderRadius: radii.round,
-    backgroundColor: colors.leaf,
-  },
-  offlinePillText: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 18, color: '#FFFFFF' },
-  offlineText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.leafDark },
   row: { flexDirection: 'row', gap: GAP, alignItems: 'stretch' },
   // Room for the badges that sit on the second row's top edge.
   secondRow: { marginTop: 4 },
@@ -582,58 +539,4 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: '#D9894A',
   },
-  soonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: GAP,
-    minHeight: sizes.minTouch + 4,
-    paddingVertical: 6,
-    paddingLeft: spacing.s,
-    paddingRight: 12,
-    borderRadius: radii.m,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(107,84,68,0.6)',
-    backgroundColor: colors.backgroundDeep,
-  },
-  globe: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.secondary,
-  },
-  globeIcon: { fontSize: 19, lineHeight: 26 },
-  soonTexts: { flex: 1 },
-  soonTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: colors.ink },
-  soonSub: { fontFamily: fonts.semibold, fontSize: 11.5, lineHeight: 16, color: colors.inkMuted },
-  lock: {
-    paddingHorizontal: spacing.s,
-    paddingVertical: 4,
-    borderRadius: radii.round,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  lockText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 15, color: colors.ink },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: spacing.s,
-  },
-  chip: {
-    minHeight: sizes.minTouch,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    borderRadius: radii.round,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  chipIcon: { fontSize: 16, lineHeight: 22 },
-  chipText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.ink },
 });

@@ -51,6 +51,8 @@ export const colors = {
   danger: '#C62828',
   /** The 3D edge under a white dice. */
   diceEdge: '#D9C7A5',
+  /** "Coming soon" tiles: parchment face, pale edge, muted ink (one look for every locked item). */
+  soon: { face: '#FBE6BF', edge: '#D9C7A5', ink: '#6B5444' },
   /** Evening sky of the Home hero, the welcome and the game tables (top to horizon). */
   sky: {
     top: '#1E2560',

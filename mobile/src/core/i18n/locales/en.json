@@ -38,7 +38,6 @@
     "badgeTeam": "2 vs 2",
     "badgeNew": "NEW",
     "learn": "New here? Learn in 1 minute",
-    "learnSub": "Pictures and voice show you how",
     "howToPlay": "How to play",
     "ludo": "Ludo",
     "family": "Family",
@@ -49,13 +48,22 @@
     "winsToLevel": "{{count}} wins to Lv {{level}}",
     "winToLevel": "{{count}} win to Lv {{level}}",
     "emblemSub": "Chaupal · Ludo",
-    "noInternet": "No internet needed",
-    "onThisPhone": "Play on this phone",
     "onlineSoon": "Online · friends far away",
     "onlineSoonSub": "Needs internet · coming soon",
     "soon": "Soon",
     "onlineToast": "🌐 Online play comes in a later update",
-    "languageChip": "भाषा · Language"
+    "tile": {
+      "computer": "Computer",
+      "family": "Family",
+      "team": "Team",
+      "snakes": "Snakes",
+      "online": "Online"
+    },
+    "btn": {
+      "learn": "Learn",
+      "continue": "Continue",
+      "again": "Again"
+    }
   },
   "ludo": {
     "you": "You",

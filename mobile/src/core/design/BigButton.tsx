@@ -21,6 +21,10 @@ export interface BigButtonProps {
   readonly chevron?: boolean;
   /** Outer layout, e.g. `{ flex: 1 }` in a row of buttons. */
   readonly style?: StyleProp<ViewStyle>;
+  /** A second, smaller picture after the label, e.g. the saved game's mode (🤖, 🐍). */
+  readonly extraIcon?: string;
+  /** What a screen reader says, when it should say more than the short label. */
+  readonly a11yLabel?: string;
 }
 
 const DARK_DISC = 'rgba(255,255,255,0.22)';
@@ -66,13 +70,15 @@ export function BigButton({
   size = 'm',
   chevron = true,
   style,
+  extraIcon,
+  a11yLabel,
 }: BigButtonProps) {
   const palette = FACE[variant];
   const large = size === 'l';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${label}. ${subtitle}` : label}
+      accessibilityLabel={a11yLabel ?? (subtitle ? `${label}. ${subtitle}` : label)}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -117,6 +123,11 @@ export function BigButton({
                 </Text>
               ) : null}
             </View>
+            {extraIcon ? (
+              <View style={[styles.extra, { backgroundColor: palette.disc }]}>
+                <Text style={styles.extraIcon}>{extraIcon}</Text>
+              </View>
+            ) : null}
             {chevron ? <Chevron color={palette.ink} /> : null}
           </View>
         </>
@@ -162,6 +173,14 @@ const styles = StyleSheet.create({
   icon: { fontSize: 21, lineHeight: 28 },
   iconLarge: { fontSize: 27, lineHeight: 36 },
   texts: { flex: 1, minWidth: 0 },
+  extra: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  extraIcon: { fontSize: 19, lineHeight: 26 },
   label: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
   labelLarge: { ...typography.button },
   subtitle: { fontFamily: fonts.medium, fontSize: 12.5, lineHeight: 17, opacity: 0.88 },

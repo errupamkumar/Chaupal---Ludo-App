@@ -38,7 +38,6 @@
     "badgeTeam": "2 बनाम 2",
     "badgeNew": "नया",
     "learn": "नया बानी? 1 मिनट में सीखीं",
-    "learnSub": "चित्र आ आवाज से सीखीं",
     "howToPlay": "कइसे खेलीं",
     "ludo": "लूडो",
     "family": "परिवार",
@@ -49,13 +48,22 @@
     "winsToLevel": "लेवल {{level}} ले {{count}} जीत",
     "winToLevel": "लेवल {{level}} ले {{count}} जीत",
     "emblemSub": "चौपाल · लूडो",
-    "noInternet": "इंटरनेट के जरूरत ना",
-    "onThisPhone": "एही फोन पर खेलीं",
     "onlineSoon": "ऑनलाइन · दूर के संगी",
     "onlineSoonSub": "इंटरनेट चाहीं · जल्दिए आई",
     "soon": "जल्दिए",
     "onlineToast": "🌐 ऑनलाइन खेल अगिला अपडेट में आई",
-    "languageChip": "भाषा · Language"
+    "tile": {
+      "computer": "कंप्यूटर",
+      "family": "परिवार",
+      "team": "टीम",
+      "snakes": "साँप-सीढ़ी",
+      "online": "ऑनलाइन"
+    },
+    "btn": {
+      "learn": "सीखीं",
+      "continue": "आगे खेलीं",
+      "again": "फेर से"
+    }
   },
   "ludo": {
     "you": "रउआ",

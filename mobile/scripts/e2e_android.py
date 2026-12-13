@@ -199,8 +199,8 @@ def main() -> int:
     d.tap("^English$")
 
     step("home: offline games only, with How to play for a new player")
-    d.wait_for("vs Computer")
-    for absent in ("Play Online", "Play with Friends", "Leaderboard"):
+    d.wait_for("^Play with Computer")
+    for absent in ("Play Online", "Play with Friends", "Leaderboard", "No internet needed"):
         assert d.find(absent) is None, f"'{absent}' must not show in the store build"
     d.wait_for("New here\\? Learn in 1 minute")
     d.screenshot("home")
@@ -210,13 +210,13 @@ def main() -> int:
     d.wait_for("Roll a 6 to come out")
     d.screenshot("how-to-play")
     d.back()
-    d.wait_for("vs Computer")
+    d.wait_for("^Play with Computer")
     d.scroll_to("^How to play$")
     d.screenshot("home-footer")
     d.shell("input swipe 540 700 540 1500 400")
 
     step("set up a quick game against the computer, one question per screen")
-    d.tap("^vs Computer")
+    d.tap("^Play with Computer")
     d.wait_for("^How many computers\\?$")
     d.screenshot("setup-players")
     d.tap("^1 computer")  # a tapped answer moves on by itself

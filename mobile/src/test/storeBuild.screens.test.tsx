@@ -61,7 +61,9 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
     await press('language-hi');
     expect(store.getState().settings.language).toBe('hi');
     expect(nav.getCurrentRoute()?.name).toBe('Home');
-    expect(screen.getAllByText('कैसे खेलें').length).toBeGreaterThan(0);
+    // Home buttons are icon-first: "How to play" is the ❓ button's label, the tiles show one word.
+    expect(screen.getByLabelText('कैसे खेलें')).toBeTruthy();
+    expect(screen.getByText('परिवार')).toBeTruthy();
   });
 
   // The owner removed all voice (2026-12-13): choosing a language is silent.
@@ -119,10 +121,18 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
     expect(store.getState().snakesMatch.players).toHaveLength(3);
   });
 
-  it('shows online only as a locked "coming soon" row with a message (release 1.0)', async () => {
+  it('shows online only as a locked "coming soon" tile with a message (release 1.0)', async () => {
     jest.useFakeTimers();
     try {
       const { nav } = await renderApp();
+      // Same form as the other mode tiles, marked as not playable yet; no offline sign any more.
+      expect(screen.getByTestId('online-soon').props.accessibilityState).toEqual({
+        disabled: true,
+      });
+      expect(
+        screen.getByLabelText('Online · friends far away. Needs internet · coming soon'),
+      ).toBeTruthy();
+      expect(screen.queryByText('No internet needed')).toBeNull();
       await press('online-soon');
       expect(screen.getByText('🌐 Online play comes in a later update')).toBeTruthy();
       expect(nav.getCurrentRoute()?.name).toBe('Home');
