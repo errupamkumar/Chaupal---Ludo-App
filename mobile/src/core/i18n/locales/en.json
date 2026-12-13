@@ -238,10 +238,7 @@
     "played": "Played",
     "won": "Won",
     "winRate": "Win %",
-    "xpToNext": "{{xp}} XP to the next level",
     "saved": "Saved!",
-    "ludo": "Ludo",
-    "snakes": "Snakes & Ladders",
     "offlineNote": "Offline games count here. Online games also earn coins.",
     "statsNote": "Every game you play on this phone is counted here."
   },

@@ -2,11 +2,13 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { voice } from '../core/voice/voicePrompter';
 import { APP_DEVELOPER } from '../core/app/appInfo';
 import { isWelcomePending, WELCOME_MS } from '../features/home/welcome';
+import { NAME_SAVE_MS } from '../features/profile/ProfileScreen';
 import {
   lastSetupRemembered,
   matchRecorded,
   profileEdited,
 } from '../features/profile/profileSlice';
+import { AVATARS } from '../games/core/players';
 import { legalMoves } from '../games/ludo/engine/ludo';
 import { seedFor } from '../games/sim/simulate';
 import { QUICK_CONFIG } from '../games/ludo/match/presets';
@@ -240,6 +242,33 @@ describe('Owner feedback: welcome and voice', () => {
 
     await press('settings-howto');
     expect(nav.getCurrentRoute()?.name).toBe('HowToPlay');
+  });
+
+  it('Profile saves the name by itself after typing and the face at once, with no Save button (redesign step 14)', async () => {
+    const { nav, store } = await renderApp({
+      prepare: s =>
+        s.dispatch(profileEdited({ name: 'Ramesh', avatar: s.getState().profile.avatar })),
+    });
+    await act(async () => nav.navigate('Profile'));
+    expect(screen.queryByTestId('profile-save')).toBeNull();
+    expect(screen.queryByTestId('profile-saved')).toBeNull();
+
+    await act(async () => fireEvent.changeText(screen.getByTestId('profile-name'), 'Sita'));
+    expect(store.getState().profile.name).toBe('Ramesh');
+    await wait(NAME_SAVE_MS + 100);
+    expect(store.getState().profile.name).toBe('Sita');
+    expect(screen.getByTestId('profile-saved')).toBeTruthy();
+
+    const face = AVATARS.find(a => a !== store.getState().profile.avatar)!;
+    await act(async () => fireEvent.press(screen.getByLabelText(face)));
+    expect(store.getState().profile.avatar).toBe(face);
+
+    // Leaving before the wait still keeps what was typed.
+    await act(async () => fireEvent.changeText(screen.getByTestId('profile-name'), 'Gita'));
+    await press('back');
+    expect(store.getState().profile.name).toBe('Gita');
+
+    expect(screen.queryByText(/coin/i)).toBeNull();
   });
 });
 
