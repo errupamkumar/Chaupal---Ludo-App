@@ -5,7 +5,7 @@ import { GameTable, type TableSeat } from '../../core/GameTable';
 import type { DiceProps } from '../../ludo/board/Dice';
 import type { SeatColor } from '../../ludo/board/geometry';
 import { snakesCorner } from '../board/geometry';
-import { SnakesBoard } from '../board/SnakesBoard';
+import { SNAKES_BOARD_RATIO, SnakesBoard } from '../board/SnakesBoard';
 import type { SnakesConfig, SnakesEvent } from '../engine/types';
 
 export interface SnakesTablePlayer {
@@ -73,6 +73,7 @@ export function SnakesTable(props: SnakesTableProps) {
       current={props.current}
       turnLabel={props.labels.turn}
       title={props.title}
+      boardRatio={SNAKES_BOARD_RATIO}
       renderBoard={size => (
         <SnakesBoard
           config={props.config}

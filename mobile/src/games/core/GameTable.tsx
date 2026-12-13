@@ -61,8 +61,10 @@ export interface GameTableProps {
   readonly turnLabel: string;
   /** The top bar's title: game and mode ("Ludo · vs Computer"). */
   readonly title?: string;
-  /** Draws the board as a square of the given size. */
+  /** Draws the board at the given width. */
   readonly renderBoard: (size: number) => ReactNode;
+  /** The board's height over its width (1 = square; Snakes & Ladders has a start tray below). */
+  readonly boardRatio?: number;
   /** The dice of the player whose turn it is; the docks keep everyone's last roll. */
   readonly dice: DiceProps;
   /** Big moment just now ("Token cut!", "Up the ladder!"), shown over the board whenever `noticeKey` changes. */
@@ -128,7 +130,8 @@ export function GameTable(props: GameTableProps) {
   const wide = isWideWindow(win.width, win.height);
   const panel = sidePanelWidth(win.width);
   const [area, setArea] = useState({ width: 0, height: 0 });
-  const boardSize = Math.floor(Math.min(area.width, area.height));
+  const boardRatio = props.boardRatio ?? 1;
+  const boardSize = Math.floor(Math.min(area.width, area.height / boardRatio));
   const onArea = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     setArea({ width, height });
@@ -226,7 +229,7 @@ export function GameTable(props: GameTableProps) {
   const board = (
     <View style={styles.stage} onLayout={onArea}>
       {boardSize > 0 ? (
-        <View style={{ width: boardSize, height: boardSize }}>
+        <View style={{ width: boardSize, height: Math.ceil(boardSize * boardRatio) }}>
           {props.renderBoard(boardSize)}
           {props.overlay}
           {toast ? (

@@ -36,6 +36,13 @@ export interface SnakesBoardProps {
 }
 
 const FRAME = 6;
+/** The start tray under the grid, as a share of one square's height. */
+const TRAY = 0.95;
+/**
+ * The board's height over its width: the 10 × 10 grid plus the start tray (a slight
+ * overestimate, as the frame is left out of the tray's share).
+ */
+export const SNAKES_BOARD_RATIO = 1 + TRAY / SIZE;
 /** Soft square colours, laid out diagonally like a painted cloth board. */
 const CELL_COLORS = ['#FFE8A3', '#FFD3C4', '#D5EFC6', '#CFE2FF'];
 const SNAKE_COLORS = ['#2E9E44', '#D9480F', '#7048E8', '#C2255C', '#1C7ED6', '#E8590C'];
@@ -283,7 +290,7 @@ export function SnakesBoard({
 }: SnakesBoardProps) {
   const inner = size - 2 * FRAME;
   const cell = inner / SIZE;
-  const tray = cell * 0.95;
+  const tray = cell * TRAY;
 
   const placed = useMemo<Placed[]>(() => {
     const groups = new Map<number, number[]>();
