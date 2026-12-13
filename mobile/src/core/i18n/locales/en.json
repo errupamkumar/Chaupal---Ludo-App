@@ -416,7 +416,8 @@
     "title": "Leave this game?",
     "body": "Your game is saved. Tap “Continue your game” on the home screen to pick it up later.",
     "stay": "Keep playing",
-    "go": "Leave"
+    "go": "Leave",
+    "waits": "Saved on Home as"
   },
   "voice": {
     "yourTurn": "Your turn",
