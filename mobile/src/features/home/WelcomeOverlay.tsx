@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { colors, fonts, spacing } from '../../core/design/tokens';
-import { useSpokenLine } from '../../core/voice/useVoice';
 import { WelcomeSky } from './DuskSky';
 import { SKY } from './sky';
 import { WELCOME_MS } from './welcome';
@@ -32,8 +31,6 @@ export function WelcomeOverlay({
     const timer = setTimeout(onDone, WELCOME_MS);
     return () => clearTimeout(timer);
   }, [onDone]);
-  // Said once, in a warm voice, as the words appear.
-  useSpokenLine({ text: `${hello} ${line}. ${invite}`, delayMs: 300 }, 'welcome');
   const { width, height } = box;
   const onLayout = (event: LayoutChangeEvent) => {
     const { width: w, height: h } = event.nativeEvent.layout;

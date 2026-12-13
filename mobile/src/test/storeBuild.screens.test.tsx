@@ -64,12 +64,13 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
     expect(screen.getAllByText('कैसे खेलें').length).toBeGreaterThan(0);
   });
 
-  it('says the chosen language aloud in that language, and does not greet twice', async () => {
+  // The owner removed all voice (2026-12-13): choosing a language is silent.
+  it('chooses a language without speaking, and does not greet twice', async () => {
     const speak = jest.spyOn(voice, 'speak');
     try {
       await renderApp({ language: null, welcome: true });
       await press('language-bho');
-      expect(speak).toHaveBeenCalledWith('रउआ भोजपुरी चुननी। चौपाल में राउर स्वागत बा!', 'bho');
+      expect(speak).not.toHaveBeenCalled();
       expect(screen.queryByTestId('welcome')).toBeNull();
     } finally {
       speak.mockRestore();
@@ -144,7 +145,7 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
 });
 
 describe('Owner feedback: welcome and voice', () => {
-  it('welcomes the player by name when the app opens, aloud, then shows Home', async () => {
+  it('welcomes the player by name when the app opens, silently, then shows Home', async () => {
     const speak = jest.spyOn(voice, 'speak');
     try {
       await renderApp({
@@ -159,10 +160,8 @@ describe('Owner feedback: welcome and voice', () => {
       expect(screen.getByText('Welcome to Chaupal')).toBeTruthy();
 
       await wait(400);
-      expect(speak).toHaveBeenCalledWith(
-        'Namaste, Ramesh! Welcome to Chaupal. Shall we play a game?',
-        'en',
-      );
+      // No voice since 2026-12-13 (owner's choice).
+      expect(speak).not.toHaveBeenCalled();
       await wait(WELCOME_MS);
       expect(screen.queryByTestId('welcome')).toBeNull();
       expect(screen.getByTestId('mode-computer')).toBeTruthy();
@@ -171,22 +170,16 @@ describe('Owner feedback: welcome and voice', () => {
     }
   }, 15_000);
 
-  it('Settings: voice can be turned off, and a missing voice can be downloaded', async () => {
-    const openSettings = jest.spyOn(voice, 'openSettings');
-    try {
-      const { store } = await renderApp();
-      await press('open-settings');
-      // Under Jest the phone "has no voice", so the download help shows.
-      expect(await screen.findByTestId('voice-missing')).toBeTruthy();
-      await press('voice-install');
-      expect(openSettings).toHaveBeenCalledTimes(1);
-
-      await act(async () => fireEvent(screen.getByTestId('toggle-voice'), 'valueChange', false));
-      expect(store.getState().settings.voice).toBe(false);
-      expect(screen.queryByTestId('voice-missing')).toBeNull();
-    } finally {
-      openSettings.mockRestore();
-    }
+  it('Settings: no voice switch or voice download; sound, music and vibration stay', async () => {
+    const { store } = await renderApp();
+    await press('open-settings');
+    // The owner removed all voice (2026-12-13).
+    expect(screen.queryByTestId('toggle-voice')).toBeNull();
+    expect(screen.queryByTestId('voice-missing')).toBeNull();
+    expect(screen.getByTestId('toggle-music')).toBeTruthy();
+    expect(screen.getByTestId('toggle-haptics')).toBeTruthy();
+    await act(async () => fireEvent(screen.getByTestId('toggle-sound'), 'valueChange', false));
+    expect(store.getState().settings.sound).toBe(false);
   });
 });
 
@@ -355,9 +348,9 @@ describe('Phase 2 screens: result', () => {
     jest.useFakeTimers();
     await act(async () => nav.navigate('Result', { game: 'ludo' }));
     expect(screen.getByTestId('result-headline')).toBeTruthy();
-    // The result is also said aloud.
+    // Not said aloud: no voice since 2026-12-13 (owner's choice).
     await act(async () => jest.advanceTimersByTime(800));
-    expect(speak).toHaveBeenCalledWith(screen.getByTestId('result-headline').props.children, 'en');
+    expect(speak).not.toHaveBeenCalled();
     speak.mockRestore();
     jest.useRealTimers();
     expect(screen.getByTestId('play-again')).toBeTruthy();

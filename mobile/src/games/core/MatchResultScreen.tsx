@@ -10,7 +10,6 @@ import { BigButton } from '../../core/design/BigButton';
 import { Confetti } from '../../core/design/Confetti';
 import { Screen } from '../../core/design/Screen';
 import { colors, radii, spacing, typography } from '../../core/design/tokens';
-import { useSpokenLine } from '../../core/voice/useVoice';
 import { SEAT_COLORS, type SeatColor } from '../ludo/board/geometry';
 import { winningTeam } from '../ludo/engine/ludo';
 import { finalRanking, matchCleared, offlineMatchStarted } from '../ludo/match/ludoMatchSlice';
@@ -87,8 +86,6 @@ export function MatchResultScreen({ navigation, route }: Props) {
     tap(celebrate ? 'win' : 'lose');
     // Plays once when the result appears.
   }, [tap, celebrate]);
-  // The winner is announced aloud once, after the fanfare starts.
-  useSpokenLine({ text: headline, delayMs: 700 }, 'result');
 
   const playAgain = () => {
     tap();

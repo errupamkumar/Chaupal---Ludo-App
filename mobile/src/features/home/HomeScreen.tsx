@@ -26,7 +26,6 @@ import { Toast } from '../../core/design/Toast';
 import { colors, fonts, radii, sizes, spacing, tileColors } from '../../core/design/tokens';
 import { WifiOff } from '../../core/design/WifiOff';
 import { ONLINE_AVAILABLE } from '../../core/network/endpoints';
-import { useSpeech } from '../../core/voice/useVoice';
 import type { PlayMode } from '../../games/core/players';
 import { isTerminal } from '../../games/ludo/engine/ludo';
 import { isTerminal as isSnakesOver } from '../../games/snakes/engine/snakes';
@@ -69,7 +68,6 @@ export function HomeScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const motion = useMotion();
   const tap = useTapSound();
-  const speak = useSpeech();
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -147,9 +145,7 @@ export function HomeScreen({ navigation }: Props) {
   });
   const openRules = go(() => navigation.navigate('HowToPlay', {}));
   const onlineSoon = go(() => {
-    const message = t('home.onlineToast');
-    setToast(message);
-    speak(message);
+    setToast(t('home.onlineToast'));
   });
 
   const onlineTiles = [

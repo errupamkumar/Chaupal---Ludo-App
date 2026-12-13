@@ -1,7 +1,7 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../app/navigation';
 import { useTapSound } from '../../core/audio/useAudio';
@@ -23,7 +23,6 @@ import { LANGUAGES } from '../../core/i18n/languages';
 import NativeChaupal from '../../core/native/NativeChaupal';
 import { SERVER_SETTING_VISIBLE } from '../../core/network/endpoints';
 import { checkServer } from '../../core/network/serverCheck';
-import { voice, type VoicePrompter } from '../../core/voice/voicePrompter';
 import {
   BOARD_THEMES,
   normaliseServerUrl,
@@ -38,35 +37,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 type Check = 'idle' | 'checking' | 'ok' | 'fail' | 'invalid';
 
-/**
- * Whether the phone can read `language` aloud: null while asking. Asks again whenever the app comes
- * back to the front, e.g. after the player downloads the voice in the phone's settings.
- */
-function useVoiceReady(language: string, prompter: VoicePrompter = voice): boolean | null {
-  const [ready, setReady] = useState<boolean | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const ask = () => {
-      prompter.canSpeak(language).then(ok => {
-        if (alive) {
-          setReady(ok);
-        }
-      });
-    };
-    ask();
-    const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') {
-        ask();
-      }
-    });
-    return () => {
-      alive = false;
-      subscription.remove();
-    };
-  }, [language, prompter]);
-  return ready;
-}
-
 /** Sound, music, vibration, language, board look and (advanced) the game server address. */
 export function SettingsScreen({ navigation }: Props) {
   const { t } = useTranslation();
@@ -77,13 +47,10 @@ export function SettingsScreen({ navigation }: Props) {
   const [check, setCheck] = useState<Check>('idle');
   const languageName = LANGUAGES.find(l => l.code === settings.language)?.nativeName ?? '';
   const version = NativeChaupal?.getConstants().appVersion ?? '1.0';
-  const voiceReady = useVoiceReady(settings.language ?? 'hi');
-  const voiceMissing = settings.sound && settings.voice && voiceReady === false;
 
   const toggles: { key: Toggle; icon: string; label: string; hint?: string }[] = [
     { key: 'sound', icon: '🔊', label: t('settings.sound') },
     { key: 'music', icon: '🎵', label: t('settings.music') },
-    { key: 'voice', icon: '🎙️', label: t('settings.voice'), hint: t('settings.voiceHint') },
     { key: 'haptics', icon: '📳', label: t('settings.haptics') },
   ];
   const themeChoices: Choice<BoardTheme>[] = BOARD_THEMES.map(theme => ({
@@ -152,23 +119,6 @@ export function SettingsScreen({ navigation }: Props) {
             />
           </View>
         ))}
-        {voiceMissing ? (
-          <View style={styles.voiceMissing} testID="voice-missing">
-            <Text style={styles.voiceMissingText}>
-              {t('settings.voiceMissing', { language: languageName })}
-            </Text>
-            <BigButton
-              icon="⬇️"
-              label={t('settings.voiceInstall')}
-              variant="secondary"
-              onPress={() => {
-                tap();
-                voice.openSettings();
-              }}
-              testID="voice-install"
-            />
-          </View>
-        ) : null}
       </Section>
 
       <Section title={t('settings.language')} icon="🗣️">

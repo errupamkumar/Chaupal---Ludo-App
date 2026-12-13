@@ -7,7 +7,6 @@ import { useEventSounds, useEventVibration } from '../../../core/audio/useAudio'
 import { BigButton } from '../../../core/design/BigButton';
 import { Screen } from '../../../core/design/Screen';
 import { BOARD_LOOKS } from '../../../core/design/tokens';
-import { useSpokenLine } from '../../../core/voice/useVoice';
 import { matchRecorded } from '../../../features/profile/profileSlice';
 import { seatAvatar, seatName } from '../../core/names';
 import { useLeaveGuard } from '../../core/useLeaveGuard';
@@ -21,8 +20,6 @@ import {
   snakesRanking,
   snakesRolled,
 } from '../match/snakesMatchSlice';
-import { turnLine } from '../../ludo/match/voiceLines';
-import { snakesVoiceLine } from '../match/voiceLines';
 import { SnakesTable } from './SnakesTable';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SnakesGame'>;
@@ -45,20 +42,6 @@ export function SnakesGameScreen({ navigation }: Props) {
 
   // Back or 🏠 during a game asks first; the computer waits while the question is open.
   const guard = useLeaveGuard(game !== null && game.phase !== 'over');
-
-  // Spoken moments (FR-02 voice): ladders, snakes and whose turn it is.
-  const spoken = useMemo(() => {
-    if (!game || game.phase === 'over') {
-      return null;
-    }
-    const ctx = { controllers: match.controllers, mode: match.mode, name };
-    const line =
-      match.moveCount === 0
-        ? turnLine(game.current, ctx, 600)
-        : snakesVoiceLine(match.lastEvents, ctx, settleMs);
-    return line ? { text: t(line.key, line.params), delayMs: line.delayMs } : null;
-  }, [game, match.controllers, match.mode, match.moveCount, match.lastEvents, name, t, settleMs]);
-  useSpokenLine(spoken, match.moveCount, { paused: guard.paused });
 
   // The computer rolls once the last move has finished animating.
   const botTurn = currentSnakesController(match) === 'bot' && !guard.paused;

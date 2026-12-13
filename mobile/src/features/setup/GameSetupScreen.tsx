@@ -25,7 +25,6 @@ import { Goti } from '../../core/design/Goti';
 import { useMotion } from '../../core/design/motion';
 import { colors, fonts, radii, sizes, spacing, typography } from '../../core/design/tokens';
 import { Toran } from '../../core/design/Toran';
-import { useSpokenLine } from '../../core/voice/useVoice';
 import { cleanName, MAX_NAME_LENGTH, type PlayMode } from '../../games/core/players';
 import type { Difficulty } from '../../games/ludo/ai/ludoBot';
 import { SEAT_COLORS, type SeatColor } from '../../games/ludo/board/geometry';
@@ -198,8 +197,6 @@ export function GameSetupScreen({ navigation, route }: Props) {
   const howTo = t(step === 'names' ? 'setup.hintType' : 'setup.hintTap');
   // In English the Hindi question is shown too, for families who read Hindi better.
   const hint = language === 'en' ? `${questionIn(i18n.getFixedT('hi'))} · ${howTo}` : howTo;
-  // The question is read out too, for players who read little.
-  useSpokenLine({ text: question, delayMs: 350 }, `${at}-${step}`);
 
   const choices = (): ReactNode => {
     switch (step) {
