@@ -21,15 +21,14 @@ import { Header } from '../../core/design/Header';
 import { Screen } from '../../core/design/Screen';
 import { colors, fonts, radii, sizes, spacing, typography } from '../../core/design/tokens';
 import { useSpokenLine } from '../../core/voice/useVoice';
-import { AVATARS, cleanName, MAX_NAME_LENGTH, type PlayMode } from '../../games/core/players';
-import { newOfflineSeed } from '../../games/core/seed';
+import { cleanName, MAX_NAME_LENGTH, type PlayMode } from '../../games/core/players';
 import type { Difficulty } from '../../games/ludo/ai/ludoBot';
 import { SEAT_COLORS, type SeatColor } from '../../games/ludo/board/geometry';
-import { offlineMatchStarted } from '../../games/ludo/match/ludoMatchSlice';
-import { buildLudoSetup, type LudoVariant } from '../../games/ludo/match/presets';
-import { buildSnakesSetup, SNAKES_BOARD_NAMES } from '../../games/snakes/match/presets';
-import { snakesMatchStarted } from '../../games/snakes/match/snakesMatchSlice';
-import { friendNamesRemembered, profileEdited } from '../profile/profileSlice';
+import type { LudoVariant } from '../../games/ludo/match/presets';
+import { SNAKES_BOARD_NAMES } from '../../games/snakes/match/presets';
+import { friendNamesRemembered, lastSetupRemembered, profileEdited } from '../profile/profileSlice';
+import { friendAvatar, type LastSetup } from './lastSetup';
+import { launchMatch } from './launchMatch';
 import { nameCount, seatCount, setupSteps, type SetupStep } from './steps';
 import { StepTrack } from './StepTrack';
 import { useMotion } from '../../core/design/motion';
@@ -94,8 +93,6 @@ export function GameSetupScreen({ navigation, route }: Props) {
   const seats = seatCount(answers);
   const people = nameCount(answers);
   const isTeam = game === 'ludo' && variant === 'team';
-  const friendAvatars = AVATARS.filter(a => a !== profile.avatar);
-  const friendAvatar = (i: number) => friendAvatars[(i * 3) % friendAvatars.length] ?? '🙂';
 
   const cancelAdvance = () => {
     if (advance.current) {
@@ -155,31 +152,19 @@ export function GameSetupScreen({ navigation, route }: Props) {
     if (myName && myName !== profile.name) {
       dispatch(profileEdited({ name: myName, avatar: profile.avatar }));
     }
-    const me = { name: myName, avatar: profile.avatar };
-    const friends = names.slice(1).map((name, i) => ({
-      name: mode === 'local' ? cleanName(name) : '',
-      avatar: friendAvatar(i),
-    }));
     if (mode === 'local') {
       dispatch(friendNamesRemembered(names.slice(1, seats)));
     }
-    if (game === 'ludo') {
-      const setup = buildLudoSetup({
-        variant,
-        players: seats,
-        mode,
-        difficulty,
-        color,
-        me,
-        friends,
-      });
-      dispatch(offlineMatchStarted({ ...setup, seed: newOfflineSeed() }));
-      navigation.replace('LudoGame');
-    } else {
-      const setup = buildSnakesSetup({ board, players, mode, me, friends });
-      dispatch(snakesMatchStarted({ ...setup, seed: newOfflineSeed() }));
-      navigation.replace('SnakesGame');
-    }
+    const setup: LastSetup =
+      game === 'ludo'
+        ? { game, mode, variant, players: seats, difficulty, color }
+        : { game, mode, players, board };
+    dispatch(lastSetupRemembered(setup));
+    const screen = launchMatch(dispatch, setup, {
+      me: { name: myName, avatar: profile.avatar },
+      friendNames: names.slice(1),
+    });
+    navigation.replace(screen);
   };
 
   const title =
@@ -278,7 +263,7 @@ export function GameSetupScreen({ navigation, route }: Props) {
               return (
                 <View key={i} style={styles.nameRow}>
                   <Text style={styles.nameAvatar}>
-                    {i === 0 ? profile.avatar : friendAvatar(i - 1)}
+                    {i === 0 ? profile.avatar : friendAvatar(profile.avatar, i - 1)}
                   </Text>
                   <TextInput
                     value={names[i] ?? ''}

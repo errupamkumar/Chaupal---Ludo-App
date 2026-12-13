@@ -1,7 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { voice } from '../core/voice/voicePrompter';
 import { isWelcomePending, WELCOME_MS } from '../features/home/welcome';
-import { profileEdited } from '../features/profile/profileSlice';
+import {
+  lastSetupRemembered,
+  matchRecorded,
+  profileEdited,
+} from '../features/profile/profileSlice';
 import { legalMoves } from '../games/ludo/engine/ludo';
 import { seedFor } from '../games/sim/simulate';
 import { QUICK_CONFIG } from '../games/ludo/match/presets';
@@ -13,6 +17,7 @@ import {
 import { renderApp } from './appHarness';
 
 jest.mock('../core/design/Toran', () => ({ Toran: () => null }));
+jest.mock('../core/design/ChaupalEmblem', () => ({ ChaupalEmblem: () => null }));
 jest.mock('../features/home/DuskSky', () => ({ HeroSky: () => null, WelcomeSky: () => null }));
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));
@@ -92,6 +97,37 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
     expect(screen.getByTestId('learn')).toBeTruthy();
     await press('how-to-play');
     expect(nav.getCurrentRoute()?.name).toBe('HowToPlay');
+  });
+
+  it('after a finished game offers "Play again" with the same choices, not "learn" (redesign)', async () => {
+    const { nav, store } = await renderApp({
+      prepare: s => {
+        s.dispatch(matchRecorded({ game: 'snakes', matchKey: 'm1', won: true }));
+        s.dispatch(
+          lastSetupRemembered({ game: 'snakes', mode: 'computer', players: 3, board: 'jungle' }),
+        );
+      },
+    });
+    expect(screen.queryByTestId('learn')).toBeNull();
+    expect(screen.queryByTestId('resume')).toBeNull();
+    await press('play-again-home');
+    expect(nav.getCurrentRoute()?.name).toBe('SnakesGame');
+    expect(store.getState().snakesMatch.board).toBe('jungle');
+    expect(store.getState().snakesMatch.players).toHaveLength(3);
+  });
+
+  it('shows online only as a locked "coming soon" row with a message (release 1.0)', async () => {
+    jest.useFakeTimers();
+    try {
+      const { nav } = await renderApp();
+      await press('online-soon');
+      expect(screen.getByText('🌐 Online play comes in a later update')).toBeTruthy();
+      expect(nav.getCurrentRoute()?.name).toBe('Home');
+      await act(async () => jest.advanceTimersByTime(2_000));
+      expect(screen.queryByTestId('toast')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('hides the developer server setting and shows the offline stats note', async () => {

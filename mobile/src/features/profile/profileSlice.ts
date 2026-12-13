@@ -5,6 +5,7 @@
  */
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { AVATARS, cleanName, isSeatPlayer } from '../../games/core/players';
+import { restoreLastSetup, type LastSetup } from '../setup/lastSetup';
 
 export type GameId = 'ludo' | 'snakes';
 
@@ -22,6 +23,8 @@ export interface ProfileState {
   readonly lastRecorded: string | null;
   /** Names last typed for the friends at seats 2, 3 and 4 (pass-and-play), offered next time. */
   readonly friendNames: readonly string[];
+  /** The choices of the last game set up here, for Home's "Play again" (null before the first). */
+  readonly lastSetup: LastSetup | null;
 }
 
 /** Friends remembered for pass-and-play (seats 2–4). */
@@ -34,6 +37,7 @@ export const initialProfile: ProfileState = {
   xp: 0,
   lastRecorded: null,
   friendNames: [],
+  lastSetup: null,
 };
 
 /** XP for finishing a match, by outcome (UX tunables; levels are cosmetic). */
@@ -65,6 +69,10 @@ const profileSlice = createSlice({
       );
       return { ...state, friendNames };
     },
+    /** Remembers what was picked for the game just started, so Home can offer it again. */
+    lastSetupRemembered(state, action: PayloadAction<LastSetup>) {
+      return { ...state, lastSetup: restoreLastSetup(action.payload) ?? state.lastSetup };
+    },
     matchRecorded(state, action: PayloadAction<MatchRecord>) {
       const { game, matchKey, won } = action.payload;
       if (state.lastRecorded === matchKey) {
@@ -84,7 +92,8 @@ const profileSlice = createSlice({
   },
 });
 
-export const { profileEdited, friendNamesRemembered, matchRecorded } = profileSlice.actions;
+export const { profileEdited, friendNamesRemembered, lastSetupRemembered, matchRecorded } =
+  profileSlice.actions;
 export const profileReducer = profileSlice.reducer;
 
 /** Level for an XP total: level n needs 100·(1 + 2 + … + (n−1)) XP. */
@@ -128,5 +137,6 @@ export function restoreProfile(saved: unknown): ProfileState {
           .slice(0, MAX_FRIEND_NAMES)
           .map(n => (typeof n === 'string' ? cleanName(n) : ''))
       : [],
+    lastSetup: restoreLastSetup(p.lastSetup),
   };
 }

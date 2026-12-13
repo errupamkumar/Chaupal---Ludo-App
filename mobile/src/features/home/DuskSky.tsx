@@ -9,83 +9,53 @@ import {
   Skia,
   vec,
 } from '@shopify/react-native-skia';
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
-import {
-  cancelAnimation,
-  Easing,
-  useDerivedValue,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
-import { colors } from '../../core/design/tokens';
+import { MINI_MARGIN, MINI_VIEW } from '../../core/design/boardArt';
+import { PawnShape } from '../../core/design/Goti';
+import { PAWN_VIEW } from '../../core/design/gotiArt';
+import { MiniBoardShape } from '../../core/design/MiniBoard';
+import { heroLayout } from './heroLayout';
 import { SKY } from './sky';
 
-const RAYS = 14;
-/** Fixed "first stars" in the sky, as fractions of the hero's width and height. */
-const STARS: readonly [number, number, number][] = [
-  [0.08, 0.36, 1.6],
-  [0.2, 0.62, 1.2],
-  [0.31, 0.3, 1.4],
-  [0.7, 0.33, 1.3],
-  [0.83, 0.58, 1.7],
-  [0.93, 0.4, 1.1],
-];
+const PARCHMENT = '#FFF4DE';
+
+/** Two offset grids of tiny stars, as in the prototype's dotted sky. */
+function starDots(width: number, height: number) {
+  const bright = Skia.PathBuilder.Make();
+  const faint = Skia.PathBuilder.Make();
+  const reach = height * 0.72;
+  for (let y = 0; y < reach; y += 41) {
+    for (let x = 0; x < width; x += 53) {
+      bright.addCircle(x + 26, y + 20, 1.1);
+    }
+  }
+  for (let y = 11; y < reach; y += 29) {
+    for (let x = 17; x < width; x += 37) {
+      faint.addCircle(x, y, 1);
+    }
+  }
+  return { bright: bright.build(), faint: faint.build() };
+}
 
 /**
- * The Home hero's sky, drawn with Skia: dusk gradient, first stars, a setting sun with slowly
- * turning rays (still under reduced motion) and the parchment hills Home's content stands on.
- * Kept apart from the layout so screen tests can replace it (Skia does not render under Jest).
+ * The Home hero's scene, drawn with Skia in one static canvas (nothing here animates, so it costs
+ * nothing after the first frame): the evening sky with faint star dots, a Ludo board tilted away
+ * like a table seen from a chair, and four standing pawns at its sides. Kept apart from the layout
+ * so screen tests can replace it (Skia does not render under Jest).
  */
 export function HeroSky({ width, height }: { width: number; height: number }) {
-  const horizon = height - 30;
-  const cx = width / 2;
-  const reduced = useReducedMotion();
-  const turn = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduced) {
-      return undefined;
-    }
-    turn.value = withRepeat(
-      withTiming(Math.PI * 2, { duration: 90_000, easing: Easing.linear }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(turn);
-  }, [reduced, turn]);
-  const spin = useDerivedValue(() => [{ rotate: turn.value }]);
-
-  const rays = useMemo(() => {
-    const builder = Skia.PathBuilder.Make();
-    const reach = Math.max(width, height) * 1.2;
-    const half = (Math.PI / RAYS) * 0.42;
-    for (let i = 0; i < RAYS; i++) {
-      const a = (i * 2 * Math.PI) / RAYS;
-      builder
-        .moveTo(cx, horizon)
-        .lineTo(cx + reach * Math.cos(a - half), horizon + reach * Math.sin(a - half))
-        .lineTo(cx + reach * Math.cos(a + half), horizon + reach * Math.sin(a + half))
-        .close();
-    }
-    return builder.build();
-  }, [cx, horizon, width, height]);
-
-  const hills = useMemo(
-    () =>
-      Skia.PathBuilder.Make()
-        .moveTo(0, horizon - 4)
-        .cubicTo(width * 0.28, horizon - 30, width * 0.52, horizon + 10, width, horizon - 16)
-        // Past the canvas edge, so its last pixel row is solid parchment, not a soft seam.
-        .lineTo(width + 2, horizon - 16)
-        .lineTo(width + 2, height + 4)
-        .lineTo(-2, height + 4)
-        .lineTo(-2, horizon - 4)
-        .close()
-        .build(),
-    [width, height, horizon],
+  const stars = useMemo(() => starDots(width, height), [width, height]);
+  const { board, pawns, perspective } = heroLayout(width, height);
+  const scale = board.size / MINI_VIEW;
+  // The stars fade out towards the board, as if the sky were brighter near the horizon.
+  const fade = (
+    <LinearGradient
+      start={vec(0, 0)}
+      end={vec(0, height * 0.7)}
+      colors={[PARCHMENT, PARCHMENT, `${PARCHMENT}00`]}
+      positions={[0, 0.57, 1]}
+    />
   );
 
   return (
@@ -98,27 +68,38 @@ export function HeroSky({ width, height }: { width: number; height: number }) {
           positions={[0, 0.45, 0.78, 1]}
         />
       </Rect>
-      {STARS.map(([x, y, r]) => (
-        <Circle
-          key={`${x}-${y}`}
-          cx={x * width}
-          cy={y * height}
-          r={r}
-          color="rgba(255,244,222,0.75)"
-        />
-      ))}
-      <Group origin={vec(cx, horizon)} transform={spin}>
-        <Path path={rays} color="rgba(255,214,102,0.14)" />
+      <Path path={stars.bright}>{fade}</Path>
+      <Path path={stars.faint} opacity={0.6}>
+        {fade}
+      </Path>
+      <Group
+        origin={vec(board.x + board.size / 2, board.y + board.size / 2)}
+        transform={[{ perspective }, { rotateX: (58 * Math.PI) / 180 }]}
+      >
+        <Group
+          transform={[
+            { translateX: board.x },
+            { translateY: board.y },
+            { scale },
+            { translateX: MINI_MARGIN },
+            { translateY: MINI_MARGIN },
+          ]}
+        >
+          <MiniBoardShape />
+        </Group>
       </Group>
-      <Circle cx={cx} cy={horizon} r={74}>
-        <RadialGradient
-          c={vec(cx, horizon)}
-          r={74}
-          colors={['#FFE7A3', colors.marigold, 'rgba(244,163,0,0)']}
-          positions={[0, 0.5, 1]}
-        />
-      </Circle>
-      <Path path={hills} color={colors.background} />
+      {pawns.map(pawn => (
+        <Group
+          key={pawn.seat}
+          transform={[
+            { translateX: pawn.x },
+            { translateY: pawn.y },
+            { scale: pawn.width / PAWN_VIEW.width },
+          ]}
+        >
+          <PawnShape color={pawn.seat} />
+        </Group>
+      ))}
     </Canvas>
   );
 }
