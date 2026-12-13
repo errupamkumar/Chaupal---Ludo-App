@@ -67,7 +67,7 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
     expect(nav.getCurrentRoute()?.name).toBe('Home');
     // Home buttons are icon-first: "How to play" is the ❓ button's label, the tiles show one word.
     expect(screen.getByLabelText('कैसे खेलें')).toBeTruthy();
-    expect(screen.getByText('परिवार')).toBeTruthy();
+    expect(screen.getByText('पास करो, खेलो')).toBeTruthy();
   });
 
   // The owner removed all voice (2026-12-13): choosing a language is silent.

@@ -23,7 +23,7 @@
     "friendsSub": "Room code · anywhere",
     "computer": "Play with Computer",
     "computerSub": "You alone vs the phone",
-    "local": "Play with Family",
+    "local": "Pass & Play",
     "localSub": "Pass one phone around",
     "team": "Team Game",
     "teamSub": "You + a partner",
@@ -40,7 +40,6 @@
     "learn": "New here? Learn in 1 minute",
     "howToPlay": "How to play",
     "ludo": "Ludo",
-    "family": "Family",
     "savedLine": "{{game}} · {{mode}} · saved",
     "againLine": "{{game}} · {{mode}} · {{detail}}",
     "playAgain": "Play again",
@@ -54,10 +53,10 @@
     "onlineToast": "🌐 Online play comes in a later update",
     "tile": {
       "computer": "Computer",
-      "family": "Family",
       "team": "Team",
       "snakes": "Snakes",
-      "online": "Online"
+      "online": "Online",
+      "pass": "Pass & Play"
     },
     "btn": {
       "learn": "Learn",

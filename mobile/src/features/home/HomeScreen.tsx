@@ -65,7 +65,7 @@ function modePicture(game: 'ludo' | 'snakes', mode: PlayMode, team: boolean): st
   if (game === 'snakes') {
     return '🐍';
   }
-  return team ? '👫' : mode === 'computer' ? '🤖' : '👨‍👩‍👧';
+  return team ? '👫' : mode === 'computer' ? '🤖' : '📲';
 }
 
 /**
@@ -138,7 +138,7 @@ export function HomeScreen({ navigation }: Props) {
 
   const gameName = (game: 'ludo' | 'snakes') => t(game === 'ludo' ? 'home.ludo' : 'home.snakes');
   const modeName = (mode: PlayMode, team: boolean) =>
-    team ? t('home.team') : t(mode === 'computer' ? 'setup.modes.computer' : 'home.family');
+    team ? t('home.team') : t(mode === 'computer' ? 'setup.modes.computer' : 'ludo.mode.local');
   const againLine = (last: LastSetup) => {
     const mode = modeName(last.mode, last.game === 'ludo' && last.variant === 'team');
     const detail =
@@ -410,8 +410,8 @@ export function HomeScreen({ navigation }: Props) {
               testID="mode-computer"
             />
             <ModeTile
-              icon="👨‍👩‍👧"
-              title={t('home.tile.family')}
+              icon="📲👥"
+              title={t('home.tile.pass')}
               a11yLabel={`${t('home.local')}. ${t('home.localSub')}`}
               dense={!roomy}
               face={colors.seat.green}
