@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-12 (Phases 1 and 2 finished, then owner feedback round 1 done) |
-| Current phase | **Phases 1 (development) and 2 (automated testing): done, plus owner feedback round 1. Waiting for the owner to re-test the new APK and approve Phase 3** |
+| Last updated | 2026-12-14 (redesign round 2, steps 1–14, done) |
+| Current phase | **Phases 1 and 2 done, owner feedback round 1 done, redesign round 2 (steps 1–14) done. Waiting for the owner to test the new APK and approve Phase 3** |
 | Next action | When approved: Phase 3 (security review, `SECURITY_REPORT.md`) |
-| Owner's test APK | `mobile/android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` (40 MB, most phones), `app-armeabi-v7a-release.apk` (30 MB, old 32-bit phones), `app-universal-release.apk` (134 MB, any phone). Rebuilt 2026-12-12 after owner feedback round 1, from the app code in commit `6694264` (later commits change only tests and docs). Debug-signed test builds: install by side-loading, never upload to Play. How to install and what to try: see "Owner's personal test" below |
-| Full audit | [docs/audit/PHASE0_AUDIT.md](docs/audit/PHASE0_AUDIT.md). Phase 1 screenshots: [docs/audit/phase1-screens/](docs/audit/phase1-screens/). Feedback round 1 screenshots: [docs/audit/feedback1-screens/](docs/audit/feedback1-screens/) |
+| Owner's test APK | `mobile/android/app/build/outputs/apk/release/app-arm64-v8a-release.apk` (41 MB, most phones), `app-armeabi-v7a-release.apk` (30 MB, old 32-bit phones), `app-universal-release.apk` (135 MB, any phone). Rebuilt 2026-12-14 after redesign round 2, from commit `6b556a7`. Debug-signed test builds: install by side-loading, never upload to Play. What to try: see "Redesign round 2" below |
+| Full audit | [docs/audit/PHASE0_AUDIT.md](docs/audit/PHASE0_AUDIT.md). Phase 1 screenshots: [docs/audit/phase1-screens/](docs/audit/phase1-screens/). Feedback round 1 screenshots: [docs/audit/feedback1-screens/](docs/audit/feedback1-screens/). Redesign round 2: handoff in [docs/redesign/](docs/redesign/), E2E screenshots in [docs/audit/redesign-screens/](docs/audit/redesign-screens/) |
 | Older history | [docs/PROGRESS.md](docs/PROGRESS.md) (superseded), [docs/BRD.md](docs/BRD.md) |
 
 ## Phase tracker
@@ -26,6 +26,43 @@
 ## Project in one paragraph
 
 React Native 0.87 app (TypeScript, Hermes, New Architecture) in `mobile/`, Android only, package `com.chaupal.app`, minSdk 26, targetSdk 36, portrait. **Release 1.0 is offline-only**: Ludo (Classic 4-token, Quick 2-token, Team Up 2v2) and Snakes & Ladders, vs computer (easy/medium/hard) or pass-and-play for 2–4 players, in English, Hindi and Bhojpuri. The rules live in a pure engine (`mobile/src/games/ludo/engine/ludo.ts`) with a Java twin in `backend/`, proven identical by shared JSON fixtures in `rules-spec/`. The Java 21 / Spring Boot 4.1 backend (`backend/`) provides online rooms, quick match, coins, daily reward, leaderboard and crash reports. It is built and tested but **not deployed**. Store builds hide all of it; debug builds still show it, for development.
+
+## Redesign round 2 (2026-12-13 to 12-14)
+
+Brief and reference screens: [docs/redesign/](docs/redesign/) (copied from the owner's `Chaupal-redesign/` folder, which can now be deleted). One commit per step; tsc, eslint (0 warnings) and the full Jest run passed before each.
+
+| Step | What changed | Commit |
+|---|---|---|
+| 1–2 | Tokens, 3D BigButton; Chaupal emblem and goti drawn in code (Skia); launcher and store icons | `bf91901`, `27a13b3` |
+| 3 | Home hero scene (evening sky, toran, emblem, board, pawns) | `00354a8`, `59b42fd` |
+| 4 | Game setup as a pop-up card over the dimmed Home | `cc39729` |
+| 5 | Ludo table on the evening sky with corner dice docks | `708a5cf` |
+| 6 | Mela sound set | `2d5561e` |
+| 7 | Leave question as a full-width maroon banner | `c4889b5` |
+| 8 | Snakes & Ladders on the same table (shared `GameTable`), board sized with its start tray | `a464644`, `2732ebd` |
+| 9 | Result: reward card (+⭐, level bar) and seat-colour podium | `ea7d9ae` |
+| 10 | Welcome with a real Continue / Play again button; 4 s first time a day, 2 s later | `040b3a0`, `26bbc80` |
+| 11 | Language screen: emblem, three big buttons, "Made in India by Er. Rupam" | `64aeae2` |
+| 12 | How to play: one picture card at a time, ◀ ▶, "Practise" at the end | `a585a32` |
+| 13 | Settings: whole-row switches, language chips, board pictures, How to play, About with "Developer: Er. Rupam" | `28d4fd2` |
+| 14 | Profile: saves by itself (no Save button), stat tiles | `6b556a7` |
+
+Owner requests during the round:
+
+- **App icon:** the owner's crown logo, by the owner's choice (`5c96244`). The in-app emblem stays the code-drawn one.
+- **No voice** (`a078d16`): all spoken lines and 🔊 voice buttons removed; sound effects only. The voice modules stay in the code, unused.
+- **Home like the owner's reference picture, reviewed by a senior-designer agent** (`5682d9a`): icon-first tiles, at most one short word per button. Online is the only "coming soon" tile (🔒 Soon, a toast when tapped). Not copied from the reference app: its look, crown, coins, shop, prices, tournaments, spin/claim, bottom tab bar and player counts (release 1.0 is offline-only, and the look must be our own).
+- **"Pass N Play" instead of "Family"** (`413fe24`, `2b97745`): the tile and the setup step now say "Pass & Play" (hi "पास करो, खेलो", bho "पास करीं, खेलीं") with a 📲👥 picture. The owner's attached picture did not reach the assistant, so the icon is our own choice.
+
+Checks at the end (2026-12-14, emulator `chaupal_lowend_api26`, Android 8.0, 1080×1920):
+
+- Jest: **54 suites, 459 tests, all passed**. tsc and eslint clean.
+- On-device E2E (`scripts/e2e_android.py`, x86_64 APK): **PASS, every step**; cold start 1.1 s, warm start 0.8 s (emulator).
+- Largest font (scale 1.3) + animations off, in Hindi and Bhojpuri: Home, Settings, How to play, Language and Profile fit and read correctly; Home tiles visible.
+- TalkBack labels (UI Automator dump): every Home button has a full spoken label (e.g. "Pass & Play. Pass one phone around", "Online · friends far away. Needs internet · coming soon").
+- No coins, shop, prices or online play in the store build (screen test P0-2 and the dump).
+
+What to test on the phone (Android 8, 5-inch, Hindi): the welcome on opening (greeting and button must show at once); Home tiles and the 🔒 Soon toast; a Pass & Play game to the result screen; Leave banner; Snakes board not covering the players; Settings switches and language chips; Profile name saved without a Save button.
 
 ## Owner feedback round 1 (2026-12-12, after the owner's phone test)
 
@@ -174,6 +211,7 @@ Windows notes:
 | 2026-12-12 | Store icon: original die-on-marigold design, generated by `mobile/scripts/make_icons.py` | Lead engineer (owner may replace) |
 | 2026-12-12 | No "No move" message; the active player's home is highlighted instead | Owner |
 | 2026-12-12 | Auto-move whenever the choice cannot matter (one movable token, or all movable tokens on one square) | Owner asked for "first 6 or only one choice"; rule generalised by lead engineer (same squares = same result) |
+| 2026-12-13 | App and Play icon = the owner's crown logo; no spoken voice anywhere (sound effects only); "Pass & Play" replaces "Family"; Online is the only "coming soon" item | Owner |
 | 2026-12-12 | Voice = phone's own text-to-speech, female voice where the phone labels gender; recorded voices stay P2 | Lead engineer (no paid service, no audio files in the download) |
 | 2026-12-12 | Setup asks for every player's name before each game (prefilled); names of pass-and-play friends are remembered on the phone only | Owner |
 | 2026-12-12 | Welcome on every app launch, 4 s, tap to skip; not right after the first language choice | Owner asked; timing by lead engineer |
@@ -201,9 +239,11 @@ Windows notes:
 | B14 | `npm audit --omit=dev`: 1 critical, 4 high in React Native CLI/Metro tooling; CI audit gate fails | Open → Phase 3 |
 | B15 | Jest prints "a worker process has failed to exit gracefully" | Open, cosmetic → Phase 4 |
 | B16 | "कोई चाल नहीं" garbled on the owner's phone (zoom animation on Devanagari text) | ✅ Fixed: message removed; no zoom-in entrance on text in the store-build screens |
-| B17 | No voice during play on the owner's phone | ✅ Voice lines added; engine fallback to Google TTS; "Get the voice" in Settings. Needs the owner's re-test on the same phone |
+| B17 | No voice during play on the owner's phone | ✅ Closed: the owner removed all voice (2026-12-13) |
 | B18 | Screen tests hung when a test ended on Home with fake timers (React Native's `<StatusBar>` element defers its update with `setImmediate`) | ✅ Fixed: Home sets the status bar style directly on focus |
 | B19 | With "Remove animations" on the phone (animator scale 0), Home showed no tiles, wordmark or question: Reanimated entrances never finished | ✅ Fixed: `useMotion()` (`core/design/motion.ts`) drops entrances under reduced motion, on every screen |
+| B21 | The welcome showed only an empty purple screen on a slow start: its fade-in and the greeting's entrances waited for the animation thread, which was busy drawing Home | ✅ Fixed (`26bbc80`): the greeting is plain views, shown as soon as mounted |
+| B22 | A dice roll once seemed to happen with no tap ("ghost roll"), seen a single time on the emulator during the redesign | Open: not reproduced; watch for it in the owner's test and UAT |
 | B20 | The game's looping animations (dice pulse, glowing tokens) send accessibility events continuously, so UI Automator cannot dump the screen while a game is open | Open → Phase 4: check TalkBack on a real phone; consider stopping the loops while an accessibility service is on. The E2E works around it by turning system animations off |
 
 ## Housekeeping note
