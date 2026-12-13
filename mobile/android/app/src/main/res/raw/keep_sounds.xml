@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sounds are looked up by name from JavaScript, so resource shrinking must keep every raw file.
+  Not named keep.xml: React Native's Gradle plugin generates its own res/raw/keep.xml, which
+  replaced this file when resources were merged, and release builds then shipped with no sounds.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*" />

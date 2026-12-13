@@ -1,3 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Sounds are looked up by name from JavaScript, so resource shrinking must keep every raw file. -->
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*" />
