@@ -1,16 +1,19 @@
 """Builds Chaupal's launcher icon, splash logo and Play Store icon from the owner's logo art.
 
-Source art (redesign round 2, original): docs/redesign/assets/logo/
-  - chaupal-icon-512.png         Play Store icon and the legacy square/round launcher icons
-  - adaptive-foreground-432.png  adaptive-icon foreground (the emblem inside the 66 % safe zone)
-  - chaupal-logo-1200.png        the emblem on transparent ground, for the splash
+Source art: docs/redesign/assets/logo/
+  - app-icon-1024.png      the owner's app logo (Logo_Desinged.png, 2048 px, 2026-12-13) with its
+                           pale outer rim cropped off and the corners filled, so it is a full
+                           square: Play Store icon, legacy launcher icons, adaptive foreground
+  - chaupal-logo-1200.png  the in-app emblem on transparent ground, for the splash
 
 Run from the mobile/ folder:
 
     python scripts/make_icons.py
 
-Writes the adaptive-icon layers (foreground and monochrome PNGs per density, a vector background
-of the four board homes), the legacy PNG mipmaps, the splash logo and store/icon-512.png.
+Writes the adaptive-icon layers (a foreground PNG per density, a vector background of the four
+board homes in the logo's colours), the legacy PNG mipmaps, the splash logo and store/icon-512.png.
+The logo is a full picture, so there is no themed (monochrome) layer: a silhouette of it would be
+a plain square. Android then shows the normal icon.
 Needs Pillow only.
 """
 
@@ -36,6 +39,9 @@ ADAPTIVE_DP = 108
 SPLASH_DP = 288
 # The Android 12+ splash shows the inner 2/3 of its icon as a circle: the emblem must fit in it.
 SPLASH_EMBLEM_SHARE = 0.6
+# Size of the logo inside the 108 dp adaptive layer. Launchers show the middle 72 dp (cut to their
+# shape), so 80 dp keeps the whole wordmark visible and only trims the logo's outer edge.
+ADAPTIVE_LOGO_DP = 80
 
 
 def write(path: Path, text: str) -> None:
@@ -96,7 +102,6 @@ ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
   <background android:drawable="@drawable/ic_launcher_background" />
   <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-  <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
 </adaptive-icon>
 """
 
@@ -121,17 +126,8 @@ def circle(image: Image.Image) -> Image.Image:
     return out
 
 
-def silhouette(image: Image.Image) -> Image.Image:
-    """White shape with the foreground's alpha: the themed (monochrome) icon layer."""
-    alpha = image.getchannel("A")
-    white = Image.new("RGBA", image.size, (255, 255, 255, 0))
-    white.putalpha(alpha)
-    return white
-
-
 def main() -> None:
-    icon = Image.open(LOGO / "chaupal-icon-512.png").convert("RGBA")
-    foreground = Image.open(LOGO / "adaptive-foreground-432.png").convert("RGBA")
+    icon = Image.open(LOGO / "app-icon-1024.png").convert("RGBA")
     logo = Image.open(LOGO / "chaupal-logo-1200.png").convert("RGBA")
 
     for name, scale in DENSITIES.items():
@@ -140,9 +136,13 @@ def main() -> None:
         square = icon.resize((legacy, legacy), Image.LANCZOS)
         save(rounded(square, 0.18), RES / f"mipmap-{name}" / "ic_launcher.png")
         save(circle(square), RES / f"mipmap-{name}" / "ic_launcher_round.png")
-        layer = foreground.resize((adaptive, adaptive), Image.LANCZOS)
+        inner = round(adaptive * ADAPTIVE_LOGO_DP / ADAPTIVE_DP)
+        layer = Image.new("RGBA", (adaptive, adaptive), (0, 0, 0, 0))
+        layer.alpha_composite(
+            icon.resize((inner, inner), Image.LANCZOS),
+            ((adaptive - inner) // 2, (adaptive - inner) // 2),
+        )
         save(layer, RES / f"mipmap-{name}" / "ic_launcher_foreground.png")
-        save(silhouette(layer), RES / f"mipmap-{name}" / "ic_launcher_monochrome.png")
 
     write(RES / "drawable" / "ic_launcher_background.xml", background_xml())
     write(RES / "mipmap-anydpi-v26" / "ic_launcher.xml", ADAPTIVE_XML)
@@ -158,7 +158,7 @@ def main() -> None:
     )
     save(splash, RES / "drawable-xxhdpi" / "splash_logo.png")
 
-    save(icon, STORE / "icon-512.png")
+    save(icon.convert("RGB").resize((512, 512), Image.LANCZOS), STORE / "icon-512.png")
 
 
 if __name__ == "__main__":
