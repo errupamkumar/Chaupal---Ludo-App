@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../app/navigation';
+import { withTap } from '../../core/audio/sounds';
 import { useTapSound } from '../../core/audio/useAudio';
 import { APP_DEVELOPER } from '../../core/app/appInfo';
 import { BigButton } from '../../core/design/BigButton';
@@ -59,7 +60,7 @@ function SwitchRow({
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
-      onPress={onToggle}
+      onPress={withTap(onToggle)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={[styles.disc, !value && styles.discOff]}>

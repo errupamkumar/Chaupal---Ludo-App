@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { withTap } from '../audio/sounds';
 import { Chevron } from './Chevron';
 import { colors, fonts, radii, shade, sizes, spacing, typography } from './tokens';
 
@@ -81,7 +82,7 @@ export function BigButton({
       accessibilityLabel={a11yLabel ?? (subtitle ? `${label}. ${subtitle}` : label)}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       testID={testID}
       style={[styles.root, disabled && styles.disabled, style]}
     >

@@ -13,6 +13,7 @@ import { seatAvatar, seatName } from '../../core/names';
 import { useLeaveGuard } from '../../core/useLeaveGuard';
 import { SEAT_COLORS } from '../../ludo/board/geometry';
 import { animationMs } from '../board/geometry';
+import { turnBell } from '../../../core/audio/sounds';
 import { snakesCues, snakesHaptic } from '../match/cues';
 import { SNAKES_TIMING } from '../match/presets';
 import {
@@ -43,7 +44,18 @@ export function SnakesGameScreen({ navigation }: Props) {
   );
   // Rolls made by the people at the phone in this match (for the first turns' hint).
   const humanRolls = useHumanRolls(match.lastRoll, match.controllers);
-  useEventSounds(useMemo(() => snakesCues(match.lastEvents), [match.lastEvents]));
+  // The board's sounds, then the bell when the dice come to a person at the phone.
+  useEventSounds(
+    useMemo(() => {
+      const base = snakesCues(match.lastEvents);
+      const bell = turnBell(
+        match.lastEvents,
+        player => match.controllers[player] === 'human',
+        settleMs,
+      );
+      return bell ? [...base, bell] : base;
+    }, [match.lastEvents, match.controllers, settleMs]),
+  );
   useEventVibration(snakesHaptic(match.lastEvents), match.lastEvents);
 
   // Back or 🏠 during a game asks first; the computer waits while the question is open.

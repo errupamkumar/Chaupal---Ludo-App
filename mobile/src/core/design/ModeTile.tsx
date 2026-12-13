@@ -1,5 +1,6 @@
 import React, { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { withTap } from '../audio/sounds';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -71,7 +72,7 @@ export function ModeTile({
       accessibilityRole="button"
       accessibilityLabel={badge && !soon ? `${a11yLabel}. ${badge}` : a11yLabel}
       accessibilityState={soon ? { disabled: true } : undefined}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       onPressIn={() => {
         press.value = withTiming(1, { duration: 70 });
       }}

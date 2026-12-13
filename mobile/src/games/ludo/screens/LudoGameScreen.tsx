@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { RootStackParamList } from '../../../app/navigation';
-import type { Cue } from '../../../core/audio/sounds';
+import { turnBell, type Cue } from '../../../core/audio/sounds';
 import { useEventSounds, useEventVibration } from '../../../core/audio/useAudio';
 import { BigButton } from '../../../core/design/BigButton';
 import { Screen } from '../../../core/design/Screen';
@@ -72,13 +72,17 @@ export function LudoGameScreen({ navigation }: Props) {
   // Rolls made by the people at the phone in this match (for the first turns' hint).
   const humanRolls = useHumanRolls(match.lastRoll, match.controllers);
 
+  // Every turn that comes to a person at the phone rings the bell (vs the computer and in
+  // pass-and-play alike), after the move before it has finished.
   const cues = useMemo<Cue[]>(() => {
     const base = ludoCues(match.lastEvents);
-    const toHuman = match.lastEvents.some(
-      e => e.type === 'turnChanged' && match.controllers[e.player] === 'human',
+    const bell = turnBell(
+      match.lastEvents,
+      player => match.controllers[player] === 'human',
+      moveAnimationMs(match.lastEvents),
     );
-    return toHuman && match.mode === 'computer' ? [...base, { sound: 'turn', delayMs: 450 }] : base;
-  }, [match.lastEvents, match.controllers, match.mode]);
+    return bell ? [...base, bell] : base;
+  }, [match.lastEvents, match.controllers]);
   useEventSounds(cues);
   useEventVibration(hapticFor(match.lastEvents), match.lastEvents);
   // Back or 🏠 during a game asks first; the computer waits while the question is open.

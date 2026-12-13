@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { AppState, Platform, StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
-import { useBackgroundMusic } from '../core/audio/useAudio';
+import { useBackgroundMusic, useSoundSetting } from '../core/audio/useAudio';
 import {
   installGlobalErrorHandler,
   queueCrashes,
@@ -87,6 +87,7 @@ function sendCrashReports(): void {
 /** App-wide behaviour that needs the store: music, crash upload, profile on leaderboards. */
 function AppShell() {
   useBackgroundMusic();
+  useSoundSetting();
   const name = useAppSelector(state => state.profile.name);
   const avatar = useAppSelector(state => state.profile.avatar);
 

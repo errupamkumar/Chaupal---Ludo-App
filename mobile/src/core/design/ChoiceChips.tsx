@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { withTap } from '../audio/sounds';
 import { colors, fonts, radii, sizes, spacing } from './tokens';
 
 export interface Choice<T extends string | number> {
@@ -39,7 +40,7 @@ export function ChoiceChips<T extends string | number>({
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             accessibilityLabel={choice.hint ? `${choice.label}. ${choice.hint}` : choice.label}
-            onPress={() => onChange(choice.value)}
+            onPress={withTap(() => onChange(choice.value))}
             testID={testID ? `${testID}-${choice.value}` : undefined}
             style={({ pressed }) => [
               styles.chip,

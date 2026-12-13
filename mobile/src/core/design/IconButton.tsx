@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { withTap } from '../audio/sounds';
 import { colors, sizes } from './tokens';
 
 /**
@@ -27,7 +28,7 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       testID={testID}
       style={({ pressed }) => [
         styles.button,

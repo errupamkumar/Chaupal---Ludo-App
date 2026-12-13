@@ -3,17 +3,21 @@ import { AppState, Vibration } from 'react-native';
 import { useAppSelector } from '../../app/hooks';
 import { audio, type Cue, type SoundName } from './sounds';
 
-/** A tap sound for buttons, honouring the sound setting. */
+/**
+ * A screen's own press sound ('turn' for Start, 'win'…), honouring the sound setting. Buttons tap
+ * by themselves; a press that calls this is heard once, with this sound instead of the tap.
+ */
 export function useTapSound(): (sound?: SoundName) => void {
   const enabled = useAppSelector(state => state.settings.sound);
-  return useCallback(
-    (sound: SoundName = 'tap') => {
-      if (enabled) {
-        audio.play(sound);
-      }
-    },
-    [enabled],
-  );
+  return useCallback((sound: SoundName = 'tap') => audio.pressSound(sound, enabled), [enabled]);
+}
+
+/** Keeps the buttons' own tap in step with Settings → Sounds (once, at the app's root). */
+export function useSoundSetting(): void {
+  const enabled = useAppSelector(state => state.settings.sound);
+  useEffect(() => {
+    audio.setEffectsEnabled(enabled);
+  }, [enabled]);
 }
 
 /**

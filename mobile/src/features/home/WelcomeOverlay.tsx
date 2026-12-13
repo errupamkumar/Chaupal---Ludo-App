@@ -8,6 +8,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { withTap } from '../../core/audio/sounds';
 import { BigButton } from '../../core/design/BigButton';
 import { useMotion } from '../../core/design/motion';
 import { colors, fonts, radii, spacing } from '../../core/design/tokens';
@@ -82,7 +83,7 @@ export function WelcomeOverlay({
       <Pressable
         style={styles.fill}
         onLayout={onLayout}
-        onPress={onDone}
+        onPress={withTap(onDone)}
         accessible={false}
         testID="welcome"
       >
@@ -120,7 +121,7 @@ export function WelcomeOverlay({
             style={styles.skip}
             accessibilityRole="button"
             accessibilityLabel={`${hello} ${line}. ${skipLabel}`}
-            onPress={onDone}
+            onPress={withTap(onDone)}
           >
             {skipLabel}
           </Text>

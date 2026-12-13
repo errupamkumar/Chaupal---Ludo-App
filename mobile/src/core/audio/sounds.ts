@@ -73,11 +73,62 @@ export interface Cue {
   readonly rate?: number;
 }
 
+/** The bell rings this long after the last move has finished on the board. */
+export const TURN_BELL_GAP_MS = 200;
+
+/**
+ * "Your turn": the bell when a batch of game events hands the dice to a person at the phone (vs
+ * the computer, and every turn in pass-and-play), once the move before it has finished (`settleMs`).
+ */
+export function turnBell(
+  events: readonly { readonly type: string; readonly player?: number }[],
+  isPerson: (player: number) => boolean,
+  settleMs: number,
+): Cue | null {
+  const toPerson = events.some(
+    e => e.type === 'turnChanged' && e.player !== undefined && isPerson(e.player),
+  );
+  return toPerson ? { sound: 'turn', delayMs: Math.max(450, settleMs + TURN_BELL_GAP_MS) } : null;
+}
+
 type AudioModule = Pick<Spec, 'preloadSounds' | 'playSound' | 'playMusic' | 'stopMusic'>;
 
-export function createAudio(native: AudioModule | null) {
+/** Two press sounds closer than this are one press: the screen's own sound wins over the tap. */
+export const PRESS_WINDOW_MS = 150;
+
+export function createAudio(native: AudioModule | null, now: () => number = Date.now) {
   let preloaded = false;
+  // The player's Sound switch, kept in step by useSoundSetting() (on until the store says).
+  let effectsOn = true;
+  // When a button press last made (or chose not to make) a sound.
+  let lastPress = Number.NEGATIVE_INFINITY;
   return {
+    /** Follows Settings → Sounds for the sounds that buttons make by themselves. */
+    setEffectsEnabled(on: boolean) {
+      effectsOn = on;
+    },
+    /**
+     * The sound of a press chosen by a screen ('turn' for Start, 'win' on a reward…). `play`
+     * false = the player turned sounds off: the press still counts, so no tap follows.
+     */
+    pressSound(sound: SoundName = 'tap', play = effectsOn) {
+      lastPress = now();
+      if (play) {
+        native?.playSound(SOUND_FILES[sound], SOUND_VOLUMES[sound], 1);
+      }
+    },
+    /**
+     * Called by every button after its action: a tap, unless the action already made its own
+     * press sound. So every press is heard exactly once.
+     */
+    tapUnlessHeard() {
+      if (now() - lastPress > PRESS_WINDOW_MS) {
+        lastPress = now();
+        if (effectsOn) {
+          native?.playSound(SOUND_FILES.tap, SOUND_VOLUMES.tap, 1);
+        }
+      }
+    },
     preload() {
       if (native && !preloaded) {
         native.preloadSounds(Object.values(SOUND_FILES));
@@ -110,3 +161,11 @@ export type Audio = ReturnType<typeof createAudio>;
 
 /** The app-wide audio, backed by the native module when it exists. */
 export const audio: Audio = createAudio(NativeChaupal ?? null);
+
+/** A press handler that taps after `action`, unless the action made its own press sound. */
+export function withTap<A extends unknown[]>(action: (...args: A) => void): (...args: A) => void {
+  return (...args: A) => {
+    action(...args);
+    audio.tapUnlessHeard();
+  };
+}

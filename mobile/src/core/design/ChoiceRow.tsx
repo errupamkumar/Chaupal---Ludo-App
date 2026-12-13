@@ -1,5 +1,6 @@
 import React, { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { withTap } from '../audio/sounds';
 import { colors, fonts, radii, sizes, spacing, typography } from './tokens';
 
 export interface ChoiceRowProps {
@@ -24,7 +25,7 @@ export function ChoiceRow({ label, hint, picture, selected, onPress, testID }: C
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       testID={testID}
       style={styles.outer}
     >
