@@ -247,7 +247,7 @@
   },
   "settings": {
     "title": "Settings",
-    "sound": "Sound effects",
+    "sound": "Sounds",
     "music": "Music",
     "haptics": "Vibration",
     "language": "Language",
@@ -272,7 +272,9 @@
     "voice": "Voice",
     "voiceHint": "Says whose turn it is and cheers your moves",
     "voiceMissing": "This phone has no {{language}} voice yet. You can download it free.",
-    "voiceInstall": "Get the voice"
+    "voiceInstall": "Get the voice",
+    "soundCard": "Sound & music",
+    "developer": "Developer"
   },
   "crash": {
     "title": "Oops! Something went wrong",

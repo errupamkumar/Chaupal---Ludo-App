@@ -211,6 +211,36 @@ describe('Owner feedback: welcome and voice', () => {
     await act(async () => fireEvent(screen.getByTestId('toggle-sound'), 'valueChange', false));
     expect(store.getState().settings.sound).toBe(false);
   });
+
+  it('Settings: whole rows switch, language chips, board pictures, help and the developer (redesign step 13)', async () => {
+    const { nav, store } = await renderApp();
+    await press('open-settings');
+    // The whole row is the switch for touch and TalkBack.
+    const music = screen.getByRole('switch', { name: 'Music' });
+    expect(music.props.accessibilityState).toEqual({ checked: true });
+    await act(async () => fireEvent.press(music));
+    expect(store.getState().settings.music).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Music' }).props.accessibilityState).toEqual({
+      checked: false,
+    });
+
+    expect(screen.getByTestId('settings-language')).toBeTruthy();
+    await press('settings-language-hi');
+    expect(store.getState().settings.language).toBe('hi');
+    expect(screen.getByText('सेटिंग्स')).toBeTruthy();
+    expect(nav.getCurrentRoute()?.name).toBe('Settings');
+    await press('settings-language-en');
+
+    await press('theme-royal');
+    expect(store.getState().settings.theme).toBe('royal');
+    expect(screen.getByTestId('theme-royal').props.accessibilityState).toEqual({ selected: true });
+
+    expect(screen.getByLabelText(`Developer: ${APP_DEVELOPER}`)).toBeTruthy();
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+
+    await press('settings-howto');
+    expect(nav.getCurrentRoute()?.name).toBe('HowToPlay');
+  });
 });
 
 describe('Owner feedback: game setup, one question per screen', () => {

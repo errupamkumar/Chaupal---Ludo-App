@@ -1,15 +1,17 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../app/navigation';
 import { useTapSound } from '../../core/audio/useAudio';
+import { APP_DEVELOPER } from '../../core/app/appInfo';
 import { BigButton } from '../../core/design/BigButton';
-import { ChoiceChips, type Choice } from '../../core/design/ChoiceChips';
 import { Header } from '../../core/design/Header';
+import { MiniBoard } from '../../core/design/MiniBoard';
 import { Screen } from '../../core/design/Screen';
 import { Section } from '../../core/design/Section';
+import { Toggle } from '../../core/design/Toggle';
 import {
   BOARD_LOOKS,
   colors,
@@ -19,45 +21,93 @@ import {
   spacing,
   typography,
 } from '../../core/design/tokens';
-import { LANGUAGES } from '../../core/i18n/languages';
+import { setLanguage } from '../../core/i18n/i18n';
+import { LANGUAGES, type LanguageCode } from '../../core/i18n/languages';
 import NativeChaupal from '../../core/native/NativeChaupal';
 import { SERVER_SETTING_VISIBLE } from '../../core/network/endpoints';
 import { checkServer } from '../../core/network/serverCheck';
 import {
   BOARD_THEMES,
+  languageChosen,
   normaliseServerUrl,
   serverUrlChosen,
   settingToggled,
   themeChosen,
-  type BoardTheme,
-  type Toggle,
+  type Toggle as ToggleKey,
 } from './settingsSlice';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 type Check = 'idle' | 'checking' | 'ok' | 'fail' | 'invalid';
 
-/** Sound, music, vibration, language, board look and (advanced) the game server address. */
+/** One settings row that is a switch: a picture disc, the name and the on/off look. */
+function SwitchRow({
+  icon,
+  label,
+  value,
+  onToggle,
+  testID,
+}: {
+  icon: string;
+  label: string;
+  value: boolean;
+  onToggle: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={onToggle}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={[styles.disc, !value && styles.discOff]}>
+        <Text style={styles.discIcon}>{icon}</Text>
+      </View>
+      <Text style={styles.rowLabel} numberOfLines={2}>
+        {label}
+      </Text>
+      <Toggle value={value} onValueChange={onToggle} testID={testID} />
+    </Pressable>
+  );
+}
+
+/**
+ * Settings (redesign step 13): cards of big rows, each row tappable as a whole. Sound, music and
+ * vibration switches; the three languages as chips (the change is immediate); the board looks as
+ * small pictures; how to play; (developer builds only) the game server; and About with the
+ * version, the developer credit and the privacy line. Nothing here is "coming soon".
+ */
 export function SettingsScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const tap = useTapSound();
+  const { width } = useWindowDimensions();
   const settings = useAppSelector(state => state.settings);
   const [server, setServer] = useState(settings.serverUrl ?? '');
   const [check, setCheck] = useState<Check>('idle');
-  const languageName = LANGUAGES.find(l => l.code === settings.language)?.nativeName ?? '';
   const version = NativeChaupal?.getConstants().appVersion ?? '1.0';
+  // Three board pictures side by side inside a card (screen and card padding, two gaps, borders).
+  const boardSize = Math.max(
+    56,
+    Math.min(120, Math.floor((width - 4 * spacing.m - 2 * spacing.s) / 3) - 20),
+  );
 
-  const toggles: { key: Toggle; icon: string; label: string; hint?: string }[] = [
+  const toggles: { key: ToggleKey; icon: string; label: string }[] = [
     { key: 'sound', icon: '🔊', label: t('settings.sound') },
     { key: 'music', icon: '🎵', label: t('settings.music') },
     { key: 'haptics', icon: '📳', label: t('settings.haptics') },
   ];
-  const themeChoices: Choice<BoardTheme>[] = BOARD_THEMES.map(theme => ({
-    value: theme,
-    label: t(`settings.themes.${theme}`),
-    swatch: BOARD_LOOKS[theme].frame,
-  }));
+
+  const chooseLanguage = (code: LanguageCode) => {
+    tap();
+    if (code === settings.language) {
+      return;
+    }
+    setLanguage(code);
+    dispatch(languageChosen(code));
+  };
 
   const saveServer = () => {
     tap();
@@ -99,55 +149,96 @@ export function SettingsScreen({ navigation }: Props) {
         backLabel={t('common.back')}
       />
 
-      <Section title={t('settings.sound')} icon="🎚️">
+      <Section title={t('settings.soundCard')}>
         {toggles.map(toggle => (
-          <View key={toggle.key} style={styles.toggleRow}>
-            <Text style={styles.toggleIcon}>{toggle.icon}</Text>
-            <View style={styles.toggleTexts}>
-              <Text style={styles.toggleText}>{toggle.label}</Text>
-              {toggle.hint ? <Text style={styles.hint}>{toggle.hint}</Text> : null}
-            </View>
-            <Switch
-              value={settings[toggle.key]}
-              onValueChange={() => {
-                dispatch(settingToggled(toggle.key));
-              }}
-              trackColor={{ true: colors.leaf, false: colors.backgroundDeep }}
-              thumbColor={colors.surface}
-              accessibilityLabel={toggle.label}
-              testID={`toggle-${toggle.key}`}
-            />
-          </View>
+          <SwitchRow
+            key={toggle.key}
+            icon={toggle.icon}
+            label={toggle.label}
+            value={settings[toggle.key]}
+            onToggle={() => dispatch(settingToggled(toggle.key))}
+            testID={`toggle-${toggle.key}`}
+          />
         ))}
       </Section>
 
-      <Section title={t('settings.language')} icon="🗣️">
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {
-            tap();
-            navigation.navigate('Language');
-          }}
-          style={({ pressed }) => [styles.linkRow, pressed && styles.pressed]}
-          testID="settings-language"
-        >
-          <Text style={styles.toggleLabel}>{languageName}</Text>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
+      <Section title={t('settings.language')}>
+        <View style={styles.chips} accessibilityRole="radiogroup" testID="settings-language">
+          {LANGUAGES.map(language => {
+            const on = language.code === settings.language;
+            return (
+              <Pressable
+                key={language.code}
+                accessibilityRole="radio"
+                accessibilityLabel={language.nativeName}
+                accessibilityState={{ selected: on }}
+                onPress={() => chooseLanguage(language.code)}
+                style={({ pressed }) => [
+                  styles.chip,
+                  on && styles.chipOn,
+                  pressed && styles.pressed,
+                ]}
+                testID={`settings-language-${language.code}`}
+              >
+                <Text style={styles.chipText}>
+                  {language.glyph} {language.nativeName}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </Section>
 
-      <Section title={t('settings.theme')} icon="🎨">
-        <ChoiceChips
-          choices={themeChoices}
-          value={settings.theme}
-          onChange={theme => {
-            tap();
-            dispatch(themeChosen(theme));
-          }}
-          accent={colors.secondary}
-          testID="theme"
-        />
+      <Section title={t('settings.theme')}>
+        <View style={styles.looks} accessibilityRole="radiogroup" testID="theme">
+          {BOARD_THEMES.map(theme => {
+            const on = theme === settings.theme;
+            const name = t(`settings.themes.${theme}`);
+            return (
+              <Pressable
+                key={theme}
+                accessibilityRole="radio"
+                accessibilityLabel={name}
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  tap();
+                  dispatch(themeChosen(theme));
+                }}
+                style={({ pressed }) => [
+                  styles.look,
+                  on && styles.lookOn,
+                  pressed && styles.pressed,
+                ]}
+                testID={`theme-${theme}`}
+              >
+                <MiniBoard size={boardSize} look={BOARD_LOOKS[theme]} />
+                <Text style={styles.lookName} numberOfLines={2}>
+                  {name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </Section>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('help.title')}
+        onPress={() => {
+          tap();
+          navigation.navigate('HowToPlay', {});
+        }}
+        style={({ pressed }) => [styles.card, styles.row, pressed && styles.pressed]}
+        testID="settings-howto"
+      >
+        <View style={styles.disc}>
+          <Text style={styles.discIcon}>❓</Text>
+        </View>
+        <Text style={styles.rowLabel} numberOfLines={2}>
+          {t('help.title')}
+        </Text>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
 
       {SERVER_SETTING_VISIBLE ? (
         <Section title={t('settings.server')} icon="📡">
@@ -202,46 +293,112 @@ export function SettingsScreen({ navigation }: Props) {
         </Section>
       ) : null}
 
-      <Section title={t('settings.about')} icon="ℹ️">
-        <Text style={styles.hint}>
-          {t('appName')} · {t('settings.version', { version })}
-        </Text>
+      <View style={[styles.card, styles.about]}>
+        <View style={styles.aboutHead}>
+          <Text style={styles.aboutTitle} accessibilityRole="header" numberOfLines={2}>
+            ℹ️ {t('settings.about')}
+          </Text>
+          <Text style={styles.hint}>
+            {t('appName')} · {t('settings.version', { version })}
+          </Text>
+        </View>
+        <View style={styles.divider} />
+        <View
+          style={styles.developer}
+          accessible
+          accessibilityLabel={`${t('settings.developer')}: ${APP_DEVELOPER}`}
+          testID="settings-developer"
+        >
+          <View style={[styles.disc, styles.developerDisc]}>
+            <Text style={styles.discIcon}>👨‍💻</Text>
+          </View>
+          <View style={styles.developerTexts}>
+            <Text style={styles.hint}>{t('settings.developer')}</Text>
+            <Text style={styles.developerName}>{APP_DEVELOPER}</Text>
+          </View>
+        </View>
         <Text style={styles.hint}>🔒 {t('settings.privacy')}</Text>
-      </Section>
+      </View>
     </Screen>
   );
 }
 
+const DISC = 48;
+
 const styles = StyleSheet.create({
-  toggleRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.s,
-    minHeight: sizes.minTouch,
+    gap: spacing.m,
+    minHeight: 64,
+    borderRadius: radii.m,
   },
-  toggleIcon: { fontSize: 22, width: 30, textAlign: 'center' },
-  toggleLabel: { ...typography.body, color: colors.ink, flex: 1 },
-  toggleTexts: { flex: 1 },
-  toggleText: { ...typography.body, color: colors.ink },
-  voiceMissing: {
-    gap: spacing.s,
-    padding: spacing.s,
+  disc: {
+    width: DISC,
+    height: DISC,
+    borderRadius: DISC / 2,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.marigold,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  discOff: { backgroundColor: colors.backgroundDeep },
+  discIcon: { fontSize: 24, lineHeight: 30, textAlign: 'center' },
+  rowLabel: { ...typography.label, fontSize: 18, lineHeight: 26, color: colors.ink, flex: 1 },
+  chevron: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: colors.inkMuted },
+  pressed: { opacity: 0.8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.s },
+  chip: {
+    minHeight: 52,
+    paddingHorizontal: spacing.s + 4,
+    borderRadius: radii.round,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  chipOn: { backgroundColor: colors.marigold, borderWidth: 3 },
+  chipText: { ...typography.label, fontSize: 17, lineHeight: 28, color: colors.ink },
+  looks: { flexDirection: 'row', gap: spacing.s },
+  look: {
+    flex: 1,
+    alignItems: 'center',
+    gap: spacing.xs,
+    padding: spacing.xs + 2,
     borderRadius: radii.m,
     borderWidth: 2,
-    borderColor: colors.marigold,
-    backgroundColor: '#FFF6DC',
-  },
-  voiceMissingText: { ...typography.body, color: colors.ink },
-  linkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: sizes.minTouch,
-    paddingHorizontal: spacing.s,
-    borderRadius: radii.m,
+    borderColor: colors.border,
     backgroundColor: colors.background,
   },
-  chevron: { fontFamily: fonts.bold, fontSize: 26, color: colors.inkMuted },
-  pressed: { opacity: 0.8 },
+  lookOn: { backgroundColor: colors.marigold, borderWidth: 4, padding: spacing.xs },
+  lookName: { ...typography.label, color: colors.ink, textAlign: 'center' },
+  // The same card as Section, for the rows that are not a titled group.
+  card: {
+    padding: spacing.m,
+    borderRadius: radii.l,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  about: { gap: spacing.s },
+  aboutHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.s },
+  aboutTitle: { ...typography.heading, fontSize: 18, lineHeight: 26, color: colors.ink, flex: 1 },
+  divider: {
+    borderBottomWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.inkMuted,
+    opacity: 0.5,
+  },
+  developer: { flexDirection: 'row', alignItems: 'center', gap: spacing.m, minHeight: 64 },
+  developerDisc: {
+    backgroundColor: colors.backgroundDeep,
+    borderColor: colors.marigold,
+    borderWidth: 3,
+  },
+  developerTexts: { flex: 1 },
+  developerName: { ...typography.heading, color: colors.ink },
   hint: { ...typography.caption, color: colors.inkMuted },
   input: {
     minHeight: sizes.minTouch + 4,
