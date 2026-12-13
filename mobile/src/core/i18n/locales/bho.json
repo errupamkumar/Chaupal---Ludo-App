@@ -74,7 +74,14 @@
     "turnOf": "{{name}}: पासा फेंकीं",
     "pickTokenOf": "{{name}}: चमकत गोटी दबाईं",
     "playerN": "खेलाड़ी {{number}}",
-    "partner": "साथी"
+    "partner": "साथी",
+    "title": "{{game}} · {{mode}}",
+    "mode": {
+      "computer": "कंप्यूटर से",
+      "local": "परिवार संगे",
+      "team": "टीम खेल"
+    },
+    "tapToRoll": "इहाँ छूके पासा फेंकीं"
   },
   "colors": {
     "red": "लाल",

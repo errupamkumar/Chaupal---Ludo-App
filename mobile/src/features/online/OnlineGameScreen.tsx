@@ -170,7 +170,6 @@ export function OnlineGameScreen({ navigation }: Props) {
           value: online.lastRoll?.value ?? null,
           rollKey: online.lastRoll ? online.seq : null,
           enabled: canRoll(online),
-          color: colors.seat[SEAT_COLORS[state.current] ?? 'red'],
           label: t('ludo.roll'),
           onRoll: () => service.move({ type: 'roll' }),
         }}
@@ -194,7 +193,6 @@ export function OnlineGameScreen({ navigation }: Props) {
     );
   } else if (game) {
     const viewerSeat = game.seats[online.you ?? 0] ?? 0;
-    const currentColor = colors.seat[SEAT_COLORS[game.seats[game.current] ?? 0] ?? 'red'];
     const notice = eventMessage(online.lastEvents);
     table = (
       <LudoTable
@@ -223,8 +221,8 @@ export function OnlineGameScreen({ navigation }: Props) {
         dice={{
           value: shownDice(game, online.lastRoll),
           rollKey: online.lastRoll,
+          rolledBy: online.lastRoll?.player ?? null,
           enabled: canRoll(online),
-          color: currentColor,
           label: t('ludo.roll'),
           onRoll: () => service.move({ type: 'roll' }),
         }}
@@ -235,8 +233,6 @@ export function OnlineGameScreen({ navigation }: Props) {
         leaveLabel={t('ludo.leave')}
         soundLabel={t('settings.sound')}
         onLeave={leave}
-        accent={currentColor}
-        table={look.table}
         extraAction={reaction}
         overlay={
           <ReactionBubbles

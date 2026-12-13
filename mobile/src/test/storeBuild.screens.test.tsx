@@ -22,6 +22,7 @@ jest.mock('../core/design/Goti', () => ({ Goti: () => null, PawnShape: () => nul
 jest.mock('../features/home/DuskSky', () => ({ HeroSky: () => null, WelcomeSky: () => null }));
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));
+jest.mock('../games/core/TableSky', () => ({ TableSky: () => null }));
 // Fixed dice seeds: every run plays the same games, so a failure always reproduces.
 jest.mock('../games/core/seed', () => ({
   ...jest.requireActual('../games/core/seed'),

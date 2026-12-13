@@ -74,7 +74,14 @@
     "turnOf": "{{name}}: roll the dice",
     "pickTokenOf": "{{name}}: tap a glowing token",
     "playerN": "Player {{number}}",
-    "partner": "Partner"
+    "partner": "Partner",
+    "title": "{{game}} · {{mode}}",
+    "mode": {
+      "computer": "vs Computer",
+      "local": "Pass & Play",
+      "team": "Team Up"
+    },
+    "tapToRoll": "Tap here to roll"
   },
   "colors": {
     "red": "Red",

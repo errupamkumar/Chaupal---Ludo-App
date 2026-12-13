@@ -1,40 +1,58 @@
 import {
   Canvas,
-  Circle,
   Group,
+  Oval,
   Path,
-  RadialGradient,
   Rect,
   RoundedRect,
   Skia,
-  vec,
+  type SkPath,
 } from '@shopify/react-native-skia';
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { memo, useEffect, useMemo, useRef } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
+  cancelAnimation,
   Easing,
   useDerivedValue,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { BOARD_LOOKS, colors, radii, sizes, type BoardLook } from '../../../core/design/tokens';
+import { PawnShape } from '../../../core/design/Goti';
+import {
+  BOARD_LOOKS,
+  colors,
+  fonts,
+  radii,
+  sizes,
+  type BoardLook,
+} from '../../../core/design/tokens';
 import { HOP_MS } from '../match/cues';
 import type { LudoState } from '../engine/types';
+import {
+  boardRotation,
+  CORNER_ORIGINS,
+  cornerOf,
+  hopCentres,
+  INNER_YARD,
+  NAME_BAND,
+  placePawns,
+  type PlacedPawn,
+} from './boardView';
 import {
   BOARD_CELLS,
   SEAT_COLORS,
   TRACK,
   YARD_ORIGINS,
-  cellFor,
   homeColumn,
-  hopPath,
-  yardSpot,
   type Cell,
   type SeatColor,
 } from './geometry';
+
+export { boardRotation } from './boardView';
 
 /** What the board draws; the RNG is not needed (and is hidden in online play). */
 export type BoardState = Pick<LudoState, 'config' | 'seats' | 'tokens' | 'current'>;
@@ -52,63 +70,40 @@ export interface LudoBoardProps {
   readonly viewerSeat?: number;
   readonly look?: BoardLook;
   /**
-   * Light up the home (yard) of the player whose turn it is, and dim the others, so everyone sees
-   * whose turn it is at a glance (default on; off once the game is over).
+   * Show whose turn it is on the board: that player's home in full colour with a glowing edge, the
+   * others a little faded (default on; off once the game is over).
    */
   readonly highlightTurn?: boolean;
+  /** Each seat's player name, written inside their home (index = seat; null for an empty seat). */
+  readonly seatNames?: readonly (string | null)[];
 }
 
 const START_SQUARES = [0, 13, 26, 39];
 const FRAME = 6;
+const INK = colors.ink;
+/** The pawn art is drawn for a 22-unit square (docs/redesign); its base sits 7.5 below the centre. */
+const ART_CELL = 22;
+const BASE_DROP = 7.5;
+const PAWN_SCALE = 0.92;
 
-const SEAT_LIGHT: Record<SeatColor, string> = {
-  red: '#FF8A80',
-  green: '#7BCB7F',
-  yellow: '#FFE082',
-  blue: '#7DB3F5',
-};
-
-interface PlacedToken {
-  readonly key: string;
-  readonly player: number;
-  readonly token: number;
-  readonly seat: number;
-  readonly position: number;
-  readonly cx: number;
-  readonly cy: number;
-  readonly r: number;
+interface ArtPaths {
+  readonly plain: SkPath;
+  readonly grid: SkPath;
+  readonly colour: Record<SeatColor, SkPath>;
+  readonly stars: SkPath;
+  readonly triangleEdges: SkPath;
+  readonly homeEdges: SkPath;
 }
 
-/** Rotation that brings `seat`'s yard (top-left for seat 0, clockwise) to the bottom-left. */
-export function boardRotation(seat: number): number {
-  return -90 * ((((seat % 4) + 4) % 4) + 1);
-}
-
-function starPath(cx: number, cy: number, r: number) {
-  const builder = Skia.PathBuilder.Make();
-  for (let i = 0; i < 10; i++) {
+function starPoints(cx: number, cy: number, r: number) {
+  return Array.from({ length: 10 }, (_, i) => {
     const radius = i % 2 === 0 ? r : r * 0.45;
     const angle = (Math.PI / 5) * i - Math.PI / 2;
-    const x = cx + radius * Math.cos(angle);
-    const y = cy + radius * Math.sin(angle);
-    if (i === 0) {
-      builder.moveTo(x, y);
-    } else {
-      builder.lineTo(x, y);
-    }
-  }
-  return builder.close().build();
+    return { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
+  });
 }
 
-function triangle(points: readonly [number, number][], cell: number) {
-  const builder = Skia.PathBuilder.Make();
-  points.forEach(([x, y], i) =>
-    i === 0 ? builder.moveTo(x * cell, y * cell) : builder.lineTo(x * cell, y * cell),
-  );
-  return builder.close().build();
-}
-
-const CENTER_TRIANGLES: readonly { seat: number; points: [number, number][] }[] = [
+const TRIANGLES: readonly { seat: number; points: readonly [number, number][] }[] = [
   {
     seat: 0,
     points: [
@@ -143,117 +138,275 @@ const CENTER_TRIANGLES: readonly { seat: number; points: [number, number][] }[] 
   },
 ];
 
-/** Spreads tokens that share a cell so each stays visible and tappable. */
-function placeTokens(game: BoardState, cell: number): PlacedToken[] {
-  const byCell = new Map<string, { player: number; token: number; position: number; at: Cell }[]>();
-  game.tokens.forEach((row, player) =>
-    row.forEach((position, token) => {
-      const at = cellFor(game.seats[player] ?? 0, position, token);
-      const key = `${at.x},${at.y}`;
-      byCell.set(key, [...(byCell.get(key) ?? []), { player, token, position, at }]);
-    }),
+/** The board art as a few paths (one per colour), in board pixels before turning. */
+function buildArt(cell: number, seatName: (seat: number) => SeatColor, stars: readonly Cell[]) {
+  const make = () => Skia.PathBuilder.Make();
+  const plain = make();
+  const grid = make();
+  const colour = Object.fromEntries(SEAT_COLORS.map(c => [c, make()])) as Record<
+    SeatColor,
+    ReturnType<typeof make>
+  >;
+  const rect = (c: Cell) => Skia.XYWHRect(c.x * cell, c.y * cell, cell, cell);
+  TRACK.forEach((c, global) => {
+    const start = START_SQUARES.indexOf(global);
+    (start >= 0 ? colour[seatName(start)] : plain).addRect(rect(c));
+    grid.addRect(rect(c));
+  });
+  for (const seat of [0, 1, 2, 3]) {
+    for (const c of homeColumn(seat)) {
+      colour[seatName(seat)].addRect(rect(c));
+      grid.addRect(rect(c));
+    }
+  }
+  const triangleEdges = make();
+  for (const { seat, points } of TRIANGLES) {
+    const pts = points.map(([x, y]) => ({ x: x * cell, y: y * cell }));
+    colour[seatName(seat)].addPoly(pts, true);
+    triangleEdges.addPoly(pts, true);
+  }
+  const starPath = make();
+  for (const c of stars) {
+    starPath.addPoly(starPoints((c.x + 0.5) * cell, (c.y + 0.5) * cell, cell * 0.38), true);
+  }
+  const homeEdges = make();
+  for (const origin of YARD_ORIGINS) {
+    homeEdges.addRect(Skia.XYWHRect(origin.x * cell, origin.y * cell, 6 * cell, 6 * cell));
+  }
+  return {
+    plain: plain.build(),
+    grid: grid.build(),
+    colour: Object.fromEntries(SEAT_COLORS.map(c => [c, colour[c].build()])) as Record<
+      SeatColor,
+      SkPath
+    >,
+    stars: starPath.build(),
+    triangleEdges: triangleEdges.build(),
+    homeEdges: homeEdges.build(),
+  } satisfies ArtPaths;
+}
+
+/**
+ * The turning part of the board: track, coloured lanes, stars, the centre and the homes' colour.
+ * Memoised, so a move redraws only the pawns.
+ */
+const BoardArt = memo(function BoardArtLayer({
+  inner,
+  cell,
+  degrees,
+  look,
+  seatColors,
+  stars,
+  activeSeat,
+}: {
+  inner: number;
+  cell: number;
+  degrees: number;
+  look: BoardLook;
+  seatColors: readonly SeatColor[];
+  stars: readonly Cell[];
+  activeSeat: number | undefined;
+}) {
+  const seatName = (seat: number): SeatColor => seatColors[seat] ?? SEAT_COLORS[seat] ?? 'red';
+  const art = useMemo(
+    () => buildArt(cell, s => seatColors[s] ?? SEAT_COLORS[s] ?? 'red', stars),
+    [cell, seatColors, stars],
   );
-  return [...byCell.values()].flatMap(group =>
-    group.map(({ player, token, position, at }, i) => {
-      const spread = (i - (group.length - 1) / 2) * cell * 0.24;
-      return {
-        key: `${player}-${token}`,
-        player,
-        token,
-        seat: game.seats[player] ?? 0,
-        position,
-        cx: (at.x + 0.5) * cell + spread,
-        cy: (at.y + 0.5) * cell,
-        r: cell * (group.length > 1 ? 0.3 : 0.37),
-      };
-    }),
+  return (
+    <Group
+      origin={{ x: inner / 2, y: inner / 2 }}
+      transform={[{ rotate: (degrees * Math.PI) / 180 }]}
+    >
+      {YARD_ORIGINS.map((origin, seat) => (
+        <Rect
+          key={`yard-${seat}`}
+          x={origin.x * cell}
+          y={origin.y * cell}
+          width={6 * cell}
+          height={6 * cell}
+          color={colors.seat[seatName(seat)]}
+          // Homes whose turn it is not are a little faded (72%), like the prototype.
+          opacity={activeSeat === undefined || activeSeat === seat ? 1 : 0.72}
+        />
+      ))}
+      <Path path={art.plain} color={look.cell} />
+      {SEAT_COLORS.map(c => (
+        <Path key={`c-${c}`} path={art.colour[c]} color={colors.seat[c]} />
+      ))}
+      <Path path={art.grid} style="stroke" strokeWidth={1} color="rgba(43,29,20,0.45)" />
+      <Path path={art.triangleEdges} style="stroke" strokeWidth={1.5} color={INK} />
+      <Path path={art.homeEdges} style="stroke" strokeWidth={2} color={INK} />
+      <Path path={art.stars} color={look.star} />
+      <Path path={art.stars} style="stroke" strokeWidth={1} color={INK} />
+    </Group>
+  );
+});
+
+/** The upright inner squares of the four homes, with their four waiting spots. */
+const Yards = memo(function YardsLayer({
+  cell,
+  cornerColors,
+}: {
+  cell: number;
+  cornerColors: readonly (SeatColor | null)[];
+}) {
+  return (
+    <Group>
+      {CORNER_ORIGINS.map((origin, corner) => {
+        const colour = cornerColors[corner];
+        const x = (origin.x + INNER_YARD.x) * cell;
+        const y = (origin.y + INNER_YARD.y) * cell;
+        const side = INNER_YARD.size * cell;
+        return (
+          <Group key={`inner-${corner}`}>
+            <RoundedRect
+              x={x}
+              y={y}
+              width={side}
+              height={side}
+              r={cell * 0.55}
+              color={colors.surface}
+            />
+            <RoundedRect
+              x={x}
+              y={y}
+              width={side}
+              height={side}
+              r={cell * 0.55}
+              style="stroke"
+              strokeWidth={2}
+              color={INK}
+            />
+            {colour
+              ? [0, 1, 2, 3].map(token => {
+                  const dx = token % 2 === 0 ? 2 : 4;
+                  const dy = token < 2 ? 1.75 : 3.75;
+                  return (
+                    <Oval
+                      key={`spot-${corner}-${token}`}
+                      rect={{
+                        x: (origin.x + dx - 0.5) * cell,
+                        y: (origin.y + dy - 0.5) * cell,
+                        width: cell,
+                        height: cell,
+                      }}
+                      color={colors.seat[colour]}
+                      opacity={0.22}
+                    />
+                  );
+                })
+              : null}
+          </Group>
+        );
+      })}
+    </Group>
+  );
+});
+
+/** The pulsing yellow ring at the base of a pawn that may be moved. */
+function MovableRing({
+  x,
+  y,
+  cell,
+  pulse,
+}: {
+  x: number;
+  y: number;
+  cell: number;
+  pulse: SharedValue<number>;
+}) {
+  const k = cell / ART_CELL;
+  const width = useDerivedValue(() => k * (2.5 + 3 * pulse.value));
+  return (
+    <Group>
+      <Oval
+        rect={{ x: x - 12 * k, y: y + 6 * k - 5.5 * k, width: 24 * k, height: 11 * k }}
+        color="rgba(255,225,77,0.6)"
+      />
+      <Oval
+        rect={{ x: x - 12 * k, y: y + 6 * k - 5.5 * k, width: 24 * k, height: 11 * k }}
+        color={colors.marigold}
+        style="stroke"
+        strokeWidth={width}
+      />
+    </Group>
   );
 }
 
-/** One pawn. It hops square by square when its position changes (animated on the UI thread). */
-function AnimatedToken({
+/** One standing pawn. It hops square by square when its position changes (on the UI thread). */
+function AnimatedPawn({
   placed,
   cell,
-  movable,
-  pulse,
-  name,
+  viewerSeat,
+  color,
 }: {
-  placed: PlacedToken;
+  placed: PlacedPawn;
   cell: number;
-  movable: boolean;
-  pulse: SharedValue<number>;
-  name: SeatColor;
+  viewerSeat: number | undefined;
+  color: SeatColor;
 }) {
-  const cx = useSharedValue(placed.cx);
-  const cy = useSharedValue(placed.cy);
-  const hop = useSharedValue(0);
+  const px = placed.x * cell;
+  const py = placed.y * cell;
+  const cx = useSharedValue(px);
+  const cy = useSharedValue(py);
+  const lift = useSharedValue(0);
   const previous = useRef(placed.position);
 
   useEffect(() => {
     const from = previous.current;
     previous.current = placed.position;
     const steps =
-      from === placed.position ? [] : hopPath(placed.seat, from, placed.position, placed.token);
+      from === placed.position
+        ? []
+        : hopCentres(placed.seat, from, placed.position, placed.token, viewerSeat);
     if (steps.length <= 1) {
-      cx.value = withTiming(placed.cx, { duration: 280, easing: Easing.out(Easing.cubic) });
-      cy.value = withTiming(placed.cy, { duration: 280, easing: Easing.out(Easing.cubic) });
+      cx.value = withTiming(px, { duration: 280, easing: Easing.out(Easing.cubic) });
+      cy.value = withTiming(py, { duration: 280, easing: Easing.out(Easing.cubic) });
       if (steps.length === 1) {
-        hop.value = withSequence(
+        lift.value = withSequence(
           withTiming(1, { duration: 140 }),
           withTiming(0, { duration: 140 }),
         );
       }
       return;
     }
-    const center = (c: Cell, axis: 'x' | 'y') => (c[axis] + 0.5) * cell;
     const middle = steps.slice(0, -1);
     cx.value = withSequence(
-      ...middle.map(c => withTiming(center(c, 'x'), { duration: HOP_MS })),
-      withTiming(placed.cx, { duration: HOP_MS }),
+      ...middle.map(c => withTiming(c.x * cell, { duration: HOP_MS })),
+      withTiming(px, { duration: HOP_MS }),
     );
     cy.value = withSequence(
-      ...middle.map(c => withTiming(center(c, 'y'), { duration: HOP_MS })),
-      withTiming(placed.cy, { duration: HOP_MS }),
+      ...middle.map(c => withTiming(c.y * cell, { duration: HOP_MS })),
+      withTiming(py, { duration: HOP_MS }),
     );
-    hop.value = withSequence(
+    lift.value = withSequence(
       ...steps.flatMap(() => [
         withTiming(1, { duration: HOP_MS / 2 }),
         withTiming(0, { duration: HOP_MS / 2 }),
       ]),
     );
-  }, [placed.position, placed.cx, placed.cy, placed.seat, placed.token, cell, cx, cy, hop]);
+  }, [placed.position, placed.seat, placed.token, px, py, cell, viewerSeat, cx, cy, lift]);
 
-  const r = placed.r;
-  const radius = useDerivedValue(() => r * (1 + 0.22 * hop.value));
-  const body = useDerivedValue(() => radius.value * 0.8);
-  const shadowX = useDerivedValue(() => cx.value + r * 0.18);
-  const shadowY = useDerivedValue(() => cy.value + r * (0.28 + 0.35 * hop.value));
-  const gradientCenter = useDerivedValue(() => vec(cx.value - r * 0.3, cy.value - r * 0.35));
-  const shineX = useDerivedValue(() => cx.value - r * 0.3);
-  const shineY = useDerivedValue(() => cy.value - r * 0.32);
-  const ring = useDerivedValue(() => r * (1.35 + 0.22 * pulse.value));
-  const ringOpacity = useDerivedValue(() => 0.55 + 0.45 * (1 - pulse.value));
-
+  const k = (cell / ART_CELL) * PAWN_SCALE * placed.scale;
+  const drop = (cell / ART_CELL) * BASE_DROP;
+  const transform = useDerivedValue(() => [
+    { translateX: cx.value },
+    { translateY: cy.value + drop - lift.value * cell * 0.35 },
+    { scale: k },
+  ]);
   return (
-    <Group>
-      {movable && (
-        <Circle cx={cx} cy={cy} r={ring} color={colors.highlight} opacity={ringOpacity} />
-      )}
-      <Circle cx={shadowX} cy={shadowY} r={r} color="rgba(43,29,20,0.28)" />
-      <Circle cx={cx} cy={cy} r={radius} color={colors.seatDark[name]} />
-      <Circle cx={cx} cy={cy} r={body}>
-        <RadialGradient
-          c={gradientCenter}
-          r={r * 1.1}
-          colors={[SEAT_LIGHT[name], colors.seat[name]]}
-        />
-      </Circle>
-      <Circle cx={shineX} cy={shineY} r={r * 0.2} color="rgba(255,255,255,0.75)" />
+    <Group transform={transform}>
+      <PawnShape color={color} />
     </Group>
   );
 }
 
-/** FR-03: the Ludo board, drawn with Skia; taps on movable tokens go through large targets. */
+/**
+ * FR-03: the Ludo board, drawn with Skia (redesign round 2). The board turns so the viewer's home
+ * is at the bottom-left; the pawns stand upright on the screen and the lower ones draw over the
+ * ones behind them. Each home shows its player's name. Taps on movable pawns go through large
+ * targets placed over them.
+ */
 export function LudoBoard({
   game,
   size,
@@ -264,11 +417,17 @@ export function LudoBoard({
   viewerSeat,
   look = BOARD_LOOKS.classic,
   highlightTurn = true,
+  seatNames,
 }: LudoBoardProps) {
   const seatName = (seat: number): SeatColor => seatColors[seat] ?? SEAT_COLORS[seat] ?? 'red';
   const inner = size - 2 * FRAME;
   const cell = inner / BOARD_CELLS;
-  const tokens = useMemo(() => placeTokens(game, cell), [game, cell]);
+  const degrees = viewerSeat === undefined ? 0 : boardRotation(viewerSeat);
+  const reduced = useReducedMotion();
+  const pawns = useMemo(
+    () => placePawns(game.tokens, game.seats, viewerSeat),
+    [game.tokens, game.seats, viewerSeat],
+  );
   const stars = useMemo(
     () =>
       game.config.safeSquares
@@ -276,184 +435,154 @@ export function LudoBoard({
         .map(square => TRACK[square] as Cell),
     [game.config.safeSquares],
   );
-  const touch = Math.max(sizes.minTouch, cell);
+  const playing = new Set(game.seats);
+  const cornerSeat = (corner: number) =>
+    [0, 1, 2, 3].find(seat => cornerOf(seat, viewerSeat) === corner) ?? corner;
+  const cornerColors = useMemo(
+    () =>
+      [0, 1, 2, 3].map(corner => {
+        const seat = [0, 1, 2, 3].find(s => cornerOf(s, viewerSeat) === corner) ?? corner;
+        return seatColors[seat] ?? SEAT_COLORS[seat] ?? null;
+      }),
+    [seatColors, viewerSeat],
+  );
+  const activeSeat = highlightTurn ? game.seats[game.current] : undefined;
+  const activeCorner = activeSeat === undefined ? undefined : cornerOf(activeSeat, viewerSeat);
+
+  // Movable pawns pulse; the active home's edge breathes. Both stop under reduced motion.
   const pulse = useSharedValue(0);
-  const turnGlow = useSharedValue(0);
+  const glow = useSharedValue(0);
+  const anyMovable = movableTokens.length > 0;
   useEffect(() => {
-    pulse.value = withRepeat(withTiming(1, { duration: 650 }), -1, true);
-    turnGlow.value = withRepeat(
+    if (reduced || !anyMovable) {
+      cancelAnimation(pulse);
+      pulse.value = 0;
+      return undefined;
+    }
+    pulse.value = withRepeat(withTiming(1, { duration: 500 }), -1, true);
+    return () => cancelAnimation(pulse);
+  }, [reduced, anyMovable, pulse]);
+  useEffect(() => {
+    if (reduced || activeCorner === undefined) {
+      cancelAnimation(glow);
+      glow.value = 1;
+      return undefined;
+    }
+    glow.value = withRepeat(
       withTiming(1, { duration: 900, easing: Easing.inOut(Easing.sin) }),
       -1,
       true,
     );
-  }, [pulse, turnGlow]);
-  const glowWidth = useDerivedValue(() => cell * (0.2 + 0.18 * turnGlow.value));
-  const glowOpacity = useDerivedValue(() => 0.55 + 0.45 * turnGlow.value);
-  const activeSeat = highlightTurn ? game.seats[game.current] : undefined;
-  const activeYard = activeSeat === undefined ? undefined : YARD_ORIGINS[activeSeat];
+    return () => cancelAnimation(glow);
+  }, [reduced, activeCorner, glow]);
+  const glowWidth = useDerivedValue(() => cell * (0.16 + 0.14 * glow.value));
+  const glowOpacity = useDerivedValue(() => 0.6 + 0.4 * glow.value);
 
-  const isMovable = (t: PlacedToken) =>
-    t.player === game.current && movableTokens.includes(t.token);
-  // Movable tokens are drawn last so their glow sits on top of their neighbours.
-  const ordered = [...tokens].sort((a, b) => Number(isMovable(a)) - Number(isMovable(b)));
+  const isMovable = (p: PlacedPawn) => p.player === game.current && movableTokens.includes(p.token);
+  const touch = Math.max(sizes.minTouch, cell * 1.3);
+  const activeOrigin = activeCorner === undefined ? undefined : CORNER_ORIGINS[activeCorner];
 
   return (
     <View
       style={[
         styles.frame,
-        {
-          width: size,
-          height: size,
-          backgroundColor: look.frame,
-          borderColor: look.frameEdge,
-          transform: [{ rotate: `${viewerSeat === undefined ? 0 : boardRotation(viewerSeat)}deg` }],
-        },
+        { width: size, height: size, backgroundColor: look.frame, borderColor: look.frameEdge },
       ]}
     >
       <Canvas style={{ width: inner, height: inner }}>
-        <Rect x={0} y={0} width={inner} height={inner} color={look.cell} />
-        {YARD_ORIGINS.map((origin, seat) => (
-          <Group key={`yard-${seat}`}>
-            <Rect
-              x={origin.x * cell}
-              y={origin.y * cell}
-              width={6 * cell}
-              height={6 * cell}
-              color={colors.seat[seatName(seat)]}
-            />
-            <RoundedRect
-              x={(origin.x + 0.8) * cell}
-              y={(origin.y + 0.8) * cell}
-              width={4.4 * cell}
-              height={4.4 * cell}
-              r={cell * 0.6}
-              color={colors.surface}
-            />
-            {[0, 1, 2, 3].map(token => {
-              const spot = yardSpot(seat, token);
-              return (
-                <Circle
-                  key={`spot-${seat}-${token}`}
-                  cx={(spot.x + 0.5) * cell}
-                  cy={(spot.y + 0.5) * cell}
-                  r={cell * 0.5}
-                  color={SEAT_LIGHT[seatName(seat)]}
-                  opacity={0.6}
-                />
-              );
-            })}
-          </Group>
-        ))}
-        {activeYard !== undefined &&
-          YARD_ORIGINS.map((origin, seat) =>
-            seat === activeSeat ? null : (
-              <Rect
-                key={`dim-${seat}`}
-                x={origin.x * cell}
-                y={origin.y * cell}
-                width={6 * cell}
-                height={6 * cell}
-                color="rgba(255,253,248,0.32)"
-              />
-            ),
-          )}
-        {activeYard !== undefined && (
+        <BoardArt
+          inner={inner}
+          cell={cell}
+          degrees={degrees}
+          look={look}
+          seatColors={seatColors}
+          stars={stars}
+          activeSeat={activeSeat}
+        />
+        <Yards cell={cell} cornerColors={cornerColors} />
+        {activeOrigin ? (
           <RoundedRect
-            x={(activeYard.x + 0.18) * cell}
-            y={(activeYard.y + 0.18) * cell}
-            width={5.64 * cell}
-            height={5.64 * cell}
-            r={cell * 0.55}
+            x={(activeOrigin.x + 0.16) * cell}
+            y={(activeOrigin.y + 0.16) * cell}
+            width={5.68 * cell}
+            height={5.68 * cell}
+            r={cell * 0.5}
             color={colors.highlight}
             style="stroke"
             strokeWidth={glowWidth}
             opacity={glowOpacity}
           />
-        )}
-        {TRACK.map((c, global) => {
-          const startSeat = START_SQUARES.indexOf(global);
-          return (
-            <Group key={`track-${global}`}>
-              <Rect
-                x={c.x * cell}
-                y={c.y * cell}
-                width={cell}
-                height={cell}
-                color={startSeat >= 0 ? colors.seat[seatName(startSeat)] : look.cell}
-              />
-              <Rect
-                x={c.x * cell}
-                y={c.y * cell}
-                width={cell}
-                height={cell}
-                color="rgba(43,29,20,0.5)"
-                style="stroke"
-                strokeWidth={1}
-              />
-            </Group>
-          );
-        })}
-        {[0, 1, 2, 3].flatMap(seat =>
-          homeColumn(seat).map((c, i) => (
-            <Group key={`home-${seat}-${i}`}>
-              <Rect
-                x={c.x * cell}
-                y={c.y * cell}
-                width={cell}
-                height={cell}
-                color={colors.seat[seatName(seat)]}
-              />
-              <Rect
-                x={c.x * cell}
-                y={c.y * cell}
-                width={cell}
-                height={cell}
-                color="rgba(43,29,20,0.35)"
-                style="stroke"
-                strokeWidth={1}
-              />
-            </Group>
-          )),
-        )}
-        {stars.map(c => (
-          <Path
-            key={`star-${c.x}-${c.y}`}
-            path={starPath((c.x + 0.5) * cell, (c.y + 0.5) * cell, cell * 0.4)}
-            color={look.star}
-          />
-        ))}
-        {CENTER_TRIANGLES.map(({ seat, points }) => (
-          <Path
-            key={`center-${seat}`}
-            path={triangle(points, cell)}
-            color={colors.seat[seatName(seat)]}
-          />
-        ))}
-        <Circle cx={7.5 * cell} cy={7.5 * cell} r={cell * 0.5} color={colors.surface} />
-        <Path path={starPath(7.5 * cell, 7.5 * cell, cell * 0.36)} color={colors.marigold} />
-        {ordered.map(t => (
-          <AnimatedToken
-            key={t.key}
-            placed={t}
+        ) : null}
+        {pawns.filter(isMovable).map(p => (
+          <MovableRing
+            key={`ring-${p.key}`}
+            x={p.x * cell}
+            y={p.y * cell}
             cell={cell}
-            movable={isMovable(t)}
             pulse={pulse}
-            name={seatName(t.seat)}
+          />
+        ))}
+        {pawns.map(p => (
+          <AnimatedPawn
+            key={p.key}
+            placed={p}
+            cell={cell}
+            viewerSeat={viewerSeat}
+            color={seatName(p.seat)}
           />
         ))}
       </Canvas>
-      {tokens.filter(isMovable).map(t => (
+      {CORNER_ORIGINS.map((origin, corner) => {
+        const seat = cornerSeat(corner);
+        const label = playing.has(seat) ? seatNames?.[seat] : null;
+        if (!label) {
+          return null;
+        }
+        const colour = seatName(seat);
+        return (
+          <View
+            key={`name-${corner}`}
+            pointerEvents="none"
+            style={[
+              styles.nameBand,
+              {
+                left: FRAME + origin.x * cell,
+                top: FRAME + (origin.y + NAME_BAND.y) * cell,
+                width: 6 * cell,
+                height: NAME_BAND.height * cell,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.name,
+                {
+                  fontSize: Math.max(10, Math.min(15, cell * 0.56)),
+                  lineHeight: Math.max(13, Math.min(20, cell * 0.74)),
+                  color: colour === 'yellow' ? INK : colors.inkOnDark,
+                },
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {label}
+            </Text>
+          </View>
+        );
+      })}
+      {pawns.filter(isMovable).map(p => (
+        // The pawn stands up from its square, so its target is centred a little above the square.
         <Pressable
-          key={`press-${t.token}`}
+          key={`press-${p.token}`}
           accessibilityRole="button"
-          accessibilityLabel={tokenLabel(t.player, t.token)}
-          onPress={() => onTokenPress(t.token)}
-          testID={`token-${t.token}`}
+          accessibilityLabel={tokenLabel(p.player, p.token)}
+          onPress={() => onTokenPress(p.token)}
+          testID={`token-${p.token}`}
           style={[
             styles.touch,
             {
-              left: FRAME + t.cx - touch / 2,
-              top: FRAME + t.cy - touch / 2,
+              left: FRAME + p.x * cell - touch / 2,
+              top: FRAME + (p.y - 0.2) * cell - touch / 2,
               width: touch,
               height: touch,
             },
@@ -468,8 +597,10 @@ const styles = StyleSheet.create({
   frame: {
     padding: FRAME - 2,
     borderWidth: 2,
-    borderRadius: radii.s,
+    borderRadius: radii.s + 4,
     elevation: 6,
   },
+  nameBand: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: fonts.bold, textAlign: 'center', paddingHorizontal: 4 },
   touch: { position: 'absolute', borderRadius: radii.round },
 });

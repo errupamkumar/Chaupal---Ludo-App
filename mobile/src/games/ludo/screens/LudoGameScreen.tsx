@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { RootStackParamList } from '../../../app/navigation';
@@ -7,7 +7,7 @@ import type { Cue } from '../../../core/audio/sounds';
 import { useEventSounds, useEventVibration } from '../../../core/audio/useAudio';
 import { BigButton } from '../../../core/design/BigButton';
 import { Screen } from '../../../core/design/Screen';
-import { BOARD_LOOKS, colors } from '../../../core/design/tokens';
+import { BOARD_LOOKS } from '../../../core/design/tokens';
 import { useSpokenLine } from '../../../core/voice/useVoice';
 import { matchRecorded } from '../../../features/profile/profileSlice';
 import { seatAvatar, seatName } from '../../core/names';
@@ -33,6 +33,9 @@ import { ludoVoiceLine, turnLine } from '../match/voiceLines';
 import { LudoTable } from './LudoTable';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LudoGame'>;
+
+/** The "Tap here to roll" hint shows for this many rolls by the people at the phone in a match. */
+export const ROLL_HINT_TURNS = 3;
 
 /** The instruction line for the current turn. */
 function instructionFor(
@@ -66,6 +69,16 @@ export function LudoGameScreen({ navigation }: Props) {
     (player: number) => seatName(t, match.players, match.controllers, player, match.mode),
     [t, match.players, match.controllers, match.mode],
   );
+
+  // Rolls made by the people at the phone in this match (for the first turns' hint).
+  const [seenRoll, setSeenRoll] = useState(match.lastRoll);
+  const [humanRolls, setHumanRolls] = useState(0);
+  if (match.lastRoll !== seenRoll) {
+    setSeenRoll(match.lastRoll);
+    if (match.lastRoll && match.controllers[match.lastRoll.player] === 'human') {
+      setHumanRolls(n => n + 1);
+    }
+  }
 
   const cues = useMemo<Cue[]>(() => {
     const base = ludoCues(match.lastEvents);
@@ -135,9 +148,13 @@ export function LudoGameScreen({ navigation }: Props) {
   }
 
   const colorOf = (player: number): SeatColor => seatColors[game.seats[player] ?? 0] ?? 'red';
-  const currentColor = colors.seat[colorOf(game.current)];
   const notice = eventMessage(match.lastEvents);
   const instruction = instructionFor(match, game, name);
+  const modeKey = game.config.teams ? 'team' : match.mode === 'local' ? 'local' : 'computer';
+  const seatNames = [0, 1, 2, 3].map(seat => {
+    const player = game.seats.indexOf(seat);
+    return player < 0 ? null : name(player);
+  });
 
   return (
     <>
@@ -155,6 +172,7 @@ export function LudoGameScreen({ navigation }: Props) {
         })}
         current={game.phase === 'over' ? null : game.current}
         turnLabel={t('ludo.turn')}
+        title={t('ludo.title', { game: t('home.ludo'), mode: t(`ludo.mode.${modeKey}`) })}
         board={{
           game,
           movableTokens: movableTokensForHuman(match),
@@ -165,23 +183,23 @@ export function LudoGameScreen({ navigation }: Props) {
           viewerSeat: game.seats[0] ?? 0,
           look,
           highlightTurn: game.phase !== 'over',
+          seatNames,
         }}
         dice={{
           value: shownDice(game, match.lastRoll),
           rollKey: match.lastRoll,
+          rolledBy: match.lastRoll?.player ?? null,
           enabled: currentController(match) === 'human' && game.phase === 'roll',
-          color: currentColor,
           label: t('ludo.roll'),
           onRoll: () => dispatch(moveRequested({ type: 'roll' })),
         }}
         notice={notice ? t(notice.key) : null}
         noticeKey={match.moveCount}
         instruction={t(instruction.key, instruction.params)}
+        rollHint={humanRolls < ROLL_HINT_TURNS ? t('ludo.tapToRoll') : null}
         leaveLabel={t('ludo.leave')}
         soundLabel={t('settings.sound')}
         onLeave={() => navigation.popTo('Home')}
-        accent={currentColor}
-        table={look.table}
       />
       {guard.dialog}
     </>

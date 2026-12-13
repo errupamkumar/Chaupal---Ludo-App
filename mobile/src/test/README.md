@@ -12,6 +12,7 @@ jest.mock('../core/design/Goti', () => ({ Goti: () => null, PawnShape: () => nul
 jest.mock('../features/home/DuskSky', () => ({ HeroSky: () => null, WelcomeSky: () => null }));
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));
+jest.mock('../games/core/TableSky', () => ({ TableSky: () => null }));
 // Test the store build (release 1.0 is offline-only).
 jest.mock('../core/network/endpoints', () => ({
   ...jest.requireActual('../core/network/endpoints'),

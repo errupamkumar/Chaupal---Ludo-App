@@ -6,7 +6,7 @@ import type { RootStackParamList } from '../../../app/navigation';
 import { useEventSounds, useEventVibration } from '../../../core/audio/useAudio';
 import { BigButton } from '../../../core/design/BigButton';
 import { Screen } from '../../../core/design/Screen';
-import { BOARD_LOOKS, colors } from '../../../core/design/tokens';
+import { BOARD_LOOKS } from '../../../core/design/tokens';
 import { useSpokenLine } from '../../../core/voice/useVoice';
 import { matchRecorded } from '../../../features/profile/profileSlice';
 import { seatAvatar, seatName } from '../../core/names';
@@ -119,7 +119,6 @@ export function SnakesGameScreen({ navigation }: Props) {
           value: match.lastRoll?.value ?? null,
           rollKey: match.lastRoll ? match.moveCount : null,
           enabled: humanTurn,
-          color: colors.seat[SEAT_COLORS[game.current] ?? 'red'],
           label: t('ludo.roll'),
           onRoll: () => dispatch(snakesRolled()),
         }}
