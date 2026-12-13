@@ -7,9 +7,15 @@ import type { PawnColor } from '../../core/design/gotiArt';
 
 /** The prototype phone's width, which its perspective of 700 px was tuned for. */
 const PROTOTYPE_WIDTH = 411;
-/** The emblem's shape (300 × 186) and the dome's half-width in emblem units. */
+/** The emblem's shape (300 × 186). */
 const EMBLEM_ASPECT = 186 / 300;
-const DOME_HALF = 48 / 300;
+/**
+ * Half-width of the kalash and finial (with a margin), the only part of the emblem allowed beside
+ * the top bar; the dome below them is wider. Fractions of the emblem's width.
+ */
+export const FINIAL_HALF = 12 / 300;
+/** How far down the emblem (as a fraction of its width) the finial reaches before the dome. */
+export const FINIAL_DEPTH = 22 / 300;
 
 export const HERO_MIN = 236;
 export const HERO_MAX = 300;
@@ -45,8 +51,9 @@ export function heroLayout(width: number, height: number, sidePadding = 12): Her
   const barTop = Math.round(height * 0.09);
   const emblemWidth = Math.round(Math.min(width * 0.56, height * 0.9));
   const emblemHeight = emblemWidth * EMBLEM_ASPECT;
-  const emblemTop = Math.max(height * 0.175, barTop + 4);
-  const pillMax = Math.floor(width / 2 - emblemWidth * DOME_HALF - sidePadding - 6);
+  // Only the finial may sit beside the bar; the dome starts below the bar.
+  const emblemTop = Math.max(height * 0.175, barTop + BAR_HEIGHT - emblemWidth * FINIAL_DEPTH);
+  const pillMax = Math.floor(width / 2 - emblemWidth * FINIAL_HALF - sidePadding - 6);
   const size = width * 0.7;
   const board = { x: (width - size) / 2, y: height * 1.47 - size, size };
   // A pawn of width w is 36/24 w tall; its base sits 4/36 of that above the box bottom.

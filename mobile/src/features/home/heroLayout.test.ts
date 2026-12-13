@@ -1,4 +1,4 @@
-import { BAR_HEIGHT, heroHeight, heroLayout } from './heroLayout';
+import { BAR_HEIGHT, FINIAL_DEPTH, FINIAL_HALF, heroHeight, heroLayout } from './heroLayout';
 
 describe('Home hero layout', () => {
   it('takes about 40% of the screen, within limits', () => {
@@ -13,10 +13,14 @@ describe('Home hero layout', () => {
     [320, 236],
   ])('keeps the profile pill clear of the emblem on a %i dp wide phone', (width, height) => {
     const layout = heroLayout(width, height);
-    const domeLeft = width / 2 - layout.emblem.width * (48 / 300);
-    expect(12 + layout.pillMax).toBeLessThan(domeLeft);
-    // Room for the 40 dp face and a short name even on the narrowest phones.
-    expect(layout.pillMax).toBeGreaterThanOrEqual(110);
+    const emblem = layout.emblem;
+    // Beside the bar there is only the narrow finial; the wide dome starts below the bar.
+    expect(emblem.top + emblem.width * FINIAL_DEPTH).toBeGreaterThanOrEqual(
+      layout.barTop + BAR_HEIGHT - 0.5,
+    );
+    expect(12 + layout.pillMax).toBeLessThan(width / 2 - emblem.width * FINIAL_HALF);
+    // Room for the 40 dp face and the name; on narrow phones "4 wins to Lv 2" takes two lines.
+    expect(layout.pillMax).toBeGreaterThanOrEqual(width >= 400 ? 170 : 130);
     // The emblem starts below the top of the bar and ends inside the hero.
     expect(layout.emblem.top).toBeGreaterThan(layout.barTop);
     expect(layout.emblem.top + layout.emblem.height).toBeLessThan(height);
