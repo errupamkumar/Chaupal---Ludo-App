@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
-  FadeIn,
-  FadeInDown,
   FadeOut,
   useAnimatedStyle,
   useReducedMotion,
@@ -76,7 +74,6 @@ export function WelcomeOverlay({
 
   return (
     <Animated.View
-      entering={motion(FadeIn.duration(200))}
       exiting={motion(FadeOut.duration(450))}
       style={StyleSheet.absoluteFill}
     >
@@ -90,25 +87,20 @@ export function WelcomeOverlay({
         testID="welcome"
       >
         {width > 0 ? <WelcomeSky width={width} height={height} /> : null}
+        {/* No entrance animations on the greeting itself: at app start a slow phone's animation
+            thread is busy drawing Home underneath, and an entrance that waits for it left the
+            welcome blank until it closed (seen on the Android 8 emulator, 2026-12-13). Plain
+            views show as soon as they are mounted. */}
         <View style={styles.center}>
-          <Animated.View entering={motion(FadeInDown.delay(120).springify().damping(13))}>
-            <Text style={styles.namaste} importantForAccessibility="no">
-              🙏
-            </Text>
-          </Animated.View>
-          <Animated.View entering={motion(FadeInDown.delay(320).duration(420))}>
-            <Text style={styles.hello} numberOfLines={2} adjustsFontSizeToFit>
-              {hello}
-            </Text>
-          </Animated.View>
-          <Animated.View entering={motion(FadeInDown.delay(520).duration(420))}>
-            <Text style={styles.line}>{line}</Text>
-          </Animated.View>
+          <Text style={styles.namaste} importantForAccessibility="no">
+            🙏
+          </Text>
+          <Text style={styles.hello} numberOfLines={2} adjustsFontSizeToFit>
+            {hello}
+          </Text>
+          <Text style={styles.line}>{line}</Text>
           {action ? (
-            <Animated.View
-              entering={motion(FadeInDown.delay(760).duration(420))}
-              style={styles.action}
-            >
+            <View style={styles.action}>
               <BigButton
                 icon={action.icon}
                 label={action.label}
@@ -119,7 +111,7 @@ export function WelcomeOverlay({
                 onPress={action.onPress}
                 testID="welcome-action"
               />
-            </Animated.View>
+            </View>
           ) : null}
         </View>
         <View style={styles.bottom}>
