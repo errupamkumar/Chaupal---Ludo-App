@@ -259,17 +259,36 @@ describe('Owner feedback: game setup, one question per screen', () => {
 });
 
 describe('Phase 2 screens: how to play', () => {
+  // Redesign step 12: one card at a time, with ◀ ▶ to move and "Practise with Dada" at the end.
   it('shows 8 Ludo cards and 6 Snakes cards, then starts a game against the computer', async () => {
     const { nav } = await renderApp();
     await press('how-to-play');
-    for (const key of ['goal', 'six', 'move', 'again', 'cut', 'safe', 'home', 'win']) {
+    const ludo = ['goal', 'six', 'move', 'again', 'cut', 'safe', 'home', 'win'];
+    expect(screen.queryByTestId('help-prev')).toBeNull();
+    for (const [i, key] of ludo.entries()) {
       expect(screen.getByTestId(`rule-${key}`)).toBeTruthy();
+      expect(screen.getByText(`Step ${i + 1} of 8`)).toBeTruthy();
+      if (key === 'six') {
+        expect(screen.getByText('Roll a 6 to come out')).toBeTruthy();
+      }
+      if (i < ludo.length - 1) {
+        expect(screen.queryByTestId('help-play')).toBeNull();
+        await press('help-next');
+      }
     }
-    expect(screen.getByText('Roll a 6 to come out')).toBeTruthy();
+    expect(screen.queryByTestId('help-next')).toBeNull();
+    await press('help-prev');
+    expect(screen.getByTestId('rule-home')).toBeTruthy();
 
     await press('help-game-snakes');
-    expect(screen.getByTestId('rule-ladder')).toBeTruthy();
-    expect(screen.queryByTestId('rule-cut')).toBeNull();
+    const snakes = ['goal', 'move', 'ladder', 'snake', 'again', 'exact'];
+    for (const [i, key] of snakes.entries()) {
+      expect(screen.getByTestId(`rule-${key}`)).toBeTruthy();
+      expect(screen.queryByTestId('rule-cut')).toBeNull();
+      if (i < snakes.length - 1) {
+        await press('help-next');
+      }
+    }
 
     await press('help-play');
     expect(nav.getCurrentRoute()?.name).toBe('Setup');

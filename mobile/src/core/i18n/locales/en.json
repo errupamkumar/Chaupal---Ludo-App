@@ -346,7 +346,6 @@
   },
   "help": {
     "title": "How to play",
-    "play": "Play now against the computer",
     "passTip": "Playing with family on one phone? Pass the phone to whoever’s turn it is.",
     "ludo": {
       "name": "Ludo",
@@ -410,7 +409,10 @@
         "body": "You need the exact number to land on 100. If the roll is too big, you stay where you are."
       }
     },
-    "listenHint": "Tap a card to hear it read aloud 🔊"
+    "step": "Step {{n}} of {{total}}",
+    "next": "Next card",
+    "prev": "Previous card",
+    "practise": "Practise with Dada"
   },
   "leave": {
     "title": "Leave this game?",

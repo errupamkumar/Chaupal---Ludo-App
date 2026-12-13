@@ -207,6 +207,8 @@ def main() -> int:
 
     step("How to play, from the new-player button")
     d.tap("New here\\? Learn in 1 minute")
+    d.wait_for("^Step 1 of 8")  # one card at a time
+    d.tap("^Next card$")
     d.wait_for("Roll a 6 to come out")
     d.screenshot("how-to-play")
     d.back()
