@@ -1,7 +1,7 @@
 import { ludoCues, HOP_MS } from '../../games/ludo/match/cues';
 import { snakesCues, snakesHaptic } from '../../games/snakes/match/cues';
 import { SNAKES_TIMING } from '../../games/snakes/match/presets';
-import { createAudio, MUSIC_FILE, SOUND_FILES } from './sounds';
+import { createAudio, MUSIC_FILE, SOUND_FILES, STEP_RATES, stepRate } from './sounds';
 
 function fakeNative() {
   return {
@@ -24,7 +24,38 @@ describe('Sound effects and music', () => {
     expect(native.preloadSounds).toHaveBeenCalledTimes(1);
     expect(native.preloadSounds).toHaveBeenCalledWith(Object.values(SOUND_FILES));
     audio.play('capture', 0.5);
-    expect(native.playSound).toHaveBeenCalledWith('sfx_capture', 0.5);
+    expect(native.playSound).toHaveBeenCalledWith('capture', 0.5, 1);
+    // Quiet sounds keep their own volume when none is given.
+    audio.play('turn');
+    expect(native.playSound).toHaveBeenLastCalledWith('your_turn', 0.45, 1);
+  });
+
+  it('uses the Mela sound files bundled in res/raw', () => {
+    expect(Object.values(SOUND_FILES).sort()).toEqual(
+      [
+        'capture',
+        'dice',
+        'ladder',
+        'losing',
+        'six',
+        'snake',
+        'tap',
+        'token_enter',
+        'token_home',
+        'token_step',
+        'win',
+        'your_turn',
+      ].sort(),
+    );
+  });
+
+  it('plays each step of a move a note higher, and starts the tune again after six', () => {
+    expect(STEP_RATES).toEqual([1, 1.125, 1.25, 1.5, 1.667, 2]);
+    expect([0, 1, 5, 6, 7].map(stepRate)).toEqual([1, 1.125, 2, 1, 1.125]);
+    const native = fakeNative();
+    createAudio(native).playCues([{ sound: 'step', delayMs: 0, rate: 1.25 }]);
+    jest.advanceTimersByTime(1);
+    expect(native.playSound).toHaveBeenCalledWith('token_step', 0.8, 1.25);
   });
 
   it('plays cues on their delays and cancels the rest', () => {
@@ -70,6 +101,7 @@ describe('Game sound cues', () => {
       { type: 'captured', player: 1, token: 1, by: 0 },
     ]);
     expect(cues.filter(c => c.sound === 'step')).toHaveLength(6);
+    expect(cues.filter(c => c.sound === 'step').map(c => c.rate)).toEqual(STEP_RATES);
     expect(cues.find(c => c.sound === 'six')).toBeDefined();
     expect(cues.filter(c => c.sound === 'capture')).toEqual([
       { sound: 'capture', delayMs: 6 * HOP_MS },

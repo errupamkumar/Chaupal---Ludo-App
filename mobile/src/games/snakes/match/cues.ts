@@ -1,5 +1,5 @@
 /** Which sounds a batch of Snakes & Ladders events makes, timed to the token animation. */
-import type { Cue } from '../../../core/audio/sounds';
+import { stepRate, type Cue } from '../../../core/audio/sounds';
 import type { SnakesEvent } from '../engine/types';
 import { SNAKES_TIMING } from './presets';
 
@@ -14,7 +14,7 @@ export function snakesCues(events: readonly SnakesEvent[]): Cue[] {
       case 'moved': {
         const steps = Math.max(1, event.to - event.from);
         for (let i = 0; i < steps; i++) {
-          cues.push({ sound: 'step', delayMs: i * SNAKES_TIMING.stepMs });
+          cues.push({ sound: 'step', delayMs: i * SNAKES_TIMING.stepMs, rate: stepRate(i) });
         }
         landing = steps * SNAKES_TIMING.stepMs;
         break;

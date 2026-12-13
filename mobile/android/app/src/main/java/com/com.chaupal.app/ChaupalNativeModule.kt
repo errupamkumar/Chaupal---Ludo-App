@@ -97,11 +97,12 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
     }
   }
 
-  override fun playSound(name: String, volume: Double) {
+  /** [rate] changes speed and pitch (SoundPool allows 0.5–2): each square of a move a note higher. */
+  override fun playSound(name: String, volume: Double, rate: Double) {
     val id = soundIds[name] ?: return
     if (id !in readyIds) return
     val v = volume.toFloat().coerceIn(0f, 1f)
-    pool.play(id, v, v, 1, 0, 1f)
+    pool.play(id, v, v, 1, 0, rate.toFloat().coerceIn(MIN_RATE, MAX_RATE))
   }
 
   @Synchronized
@@ -369,6 +370,8 @@ class ChaupalNativeModule(context: ReactApplicationContext) :
   companion object {
     const val NAME = "ChaupalNative"
     private const val MAX_STREAMS = 6
+    private const val MIN_RATE = 0.5f
+    private const val MAX_RATE = 2f
     private const val MAX_RANDOM_BYTES = 64
     private const val MAX_SPEECH_CHARS = 600
     private const val SPEECH_RATE = 0.9f

@@ -1,6 +1,6 @@
 /**
  * Codegen spec of the app's own native module (Android: ChaupalNativeModule.kt): low-latency sound
- * effects (SoundPool), the looping background tune (MediaPlayer), crash reports captured by the
+ * effects (SoundPool, lowered while the voice speaks), the looping background tune (MediaPlayer), crash reports captured by the
  * native uncaught-exception handler (NFR-Reliability), SecureRandom bytes for offline seeds and
  * text-to-speech for voice samples and read-aloud rules (FR-02). `get` (not `getEnforcing`) keeps tests and
  * other platforms working without it.
@@ -18,7 +18,8 @@ export interface Spec extends TurboModule {
     defaultServer: string;
   };
   preloadSounds(names: ReadonlyArray<string>): void;
-  playSound(name: string, volume: number): void;
+  /** Plays a preloaded effect; `rate` (0.5–2) changes its speed and pitch. Quieter while speaking. */
+  playSound(name: string, volume: number, rate: number): void;
   playMusic(name: string, volume: number): void;
   stopMusic(): void;
   /** Crash reports saved since the last call (a JSON array), removed from the device. */

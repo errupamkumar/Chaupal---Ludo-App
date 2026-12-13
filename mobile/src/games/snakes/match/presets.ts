@@ -135,4 +135,4 @@ export function buildSnakesSetup(choices: SnakesSetupChoices): {
 }
 
 /** Pause before the computer rolls, and after each roll for the token to finish moving. */
-export const SNAKES_TIMING = { botThinkMs: 800, stepMs: 110, jumpMs: 650 } as const;
+export const SNAKES_TIMING = { botThinkMs: 800, stepMs: 150, jumpMs: 650 } as const;

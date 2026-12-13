@@ -15,7 +15,7 @@ import { useLeaveGuard } from '../../core/useLeaveGuard';
 import type { SeatColor } from '../board/geometry';
 import { partnerOf } from '../engine/ludo';
 import type { LudoState } from '../engine/types';
-import { ludoCues } from '../match/cues';
+import { ludoCues, moveAnimationMs } from '../match/cues';
 import { hapticFor } from '../match/feedback';
 import {
   currentController,
@@ -36,6 +36,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'LudoGame'>;
 
 /** The "Tap here to roll" hint shows for this many rolls by the people at the phone in a match. */
 export const ROLL_HINT_TURNS = 3;
+/** Pause between a move landing and the computer's next roll. */
+const BOT_SETTLE_MS = 250;
 
 /** The instruction line for the current turn. */
 function instructionFor(
@@ -106,13 +108,15 @@ export function LudoGameScreen({ navigation }: Props) {
   }, [game, match.controllers, match.mode, match.moveCount, match.lastEvents, name, t]);
   useSpokenLine(spoken, match.moveCount, { paused: guard.paused });
 
-  // The computer plays its turn after a short, readable pause.
+  // The computer plays its turn after a short, readable pause, and never before the last move
+  // has finished hopping across the board.
   useEffect(() => {
     const move = guard.paused ? null : pendingBotMove(match);
     if (!move) {
       return undefined;
     }
-    const timer = setTimeout(() => dispatch(moveRequested(move)), TIMING.botThinkMs);
+    const wait = Math.max(TIMING.botThinkMs, moveAnimationMs(match.lastEvents) + BOT_SETTLE_MS);
+    const timer = setTimeout(() => dispatch(moveRequested(move)), wait);
     return () => clearTimeout(timer);
   }, [match, dispatch, guard.paused]);
 

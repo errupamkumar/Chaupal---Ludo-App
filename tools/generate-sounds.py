@@ -1,9 +1,13 @@
-"""Synthesises Chaupal's sound effects and background tune (original, licence-free) as OGG files.
+"""Synthesises Chaupal's background tune (original, licence-free) as an OGG file.
 
 Everything is generated from code (no samples), so the audio is reproducible and owned by the
 project. Requires numpy and ffmpeg on PATH.
 
     python tools/generate-sounds.py mobile/android/app/src/main/res/raw
+
+Since redesign round 2 (2026-12-13) the sound effects are the "Mela" set in docs/redesign/sounds
+(dice.ogg, token_step.ogg, ...), copied into res/raw as they are. The first effects this script
+made (sfx_*) are kept below for reference but no longer written: only music_mela is.
 
 Android resource names must be lowercase letters, digits and underscores.
 """
@@ -237,7 +241,8 @@ def music_loop() -> np.ndarray:
     return out / peak * 0.7  # no fade: it loops seamlessly
 
 
-SOUNDS = {
+# The first effect set (replaced by docs/redesign/sounds); not written any more.
+OLD_EFFECTS = {
     "sfx_dice": dice_roll,
     "sfx_step": token_step,
     "sfx_enter": token_enter,
@@ -250,6 +255,9 @@ SOUNDS = {
     "sfx_snake": snake,
     "sfx_win": win,
     "sfx_lose": lose,
+}
+
+SOUNDS = {
     "music_mela": music_loop,
 }
 

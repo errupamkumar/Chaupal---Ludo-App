@@ -1,3 +1,4 @@
+import { HOP_MS } from './cues';
 import type { Controller } from './ludoMatchSlice';
 import { ludoVoiceLine, turnLine, type VoiceContext } from './voiceLines';
 
@@ -37,7 +38,8 @@ describe('FR-02 spoken game moments (Ludo)', () => {
         ],
         vsComputer,
       );
-    expect(cut(0, 1)).toEqual({ key: 'voice.youCut', delayMs: 4 * 120 + 250 });
+    // After the 4 hops of the move, plus a short settle.
+    expect(cut(0, 1)).toEqual({ key: 'voice.youCut', delayMs: 4 * HOP_MS + 250 });
     expect(cut(1, 0)).toMatchObject({ key: 'voice.youWereCut' });
     // Computer cuts computer: nothing to say, except whose turn is next.
     expect(cut(2, 3)).toBeNull();

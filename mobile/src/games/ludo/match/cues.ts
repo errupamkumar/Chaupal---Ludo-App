@@ -2,10 +2,11 @@
  * Which sounds a batch of Ludo events makes, timed to the board animation (a token hops one square
  * every HOP_MS). Pure, so the timing is unit-tested.
  */
-import type { Cue } from '../../../core/audio/sounds';
+import { stepRate, type Cue } from '../../../core/audio/sounds';
 import type { LudoEvent } from '../engine/types';
 
-export const HOP_MS = 120;
+/** One square per 150 ms, the beat of the rising step notes (redesign sound set). */
+export const HOP_MS = 150;
 const SIX_DELAY_MS = 380; // after the dice tumble
 
 export function ludoCues(events: readonly LudoEvent[]): Cue[] {
@@ -25,7 +26,7 @@ export function ludoCues(events: readonly LudoEvent[]): Cue[] {
       case 'moved': {
         const steps = Math.min(6, Math.max(1, event.to - event.from));
         for (let i = 0; i < steps; i++) {
-          cues.push({ sound: 'step', delayMs: i * HOP_MS });
+          cues.push({ sound: 'step', delayMs: i * HOP_MS, rate: stepRate(i) });
         }
         landing = steps * HOP_MS;
         break;
@@ -43,5 +44,16 @@ export function ludoCues(events: readonly LudoEvent[]): Cue[] {
   // One capture sound even when several tokens are cut at once.
   return cues.filter(
     (cue, i) => cue.sound !== 'capture' || cues.findIndex(other => other.sound === 'capture') === i,
+  );
+}
+
+/** How long the board takes to show a batch of events (the hops of the moves in it). */
+export function moveAnimationMs(events: readonly LudoEvent[]): number {
+  return events.reduce(
+    (total, event) =>
+      event.type === 'moved'
+        ? total + Math.min(6, Math.max(1, event.to - event.from)) * HOP_MS
+        : total,
+    0,
   );
 }
