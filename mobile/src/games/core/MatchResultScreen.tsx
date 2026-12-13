@@ -9,7 +9,10 @@ import { useTapSound } from '../../core/audio/useAudio';
 import { BigButton } from '../../core/design/BigButton';
 import { Confetti } from '../../core/design/Confetti';
 import { Screen } from '../../core/design/Screen';
-import { colors, radii, spacing, typography } from '../../core/design/tokens';
+import { Avatar } from '../../core/design/Avatar';
+import { colors, fonts, radii, spacing, typography } from '../../core/design/tokens';
+import { winsToNextLevel } from '../../features/home/homeState';
+import { levelOf, levelProgress, XP } from '../../features/profile/profileSlice';
 import { SEAT_COLORS, type SeatColor } from '../ludo/board/geometry';
 import { winningTeam } from '../ludo/engine/ludo';
 import { finalRanking, matchCleared, offlineMatchStarted } from '../ludo/match/ludoMatchSlice';
@@ -25,7 +28,7 @@ import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Result'>;
 
-const MEDALS = ['🥇', '🥈', '🥉', '🎖️'];
+const MEDALS = ['🥇', '🥈', '🥉'];
 
 interface Row {
   readonly player: number;
@@ -34,10 +37,16 @@ interface Row {
   readonly color: SeatColor;
 }
 
-/** The end of an offline match (Ludo or Snakes & Ladders): who won, the ranking, play again. */
+/**
+ * The end of an offline match (Ludo or Snakes & Ladders), redesign step 9: confetti once on a win,
+ * the trophy (🙂 after a loss), who won, a reward card with the stars earned and the level bar,
+ * the finishing order as a podium in seat colours, then Leaf "Play again" and "Home". The stars
+ * were already added when the match ended; nothing here needs claiming.
+ */
 export function MatchResultScreen({ navigation, route }: Props) {
   const { game: kind } = route.params;
   const ludo = useAppSelector(state => state.ludoMatch);
+  const profile = useAppSelector(state => state.profile);
   const snakes = useAppSelector(state => state.snakesMatch);
   const dispatch = useAppDispatch();
   const tap = useTapSound();
@@ -67,6 +76,11 @@ export function MatchResultScreen({ navigation, route }: Props) {
     winner !== undefined &&
     (kind === 'ludo' && ludo.game ? ownerWon(ludo.game, ranking) : winner === 0);
   const celebrate = youWon || local;
+  // The stars this match added to the profile (matchRecorded ran as the match ended).
+  const earned = youWon ? XP.win : XP.finish;
+  const levelNow = levelOf(profile.xp);
+  const levelBefore = levelOf(Math.max(0, profile.xp - earned));
+  const wins = winsToNextLevel(profile.xp);
 
   let headline = t('result.title');
   if (team) {
@@ -131,9 +145,7 @@ export function MatchResultScreen({ navigation, route }: Props) {
             entering={motion(ZoomIn.springify().damping(12))}
             style={[styles.badge, celebrate ? styles.badgeWon : styles.badgeLost]}
           >
-            <Text style={styles.badgeIcon}>
-              {celebrate ? '🏆' : kind === 'snakes' ? '🐍' : '🎲'}
-            </Text>
+            <Text style={styles.badgeIcon}>{celebrate ? '🏆' : '🙂'}</Text>
           </Animated.View>
           <Animated.View
             entering={motion(FadeInDown.delay(150).duration(400))}
@@ -147,41 +159,77 @@ export function MatchResultScreen({ navigation, route }: Props) {
           </Animated.View>
         </View>
 
-        <View style={styles.ranking}>
+        <Animated.View
+          entering={motion(FadeInDown.delay(200).duration(400))}
+          style={styles.reward}
+          accessible
+          accessibilityLabel={`+${earned} ⭐, ${t('home.level', { level: levelNow })}, ${t(
+            wins === 1 ? 'home.winToLevel' : 'home.winsToLevel',
+            { count: wins, level: levelNow + 1 },
+          )}`}
+          testID="reward"
+        >
+          <Avatar emoji={profile.avatar} size={52} level={levelNow} />
+          <View style={styles.rewardTexts}>
+            <View style={styles.rewardTop}>
+              <Text style={styles.stars}>+{earned} ⭐</Text>
+              <Text style={styles.level} numberOfLines={1}>
+                {levelNow > levelBefore
+                  ? `${t('home.level', { level: levelBefore })} → ${levelNow}`
+                  : t('home.level', { level: levelNow })}
+              </Text>
+            </View>
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.trackFill,
+                  { width: `${Math.round(levelProgress(profile.xp) * 100)}%` },
+                ]}
+              />
+            </View>
+            <Text style={styles.next} numberOfLines={2}>
+              {t(wins === 1 ? 'home.winToLevel' : 'home.winsToLevel', {
+                count: wins,
+                level: levelNow + 1,
+              })}
+            </Text>
+          </View>
+        </Animated.View>
+
+        <View style={styles.podium}>
           {rows.map((row, index) => {
             const first = index === 0 || (team !== null && team.includes(row.player));
             return (
               <Animated.View
                 key={row.player}
-                entering={motion(FadeInDown.delay(250 + index * 120).springify())}
-                style={[styles.row, first && styles.rowFirst]}
+                entering={motion(FadeInDown.delay(300 + index * 120).springify())}
+                style={[
+                  styles.step,
+                  { borderColor: colors.seat[row.color] },
+                  first && styles.stepFirst,
+                ]}
                 accessible
                 accessibilityLabel={`${t('result.place', { place: index + 1 })}: ${row.name}`}
               >
-                <Text style={styles.medal}>{MEDALS[index] ?? MEDALS[MEDALS.length - 1]}</Text>
-                <View
-                  style={[
-                    styles.pawn,
-                    {
-                      backgroundColor: colors.seat[row.color],
-                      borderColor: colors.seatDark[row.color],
-                    },
-                  ]}
-                >
-                  <Text style={styles.pawnAvatar}>{row.avatar}</Text>
-                </View>
-                <Text style={[styles.name, first && styles.nameFirst]} numberOfLines={1}>
+                {MEDALS[index] ? (
+                  <Text style={styles.medal}>{MEDALS[index]}</Text>
+                ) : (
+                  <Text style={styles.placeNumber}>{index + 1}</Text>
+                )}
+                <Text style={styles.stepAvatar}>{row.avatar}</Text>
+                <Text style={styles.stepName} numberOfLines={1}>
                   {row.name}
                 </Text>
-                <Text style={styles.place}>{t('result.place', { place: index + 1 })}</Text>
               </Animated.View>
             );
           })}
         </View>
 
+        <View style={styles.spacer} />
         <BigButton
           icon="🔁"
           label={t('result.playAgain')}
+          variant="leaf"
           onPress={playAgain}
           testID="play-again"
         />
@@ -202,47 +250,66 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   hero: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.s },
   heroTexts: { alignItems: 'center', gap: spacing.xs },
+  // The trophy in a glowing circle: a soft marigold halo ring round a light disc (no blur).
   badge: {
     width: 116,
     height: 116,
     borderRadius: radii.round,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 4,
-    borderBottomWidth: 8,
+    borderWidth: 5,
     marginBottom: spacing.s,
   },
-  badgeWon: { backgroundColor: colors.marigold, borderColor: colors.marigoldDark },
-  badgeLost: { backgroundColor: colors.surface, borderColor: colors.inkMuted },
+  badgeWon: {
+    backgroundColor: '#FFE9A8',
+    borderColor: colors.marigold,
+    shadowColor: colors.marigold,
+    elevation: 12,
+  },
+  badgeLost: { backgroundColor: colors.surface, borderColor: colors.diceEdge },
   badgeIcon: { fontSize: 58, lineHeight: 76 },
-  title: { ...typography.caption, color: colors.inkMuted, textTransform: 'uppercase' },
+  title: { ...typography.caption, color: colors.inkMuted },
   headline: { ...typography.title, color: colors.primary, textAlign: 'center' },
-  cheer: { ...typography.body, color: colors.ink, textAlign: 'center' },
-  ranking: { gap: spacing.s },
-  row: {
+  cheer: { ...typography.body, color: colors.inkMuted, textAlign: 'center' },
+  reward: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.m,
-    minHeight: 64,
-    paddingHorizontal: spacing.m,
-    borderRadius: radii.m,
+    padding: spacing.m,
+    borderRadius: radii.l,
     borderWidth: 2,
-    borderBottomWidth: 4,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  rowFirst: { backgroundColor: '#FFF1C7', borderColor: colors.marigoldDark, minHeight: 76 },
-  medal: { fontSize: 30, lineHeight: 40 },
-  pawn: {
-    width: 40,
-    height: 40,
+  rewardTexts: { flex: 1, gap: 6 },
+  rewardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.s, flexWrap: 'wrap' },
+  stars: { fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 30, color: colors.marigoldDark },
+  level: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.ink },
+  track: {
+    height: 10,
     borderRadius: radii.round,
-    borderWidth: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.backgroundDeep,
+    overflow: 'hidden',
   },
-  pawnAvatar: { fontSize: 20, lineHeight: 26 },
-  name: { ...typography.heading, color: colors.ink, flex: 1 },
-  nameFirst: { color: colors.primaryDark },
-  place: { ...typography.caption, color: colors.inkMuted },
+  trackFill: { height: '100%', backgroundColor: colors.marigold },
+  next: { ...typography.caption, color: colors.inkMuted },
+  podium: { flexDirection: 'row', gap: spacing.s },
+  step: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: spacing.s,
+    paddingHorizontal: 4,
+    borderRadius: radii.m,
+    borderWidth: 3,
+    backgroundColor: colors.surface,
+  },
+  stepFirst: { backgroundColor: colors.marigold },
+  medal: { fontSize: 26, lineHeight: 34 },
+  placeNumber: { fontFamily: fonts.extrabold, fontSize: 24, lineHeight: 34, color: colors.ink },
+  stepAvatar: { fontSize: 28, lineHeight: 36 },
+  stepName: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.ink },
+  spacer: { flexGrow: 1 },
 });

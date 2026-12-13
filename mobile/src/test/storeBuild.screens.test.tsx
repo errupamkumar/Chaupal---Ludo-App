@@ -364,6 +364,9 @@ describe('Phase 2 screens: result', () => {
     speak.mockRestore();
     jest.useRealTimers();
     expect(screen.getByTestId('play-again')).toBeTruthy();
+    // The reward card shows the stars from this match; nothing to claim (redesign step 9).
+    expect(screen.getByTestId('reward')).toBeTruthy();
+    expect(screen.getByText(/^\+\d+ ⭐$/)).toBeTruthy();
 
     await press('go-home');
     expect(routeNames(nav)).toEqual(['Home']);
