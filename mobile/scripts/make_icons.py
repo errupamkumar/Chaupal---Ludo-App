@@ -1,255 +1,165 @@
-"""Generates Chaupal's launcher icon, splash logo and store icon from one geometry (P0-3).
+"""Builds Chaupal's launcher icon, splash logo and Play Store icon from the owner's logo art.
 
-The design is original: a cream die with a maroon edge (the same pressed-key look as the app's
-buttons), tilted on a marigold disc. Its four corner pips are the four Ludo seat colours and the
-centre pip is maroon. Run from the mobile/ folder:
+Source art (redesign round 2, original): docs/redesign/assets/logo/
+  - chaupal-icon-512.png         Play Store icon and the legacy square/round launcher icons
+  - adaptive-foreground-432.png  adaptive-icon foreground (the emblem inside the 66 % safe zone)
+  - chaupal-logo-1200.png        the emblem on transparent ground, for the splash
+
+Run from the mobile/ folder:
 
     python scripts/make_icons.py
 
-Writes the Android vector drawables (adaptive icon layers, monochrome layer and splash logo), the
-legacy PNG mipmaps and store/icon-512.png. Needs Pillow and numpy.
+Writes the adaptive-icon layers (foreground and monochrome PNGs per density, a vector background
+of the four board homes), the legacy PNG mipmaps, the splash logo and store/icon-512.png.
+Needs Pillow only.
 """
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
+LOGO = ROOT.parent / "docs" / "redesign" / "assets" / "logo"
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
 STORE = ROOT / "store"
 
-# Palette (src/core/design/tokens.ts).
-MARIGOLD_LIGHT = "#FFC94A"
-MARIGOLD = "#F4A300"
-MARIGOLD_DEEP = "#D97A00"
-CREAM = "#FFF8EA"
-MAROON = "#7A1712"
-PIPS = [  # (dx, dy, fill, ring): red top-left, green top-right, yellow bottom-right, blue bottom-left
-    (-10.0, -10.0, "#D32F2F", "#8E1B1B"),
-    (10.0, -10.0, "#2E7D32", "#1B4F1E"),
-    (10.0, 10.0, "#F2A900", "#9A6B00"),
-    (-10.0, 10.0, "#1E5BB8", "#123A75"),
-]
-CENTRE_PIP = (0.0, 0.0, MAROON, MAROON)
+# Seat colours and the evening sky (src/core/design/tokens.ts).
+RED, GREEN, YELLOW, BLUE = "#D32F2F", "#2E7D32", "#F2A900", "#1E5BB8"
+PARCHMENT = "#FFF4DE"
+SKY = "#1E2560"
 
-# Geometry in the 108-unit adaptive-icon space (the 66-unit safe zone is a circle of radius 33).
-C = 54.0
-DIE = 40.0  # side of the die face
-DIE_R = 8.0  # corner radius
-DEPTH = 3.5  # height of the maroon edge under the face
-PIP_R = 4.2
-TILT = -12.0  # degrees
-SPLASH_DISC_R = 36.0  # 72/108 of the icon: fits the 192 dp circle of a 288 dp splash icon
+DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
+LEGACY_DP = 48
+ADAPTIVE_DP = 108
+SPLASH_DP = 288
+# The Android 12+ splash shows the inner 2/3 of its icon as a circle: the emblem must fit in it.
+SPLASH_EMBLEM_SHARE = 0.6
 
 
-def rounded_rect_path(x: float, y: float, w: float, h: float, r: float) -> str:
-    return (
-        f"M{x + r:.2f},{y:.2f} h{w - 2 * r:.2f} a{r},{r} 0 0 1 {r},{r} v{h - 2 * r:.2f} "
-        f"a{r},{r} 0 0 1 -{r},{r} h-{w - 2 * r:.2f} a{r},{r} 0 0 1 -{r},-{r} "
-        f"v-{h - 2 * r:.2f} a{r},{r} 0 0 1 {r},-{r} z"
-    )
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def circle_path(cx: float, cy: float, r: float) -> str:
-    return f"M{cx - r:.2f},{cy:.2f} a{r},{r} 0 1 0 {2 * r:.2f},0 a{r},{r} 0 1 0 -{2 * r:.2f},0 z"
+def save(image: Image.Image, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, optimize=True)
 
 
 def argb(hex_colour: str, alpha: int = 0xFF) -> str:
     return f"#{alpha:02X}{hex_colour.lstrip('#').upper()}"
 
 
-def die_group_xml(indent: str = "  ") -> str:
-    x = C - DIE / 2
-    face = rounded_rect_path(x, x, DIE, DIE, DIE_R)
-    edge = rounded_rect_path(x, x + DEPTH, DIE, DIE, DIE_R)
-    shadow = rounded_rect_path(x + 1.5, x + DEPTH + 3.0, DIE, DIE, DIE_R + 1)
-    lines = [
-        f'{indent}<group android:rotation="{TILT}" android:pivotX="{C}" android:pivotY="{C}">',
-        f'{indent}  <path android:fillColor="#33000000" android:pathData="{shadow}" />',
-        f'{indent}  <path android:fillColor="{MAROON}" android:pathData="{edge}" />',
-        f'{indent}  <path android:fillColor="{CREAM}" android:strokeColor="{MAROON}" '
-        f'android:strokeWidth="2.5" android:pathData="{face}" />',
+def background_xml() -> str:
+    """The four homes of a Ludo board with a parchment cross, and dusk behind the emblem."""
+    quads = [(0, 0, RED), (54, 0, GREEN), (0, 54, BLUE), (54, 54, YELLOW)]
+    paths = [
+        f'  <path android:fillColor="{argb(c)}" android:pathData="M{x},{y}h54v54h-54z" />'
+        for x, y, c in quads
     ]
-    for dx, dy, fill, ring in [*PIPS, CENTRE_PIP]:
-        lines.append(
-            f'{indent}  <path android:fillColor="{fill}" android:strokeColor="{ring}" '
-            f'android:strokeWidth="1" android:pathData="{circle_path(C + dx, C + dy, PIP_R)}" />'
-        )
-    lines.append(f"{indent}</group>")
-    return "\n".join(lines)
-
-
-def radial_gradient_xml(cx: float, cy: float, radius: float, indent: str) -> str:
+    paths.append(
+        f'  <path android:fillColor="{argb(PARCHMENT)}" '
+        'android:pathData="M45,0h18v108h-18z M0,45h108v18h-108z" />'
+    )
+    glow = (
+        '  <path android:pathData="M0,0h108v108h-108z">\n'
+        '    <aapt:attr name="android:fillColor">\n'
+        '      <gradient android:type="radial" android:centerX="54" android:centerY="54"\n'
+        '        android:gradientRadius="50">\n'
+        f'        <item android:offset="0" android:color="{argb(SKY, 0xF2)}" />\n'
+        f'        <item android:offset="0.62" android:color="{argb(SKY, 0xB0)}" />\n'
+        f'        <item android:offset="1" android:color="{argb(SKY, 0x00)}" />\n'
+        "      </gradient>\n"
+        "    </aapt:attr>\n"
+        "  </path>"
+    )
     return "\n".join(
         [
-            f"{indent}<aapt:attr name=\"android:fillColor\">",
-            f'{indent}  <gradient android:type="radial" android:centerX="{cx}" '
-            f'android:centerY="{cy}" android:gradientRadius="{radius}">',
-            f'{indent}    <item android:offset="0" android:color="{MARIGOLD_LIGHT}" />',
-            f'{indent}    <item android:offset="0.55" android:color="{MARIGOLD}" />',
-            f'{indent}    <item android:offset="1" android:color="{MARIGOLD_DEEP}" />',
-            f"{indent}  </gradient>",
-            f"{indent}</aapt:attr>",
+            '<?xml version="1.0" encoding="utf-8"?>',
+            "<!-- Generated by mobile/scripts/make_icons.py: edit the script, not this file. -->",
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+            '  xmlns:aapt="http://schemas.android.com/aapt"',
+            '  android:width="108dp" android:height="108dp"',
+            '  android:viewportWidth="108" android:viewportHeight="108">',
+            *paths,
+            glow,
+            "</vector>",
+            "",
         ]
     )
 
 
-VECTOR_HEAD = (
-    '<?xml version="1.0" encoding="utf-8"?>\n'
-    "<!-- Generated by mobile/scripts/make_icons.py: edit the script, not this file. -->\n"
-    '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
-    '  xmlns:aapt="http://schemas.android.com/aapt"\n'
-    '  android:width="{size}dp" android:height="{size}dp"\n'
-    '  android:viewportWidth="108" android:viewportHeight="108">\n'
-)
+ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated by mobile/scripts/make_icons.py: edit the script, not this file. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@drawable/ic_launcher_background" />
+  <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+  <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>
+"""
 
 
-def write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    print("wrote", path.relative_to(ROOT))
-
-
-def write_vectors() -> None:
-    background = (
-        VECTOR_HEAD.format(size=108)
-        + '  <path android:pathData="M0,0h108v108h-108z">\n'
-        + radial_gradient_xml(54, 44, 80, "    ")
-        + "\n  </path>\n"
-        + '  <path android:strokeColor="#33FFFFFF" android:strokeWidth="1.5" '
-        + f'android:pathData="{circle_path(C, C, 42)}" />\n'
-        + "</vector>\n"
+def rounded(image: Image.Image, radius_share: float) -> Image.Image:
+    size = image.size[0]
+    mask = Image.new("L", image.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(
+        (0, 0, size - 1, size - 1), radius=int(size * radius_share), fill=255
     )
-    write(RES / "drawable" / "ic_launcher_background.xml", background)
+    out = image.convert("RGBA")
+    out.putalpha(mask)
+    return out
 
-    foreground = VECTOR_HEAD.format(size=108) + die_group_xml() + "\n</vector>\n"
-    write(RES / "drawable" / "ic_launcher_foreground.xml", foreground)
 
-    x = C - DIE / 2
-    mono = [
-        VECTOR_HEAD.format(size=108).replace('\n  xmlns:aapt="http://schemas.android.com/aapt"', ""),
-        f'  <group android:rotation="{TILT}" android:pivotX="{C}" android:pivotY="{C}">',
-        f'    <path android:strokeColor="#FF000000" android:strokeWidth="3" '
-        f'android:pathData="{rounded_rect_path(x, x, DIE, DIE, DIE_R)}" />',
-    ]
-    for dx, dy, _, _ in [*PIPS, CENTRE_PIP]:
-        mono.append(
-            f'    <path android:fillColor="#FF000000" '
-            f'android:pathData="{circle_path(C + dx, C + dy, PIP_R)}" />'
-        )
-    mono += ["  </group>", "</vector>", ""]
-    write(RES / "drawable" / "ic_launcher_monochrome.xml", "\n".join(mono))
+def circle(image: Image.Image) -> Image.Image:
+    size = image.size[0]
+    mask = Image.new("L", image.size, 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+    out = image.convert("RGBA")
+    out.putalpha(mask)
+    return out
 
-    splash = (
-        VECTOR_HEAD.format(size=288)
-        + f'  <path android:pathData="{circle_path(C, C, SPLASH_DISC_R)}">\n'
-        + radial_gradient_xml(54, 46, 44, "    ")
-        + "\n  </path>\n"
-        + die_group_xml()
-        + "\n</vector>\n"
+
+def silhouette(image: Image.Image) -> Image.Image:
+    """White shape with the foreground's alpha: the themed (monochrome) icon layer."""
+    alpha = image.getchannel("A")
+    white = Image.new("RGBA", image.size, (255, 255, 255, 0))
+    white.putalpha(alpha)
+    return white
+
+
+def main() -> None:
+    icon = Image.open(LOGO / "chaupal-icon-512.png").convert("RGBA")
+    foreground = Image.open(LOGO / "adaptive-foreground-432.png").convert("RGBA")
+    logo = Image.open(LOGO / "chaupal-logo-1200.png").convert("RGBA")
+
+    for name, scale in DENSITIES.items():
+        legacy = round(LEGACY_DP * scale)
+        adaptive = round(ADAPTIVE_DP * scale)
+        square = icon.resize((legacy, legacy), Image.LANCZOS)
+        save(rounded(square, 0.18), RES / f"mipmap-{name}" / "ic_launcher.png")
+        save(circle(square), RES / f"mipmap-{name}" / "ic_launcher_round.png")
+        layer = foreground.resize((adaptive, adaptive), Image.LANCZOS)
+        save(layer, RES / f"mipmap-{name}" / "ic_launcher_foreground.png")
+        save(silhouette(layer), RES / f"mipmap-{name}" / "ic_launcher_monochrome.png")
+
+    write(RES / "drawable" / "ic_launcher_background.xml", background_xml())
+    write(RES / "mipmap-anydpi-v26" / "ic_launcher.xml", ADAPTIVE_XML)
+    write(RES / "mipmap-anydpi-v26" / "ic_launcher_round.xml", ADAPTIVE_XML)
+
+    # Splash: the emblem centred in a 288 dp square (xxhdpi); Android scales it for other screens.
+    side = round(SPLASH_DP * DENSITIES["xxhdpi"])
+    width = round(side * SPLASH_EMBLEM_SHARE)
+    height = round(logo.size[1] * width / logo.size[0])
+    splash = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    splash.alpha_composite(
+        logo.resize((width, height), Image.LANCZOS), ((side - width) // 2, (side - height) // 2)
     )
-    write(RES / "drawable" / "splash_logo.xml", splash)
+    save(splash, RES / "drawable-xxhdpi" / "splash_logo.png")
 
-    adaptive = (
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-        '  <background android:drawable="@drawable/ic_launcher_background" />\n'
-        '  <foreground android:drawable="@drawable/ic_launcher_foreground" />\n'
-        '  <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n'
-        "</adaptive-icon>\n"
-    )
-    write(RES / "mipmap-anydpi-v26" / "ic_launcher.xml", adaptive)
-    write(RES / "mipmap-anydpi-v26" / "ic_launcher_round.xml", adaptive)
-
-
-# ---- Raster versions (legacy mipmaps, store icon) ------------------------------------------------
-
-
-def hex_rgba(hex_colour: str, alpha: int = 255) -> tuple[int, int, int, int]:
-    h = hex_colour.lstrip("#")
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha)
-
-
-def radial_image(size: int, cx: float, cy: float, radius: float) -> Image.Image:
-    """Marigold radial gradient, coordinates in 108-unit space."""
-    s = size / 108.0
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float64)
-    t = np.clip(np.hypot(xx / s - cx, yy / s - cy) / radius, 0, 1)
-    stops = [(0.0, hex_rgba(MARIGOLD_LIGHT)), (0.55, hex_rgba(MARIGOLD)), (1.0, hex_rgba(MARIGOLD_DEEP))]
-    out = np.zeros((size, size, 4), dtype=np.float64)
-    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
-        mask = (t >= t0) & (t <= t1)
-        f = ((t - t0) / (t1 - t0))[..., None]
-        blend = np.array(c0) * (1 - f) + np.array(c1) * f
-        out[mask] = blend[mask]
-    return Image.fromarray(out.round().astype(np.uint8), "RGBA")
-
-
-def die_layer(size: int) -> Image.Image:
-    s = size / 108.0
-    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    x0 = (C - DIE / 2) * s
-    side = DIE * s
-    r = DIE_R * s
-
-    shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle(
-        [x0 + 1.5 * s, x0 + (DEPTH + 3) * s, x0 + 1.5 * s + side, x0 + (DEPTH + 3) * s + side],
-        radius=r + s,
-        fill=(0, 0, 0, 0x33),
-    )
-    layer = Image.alpha_composite(layer, shadow.filter(ImageFilter.GaussianBlur(s * 0.8)))
-    d = ImageDraw.Draw(layer)
-    d.rounded_rectangle([x0, x0 + DEPTH * s, x0 + side, x0 + DEPTH * s + side], radius=r, fill=hex_rgba(MAROON))
-    d.rounded_rectangle([x0, x0, x0 + side, x0 + side], radius=r, fill=hex_rgba(CREAM),
-                        outline=hex_rgba(MAROON), width=max(1, round(2.5 * s)))
-    for dx, dy, fill, ring in [*PIPS, CENTRE_PIP]:
-        cx, cy, pr = (C + dx) * s, (C + dy) * s, PIP_R * s
-        d.ellipse([cx - pr, cy - pr, cx + pr, cy + pr], fill=hex_rgba(fill), outline=hex_rgba(ring),
-                  width=max(1, round(1 * s)))
-    # PIL rotates counter-clockwise for positive angles; Android rotation is clockwise.
-    return layer.rotate(-TILT, resample=Image.BICUBIC, center=(C * s, C * s))
-
-
-def render_icon(size: int, shape: str, view: float = 72.0) -> Image.Image:
-    """Full icon at `size` px: 'square' (full bleed), 'rounded' or 'circle'.
-
-    `view` is how much of the 108-unit art shows: 72 is what a launcher shows of an adaptive icon.
-    """
-    big = size * 4
-    scale_big = int(round(big * 108.0 / view))
-    art = Image.alpha_composite(radial_image(scale_big, 54, 44, 80), die_layer(scale_big))
-    off = (scale_big - big) // 2
-    art = art.crop((off, off, off + big, off + big))
-    if shape != "square":
-        mask = Image.new("L", (big, big), 0)
-        md = ImageDraw.Draw(mask)
-        if shape == "circle":
-            md.ellipse([0, 0, big - 1, big - 1], fill=255)
-        else:
-            md.rounded_rectangle([0, 0, big - 1, big - 1], radius=big * 0.18, fill=255)
-        art.putalpha(mask)
-    return art.resize((size, size), Image.LANCZOS)
-
-
-def write_rasters() -> None:
-    for folder, px in [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]:
-        for name, shape in [("ic_launcher.png", "rounded"), ("ic_launcher_round.png", "circle")]:
-            path = RES / f"mipmap-{folder}" / name
-            render_icon(px, shape).save(path, optimize=True)
-            print("wrote", path.relative_to(ROOT))
-    STORE.mkdir(exist_ok=True)
-    # Play store icon: 512 x 512, full square; Google Play applies the rounded mask itself.
-    store = render_icon(512, "square", view=82.0).convert("RGB")
-    store.save(STORE / "icon-512.png", optimize=True)
-    print("wrote", (STORE / "icon-512.png").relative_to(ROOT))
+    save(icon, STORE / "icon-512.png")
 
 
 if __name__ == "__main__":
-    assert math.hypot(DIE / 2, DIE / 2) + DEPTH < 33, "die must stay inside the adaptive-icon safe zone"
-    write_vectors()
-    write_rasters()
+    main()
