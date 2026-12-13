@@ -155,6 +155,22 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
 });
 
 describe('Owner feedback: welcome and voice', () => {
+  it('offers a real "Play again" button on the welcome that starts the last game (redesign step 10)', async () => {
+    const { nav } = await renderApp({
+      welcome: true,
+      prepare: s => {
+        s.dispatch(matchRecorded({ game: 'snakes', matchKey: 'w1', won: false }));
+        s.dispatch(
+          lastSetupRemembered({ game: 'snakes', mode: 'computer', players: 2, board: 'classic' }),
+        );
+      },
+    });
+    expect(screen.getByTestId('welcome')).toBeTruthy();
+    await press('welcome-action');
+    expect(screen.queryByTestId('welcome')).toBeNull();
+    expect(nav.getCurrentRoute()?.name).toBe('SnakesGame');
+  });
+
   it('welcomes the player by name when the app opens, silently, then shows Home', async () => {
     const speak = jest.spyOn(voice, 'speak');
     try {

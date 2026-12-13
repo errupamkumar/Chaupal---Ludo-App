@@ -67,6 +67,8 @@ describe('Player profile and offline statistics', () => {
     expect(damaged.avatar).toBe(initialProfile.avatar);
     expect(damaged.xp).toBe(0);
     expect(restoreProfile('nonsense')).toEqual(initialProfile);
+    expect(restoreProfile({ lastWelcomeDay: '2026-12-13' }).lastWelcomeDay).toBe('2026-12-13');
+    expect(restoreProfile({ lastWelcomeDay: 'yesterday' }).lastWelcomeDay).toBeNull();
     expect(
       restoreProfile({ friendNames: ['  Ravi ', 7, 'Meena', 'Gopal', 'extra'] }).friendNames,
     ).toEqual(['Ravi', '', 'Meena']);

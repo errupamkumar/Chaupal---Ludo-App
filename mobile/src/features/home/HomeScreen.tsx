@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Pressable,
@@ -28,7 +28,7 @@ import { ONLINE_AVAILABLE } from '../../core/network/endpoints';
 import type { PlayMode } from '../../games/core/players';
 import { isTerminal } from '../../games/ludo/engine/ludo';
 import { isTerminal as isSnakesOver } from '../../games/snakes/engine/snakes';
-import { levelOf } from '../profile/profileSlice';
+import { levelOf, welcomeShown } from '../profile/profileSlice';
 import type { LastSetup } from '../setup/lastSetup';
 import { launchMatch } from '../setup/launchMatch';
 import { DailyRewardSheet } from '../wallet/DailyRewardSheet';
@@ -37,8 +37,8 @@ import { HomeHero } from './HomeHero';
 import { heroHeight } from './heroLayout';
 import { homeButton, winsToNextLevel } from './homeState';
 import { SKY } from './sky';
-import { isWelcomePending, markWelcomed } from './welcome';
-import { WelcomeOverlay } from './WelcomeOverlay';
+import { dayKey, isWelcomePending, markWelcomed, welcomeMs } from './welcome';
+import { WelcomeOverlay, type WelcomeAction } from './WelcomeOverlay';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -95,6 +95,13 @@ export function HomeScreen({ navigation }: Props) {
   const { wallet, refresh, claim } = useWallet();
   const [dailyOpen, setDailyOpen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(isWelcomePending);
+  // 4 s for the first welcome of the day, 2 s later that day; fixed when Home first appears.
+  const [welcomeDuration] = useState(() => welcomeMs(profile.lastWelcomeDay, dayKey()));
+  useEffect(() => {
+    if (welcomeOpen) {
+      dispatch(welcomeShown(dayKey()));
+    }
+  }, [welcomeOpen, dispatch]);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   // Light status-bar icons over Home's night sky; the other screens are on parchment. Set directly
@@ -179,6 +186,70 @@ export function HomeScreen({ navigation }: Props) {
     },
   ];
 
+  // The wide button(s) under the question, chosen from saved data; the welcome offers the first.
+  const ludoTeam = ludo.game?.config.teams ?? false;
+  const wide: (WelcomeAction & { testID: string; variant: 'secondary' | 'marigold' })[] = [];
+  if (state === 'learn') {
+    wide.push({
+      icon: '🎓',
+      label: t('home.btn.learn'),
+      a11yLabel: t('home.learn'),
+      variant: 'secondary',
+      onPress: openRules,
+      testID: 'learn',
+    });
+  }
+  if (state === 'continue' && canResumeLudo) {
+    wide.push({
+      icon: '▶️',
+      label: t('home.btn.continue'),
+      a11yLabel: `${t('home.resume')}. ${t('home.savedLine', {
+        game: gameName('ludo'),
+        mode: modeName(ludo.mode, ludoTeam),
+      })}`,
+      extraIcon: modePicture('ludo', ludo.mode, ludoTeam),
+      variant: 'marigold',
+      onPress: go(() => navigation.navigate('LudoGame')),
+      testID: 'resume',
+    });
+  }
+  if (state === 'continue' && canResumeSnakes) {
+    wide.push({
+      icon: '▶️',
+      label: t('home.btn.continue'),
+      a11yLabel: `${t('home.resume')}. ${t('home.savedLine', {
+        game: gameName('snakes'),
+        mode: modeName(snakes.mode, false),
+      })}`,
+      extraIcon: modePicture('snakes', snakes.mode, false),
+      variant: 'marigold',
+      onPress: go(() => navigation.navigate('SnakesGame')),
+      testID: 'resume-snakes',
+    });
+  }
+  if (state === 'playAgain') {
+    const last = profile.lastSetup;
+    wide.push({
+      icon: '🔁',
+      label: t('home.btn.again'),
+      a11yLabel: `${t('home.playAgain')}. ${last ? againLine(last) : t('home.playAgainSub')}`,
+      extraIcon: last
+        ? modePicture(last.game, last.mode, last.game === 'ludo' && last.variant === 'team')
+        : undefined,
+      variant: 'marigold',
+      onPress: playAgain,
+      testID: 'play-again-home',
+    });
+  }
+  const firstAction = wide[0];
+  const welcomeAction: WelcomeAction | undefined = firstAction && {
+    ...firstAction,
+    onPress: () => {
+      closeWelcome();
+      firstAction.onPress();
+    },
+  };
+
   const bar = (
     <>
       <View style={styles.barSide}>
@@ -256,69 +327,19 @@ export function HomeScreen({ navigation }: Props) {
             </Animated.View>
           ) : null}
 
-          {state === 'learn' ? (
+          {wide.map(action => (
             <BigButton
-              icon="🎓"
-              label={t('home.btn.learn')}
-              a11yLabel={t('home.learn')}
+              key={action.testID}
+              icon={action.icon}
+              label={action.label}
+              a11yLabel={action.a11yLabel}
+              extraIcon={action.extraIcon}
               size={roomy ? 'l' : 'm'}
-              variant="secondary"
-              onPress={openRules}
-              testID="learn"
+              variant={action.variant}
+              onPress={action.onPress}
+              testID={action.testID}
             />
-          ) : null}
-          {state === 'continue' && canResumeLudo ? (
-            <BigButton
-              icon="▶️"
-              label={t('home.btn.continue')}
-              a11yLabel={`${t('home.resume')}. ${t('home.savedLine', {
-                game: gameName('ludo'),
-                mode: modeName(ludo.mode, ludo.game?.config.teams ?? false),
-              })}`}
-              extraIcon={modePicture('ludo', ludo.mode, ludo.game?.config.teams ?? false)}
-              size={roomy ? 'l' : 'm'}
-              variant="marigold"
-              onPress={go(() => navigation.navigate('LudoGame'))}
-              testID="resume"
-            />
-          ) : null}
-          {state === 'continue' && canResumeSnakes ? (
-            <BigButton
-              icon="▶️"
-              label={t('home.btn.continue')}
-              a11yLabel={`${t('home.resume')}. ${t('home.savedLine', {
-                game: gameName('snakes'),
-                mode: modeName(snakes.mode, false),
-              })}`}
-              extraIcon={modePicture('snakes', snakes.mode, false)}
-              size={roomy ? 'l' : 'm'}
-              variant="marigold"
-              onPress={go(() => navigation.navigate('SnakesGame'))}
-              testID="resume-snakes"
-            />
-          ) : null}
-          {state === 'playAgain' ? (
-            <BigButton
-              icon="🔁"
-              label={t('home.btn.again')}
-              a11yLabel={`${t('home.playAgain')}. ${
-                profile.lastSetup ? againLine(profile.lastSetup) : t('home.playAgainSub')
-              }`}
-              extraIcon={
-                profile.lastSetup
-                  ? modePicture(
-                      profile.lastSetup.game,
-                      profile.lastSetup.mode,
-                      profile.lastSetup.game === 'ludo' && profile.lastSetup.variant === 'team',
-                    )
-                  : undefined
-              }
-              size={roomy ? 'l' : 'm'}
-              variant="marigold"
-              onPress={playAgain}
-              testID="play-again-home"
-            />
-          ) : null}
+          ))}
 
           {ONLINE_AVAILABLE ? (
             <>
@@ -460,8 +481,9 @@ export function HomeScreen({ navigation }: Props) {
         <WelcomeOverlay
           hello={name ? t('welcome.hello', { name }) : t('welcome.helloNoName')}
           line={newPlayer ? t('welcome.first') : t('welcome.back')}
-          invite={t('welcome.invite')}
           skipLabel={t('welcome.skip')}
+          action={welcomeAction}
+          durationMs={welcomeDuration}
           onDone={closeWelcome}
         />
       ) : null}

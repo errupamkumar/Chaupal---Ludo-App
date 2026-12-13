@@ -25,6 +25,8 @@ export interface ProfileState {
   readonly friendNames: readonly string[];
   /** The choices of the last game set up here, for Home's "Play again" (null before the first). */
   readonly lastSetup: LastSetup | null;
+  /** The day (YYYY-MM-DD, phone time) the welcome last showed: the first one each day stays longer. */
+  readonly lastWelcomeDay: string | null;
 }
 
 /** Friends remembered for pass-and-play (seats 2–4). */
@@ -38,6 +40,7 @@ export const initialProfile: ProfileState = {
   lastRecorded: null,
   friendNames: [],
   lastSetup: null,
+  lastWelcomeDay: null,
 };
 
 /** XP for finishing a match, by outcome (UX tunables; levels are cosmetic). */
@@ -73,6 +76,9 @@ const profileSlice = createSlice({
     lastSetupRemembered(state, action: PayloadAction<LastSetup>) {
       return { ...state, lastSetup: restoreLastSetup(action.payload) ?? state.lastSetup };
     },
+    welcomeShown(state, action: PayloadAction<string>) {
+      return { ...state, lastWelcomeDay: action.payload };
+    },
     matchRecorded(state, action: PayloadAction<MatchRecord>) {
       const { game, matchKey, won } = action.payload;
       if (state.lastRecorded === matchKey) {
@@ -92,8 +98,13 @@ const profileSlice = createSlice({
   },
 });
 
-export const { profileEdited, friendNamesRemembered, lastSetupRemembered, matchRecorded } =
-  profileSlice.actions;
+export const {
+  profileEdited,
+  friendNamesRemembered,
+  lastSetupRemembered,
+  matchRecorded,
+  welcomeShown,
+} = profileSlice.actions;
 export const profileReducer = profileSlice.reducer;
 
 /** Level for an XP total: level n needs 100·(1 + 2 + … + (n−1)) XP. */
@@ -138,5 +149,9 @@ export function restoreProfile(saved: unknown): ProfileState {
           .map(n => (typeof n === 'string' ? cleanName(n) : ''))
       : [],
     lastSetup: restoreLastSetup(p.lastSetup),
+    lastWelcomeDay:
+      typeof p.lastWelcomeDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.lastWelcomeDay)
+        ? p.lastWelcomeDay
+        : null,
   };
 }
