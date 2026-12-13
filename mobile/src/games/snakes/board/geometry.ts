@@ -112,3 +112,16 @@ export function spread(index: number, count: number, cell: number): Point {
   ];
   return spots[index % spots.length] ?? { x: 0, y: 0 };
 }
+
+/** Table corners in turn order from the viewer, going round like Ludo: ↙ ↖ ↗ ↘. */
+const ROUND = [3, 0, 1, 2] as const;
+
+/**
+ * The table corner of a player's dice dock (0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left):
+ * the viewer at the bottom left, the others round the table in turn order. With two players they
+ * sit across from each other.
+ */
+export function snakesCorner(player: number, viewer: number, count: number): number {
+  const turnsAfterViewer = (((player - viewer) % count) + count) % count;
+  return (count === 2 ? [3, 1][turnsAfterViewer] : ROUND[turnsAfterViewer]) ?? 3;
+}

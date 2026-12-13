@@ -164,11 +164,13 @@ export function OnlineGameScreen({ navigation }: Props) {
           tag: tagOf(s),
         }))}
         current={over ? null : state.current}
+        viewer={online.you ?? 0}
         lastEvents={online.snakesEvents}
         look={look}
         dice={{
           value: online.lastRoll?.value ?? null,
           rollKey: online.lastRoll ? online.seq : null,
+          rolledBy: online.lastRoll?.player ?? null,
           enabled: canRoll(online),
           label: t('ludo.roll'),
           onRoll: () => service.move({ type: 'roll' }),

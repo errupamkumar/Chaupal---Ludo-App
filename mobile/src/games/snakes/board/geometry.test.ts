@@ -3,6 +3,7 @@ import {
   cellSquare,
   centerOf,
   snakeCurve,
+  snakesCorner,
   spread,
   squareCell,
   walkOf,
@@ -55,5 +56,15 @@ describe('FR-05 Snakes & Ladders board layout', () => {
     expect(spread(0, 1, 10)).toEqual({ x: 0, y: 0 });
     const spots = [0, 1, 2, 3].map(i => spread(i, 4, 10));
     expect(new Set(spots.map(p => `${p.x},${p.y}`)).size).toBe(4);
+  });
+
+  it('seats the viewer at the bottom-left dock and the others round the table in turn order', () => {
+    expect([0, 1, 2, 3].map(p => snakesCorner(p, 0, 4))).toEqual([3, 0, 1, 2]);
+    expect([0, 1, 2].map(p => snakesCorner(p, 0, 3))).toEqual([3, 0, 1]);
+    // Two players sit across from each other.
+    expect([0, 1].map(p => snakesCorner(p, 0, 2))).toEqual([3, 1]);
+    // Online, the viewer may be any seat: they still sit bottom-left.
+    expect([0, 1, 2, 3].map(p => snakesCorner(p, 2, 4))).toEqual([1, 2, 3, 0]);
+    expect([0, 1].map(p => snakesCorner(p, 1, 2))).toEqual([1, 3]);
   });
 });

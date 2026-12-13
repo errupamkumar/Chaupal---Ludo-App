@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../../app/hooks';
 import type { RootStackParamList } from '../../../app/navigation';
@@ -9,6 +9,7 @@ import { BigButton } from '../../../core/design/BigButton';
 import { Screen } from '../../../core/design/Screen';
 import { BOARD_LOOKS } from '../../../core/design/tokens';
 import { matchRecorded } from '../../../features/profile/profileSlice';
+import { ROLL_HINT_TURNS, useHumanRolls } from '../../core/GameTable';
 import { seatAvatar, seatName } from '../../core/names';
 import { useLeaveGuard } from '../../core/useLeaveGuard';
 import type { SeatColor } from '../board/geometry';
@@ -32,8 +33,6 @@ import { LudoTable } from './LudoTable';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LudoGame'>;
 
-/** The "Tap here to roll" hint shows for this many rolls by the people at the phone in a match. */
-export const ROLL_HINT_TURNS = 3;
 /** Pause between a move landing and the computer's next roll. */
 const BOT_SETTLE_MS = 250;
 
@@ -71,14 +70,7 @@ export function LudoGameScreen({ navigation }: Props) {
   );
 
   // Rolls made by the people at the phone in this match (for the first turns' hint).
-  const [seenRoll, setSeenRoll] = useState(match.lastRoll);
-  const [humanRolls, setHumanRolls] = useState(0);
-  if (match.lastRoll !== seenRoll) {
-    setSeenRoll(match.lastRoll);
-    if (match.lastRoll && match.controllers[match.lastRoll.player] === 'human') {
-      setHumanRolls(n => n + 1);
-    }
-  }
+  const humanRolls = useHumanRolls(match.lastRoll, match.controllers);
 
   const cues = useMemo<Cue[]>(() => {
     const base = ludoCues(match.lastEvents);

@@ -8,6 +8,7 @@ import { BigButton } from '../../../core/design/BigButton';
 import { Screen } from '../../../core/design/Screen';
 import { BOARD_LOOKS } from '../../../core/design/tokens';
 import { matchRecorded } from '../../../features/profile/profileSlice';
+import { ROLL_HINT_TURNS, useHumanRolls } from '../../core/GameTable';
 import { seatAvatar, seatName } from '../../core/names';
 import { useLeaveGuard } from '../../core/useLeaveGuard';
 import { SEAT_COLORS } from '../../ludo/board/geometry';
@@ -24,7 +25,10 @@ import { SnakesTable } from './SnakesTable';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'SnakesGame'>;
 
-/** FR-05: offline Snakes & Ladders against the computer or friends on one phone. */
+/**
+ * FR-05: offline Snakes & Ladders against the computer or friends on one phone, on the same
+ * evening-sky table as Ludo (redesign step 8).
+ */
 export function SnakesGameScreen({ navigation }: Props) {
   const match = useAppSelector(state => state.snakesMatch);
   const theme = useAppSelector(state => state.settings.theme);
@@ -37,6 +41,8 @@ export function SnakesGameScreen({ navigation }: Props) {
     (player: number) => seatName(t, match.players, match.controllers, player, match.mode),
     [t, match.players, match.controllers, match.mode],
   );
+  // Rolls made by the people at the phone in this match (for the first turns' hint).
+  const humanRolls = useHumanRolls(match.lastRoll, match.controllers);
   useEventSounds(useMemo(() => snakesCues(match.lastEvents), [match.lastEvents]));
   useEventVibration(snakesHaptic(match.lastEvents), match.lastEvents);
 
@@ -96,11 +102,16 @@ export function SnakesGameScreen({ navigation }: Props) {
           square,
         }))}
         current={game.phase === 'over' ? null : game.current}
+        title={t('ludo.title', {
+          game: t('home.snakes'),
+          mode: t(`ludo.mode.${match.mode === 'local' ? 'local' : 'computer'}`),
+        })}
         lastEvents={match.lastEvents}
         look={BOARD_LOOKS[theme]}
         dice={{
           value: match.lastRoll?.value ?? null,
           rollKey: match.lastRoll ? match.moveCount : null,
+          rolledBy: match.lastRoll?.player ?? null,
           enabled: humanTurn,
           label: t('ludo.roll'),
           onRoll: () => dispatch(snakesRolled()),
@@ -111,6 +122,7 @@ export function SnakesGameScreen({ navigation }: Props) {
         noticeKey={match.moveCount}
         noticeDelayMs={Math.max(0, settleMs - 300)}
         instruction={instruction}
+        rollHint={humanRolls < ROLL_HINT_TURNS ? t('ludo.tapToRoll') : null}
         labels={{
           leave: t('ludo.leave'),
           sound: t('settings.sound'),
