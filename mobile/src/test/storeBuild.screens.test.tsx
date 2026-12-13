@@ -18,6 +18,7 @@ import { renderApp } from './appHarness';
 
 jest.mock('../core/design/Toran', () => ({ Toran: () => null }));
 jest.mock('../core/design/ChaupalEmblem', () => ({ ChaupalEmblem: () => null }));
+jest.mock('../core/design/Goti', () => ({ Goti: () => null, PawnShape: () => null }));
 jest.mock('../features/home/DuskSky', () => ({ HeroSky: () => null, WelcomeSky: () => null }));
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));
@@ -195,7 +196,7 @@ describe('Owner feedback: game setup, one question per screen', () => {
     expect(screen.getByTestId('setup-step-players')).toBeTruthy();
 
     await press('players-2');
-    await wait(400);
+    await wait(500);
     expect(screen.getByTestId('setup-step-names')).toBeTruthy();
 
     await press('back');
@@ -208,7 +209,7 @@ describe('Owner feedback: game setup, one question per screen', () => {
     const { nav, store } = await renderApp();
     await press('mode-local');
     await press('players-3');
-    await wait(400);
+    await wait(500);
     expect(screen.getByTestId('setup-step-names')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('my-name'), 'Ramesh');
     await fireEvent.changeText(screen.getByTestId('friend-name-0'), 'Sita');
@@ -226,7 +227,7 @@ describe('Owner feedback: game setup, one question per screen', () => {
     await press('leave-dialog-leave');
     await press('mode-local');
     await press('players-3');
-    await wait(400);
+    await wait(500);
     expect(screen.getByTestId('my-name').props.value).toBe('Ramesh');
     expect(screen.getByTestId('friend-name-0').props.value).toBe('Sita');
     expect(screen.getByTestId('friend-name-1').props.value).toBe('Mohan');

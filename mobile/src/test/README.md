@@ -8,6 +8,7 @@ Each screen test file mocks these things at its top, because `jest.mock` only wo
 // Skia drawings cannot render under Jest: replace them with plain views.
 jest.mock('../core/design/Toran', () => ({ Toran: () => null }));
 jest.mock('../core/design/ChaupalEmblem', () => ({ ChaupalEmblem: () => null }));
+jest.mock('../core/design/Goti', () => ({ Goti: () => null, PawnShape: () => null }));
 jest.mock('../features/home/DuskSky', () => ({ HeroSky: () => null, WelcomeSky: () => null }));
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));

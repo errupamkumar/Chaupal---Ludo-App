@@ -199,7 +199,9 @@
       "quick": "Quick game",
       "quickHint": "2 tokens, 5–8 min"
     },
-    "yourName": "Your name"
+    "yourName": "Your name",
+    "hintTap": "tap one",
+    "hintType": "type, then tap Next"
   },
   "snakes": {
     "climbed": "Up the ladder!",

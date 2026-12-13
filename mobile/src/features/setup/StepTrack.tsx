@@ -1,25 +1,15 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { colors, radii } from '../../core/design/tokens';
-
-const CELL = 30;
-const GAP = 6;
+import { colors } from '../../core/design/tokens';
 
 /**
- * Setup progress drawn as a short stretch of Ludo track: one square per question, and a pawn that
- * hops forward with each answer (and back with Back).
+ * Setup progress: one small square per question. Answered ones are marigold, the current one is
+ * maroon, the rest are empty, so "how much is left" reads without numbers.
  */
 export function StepTrack({ step, total, label }: { step: number; total: number; label: string }) {
-  const x = useSharedValue(step * (CELL + GAP));
-  useEffect(() => {
-    x.value = withSpring(step * (CELL + GAP), { damping: 13, stiffness: 160 });
-  }, [step, x]);
-  const pawn = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
-
   return (
     <View
-      style={[styles.track, { width: total * CELL + (total - 1) * GAP }]}
+      style={styles.track}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
@@ -28,54 +18,23 @@ export function StepTrack({ step, total, label }: { step: number; total: number;
       {Array.from({ length: total }, (_, i) => (
         <View
           key={i}
-          style={[
-            styles.cell,
-            i < step && styles.done,
-            i === total - 1 && styles.goal,
-            { left: i * (CELL + GAP) },
-          ]}
+          style={[styles.cell, i < step && styles.done, i === step && styles.current]}
         />
       ))}
-      <Animated.View style={[styles.pawn, pawn]}>
-        <View style={styles.shine} />
-      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: CELL, alignSelf: 'center' },
+  track: { flexDirection: 'row', gap: 6, alignSelf: 'center' },
   cell: {
-    position: 'absolute',
-    top: 0,
-    width: CELL,
-    height: CELL,
-    borderRadius: 7,
+    width: 30,
+    height: 16,
+    borderRadius: 5,
     borderWidth: 2,
-    borderColor: 'rgba(43,29,20,0.35)',
+    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  done: { backgroundColor: colors.marigold, borderColor: colors.marigoldDark },
-  goal: { backgroundColor: colors.backgroundDeep },
-  pawn: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    width: CELL - 8,
-    height: CELL - 8,
-    borderRadius: radii.round,
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.primaryDark,
-    elevation: 4,
-  },
-  shine: {
-    position: 'absolute',
-    top: 3,
-    left: 4,
-    width: 7,
-    height: 7,
-    borderRadius: radii.round,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-  },
+  done: { backgroundColor: colors.marigold },
+  current: { backgroundColor: colors.primary },
 });

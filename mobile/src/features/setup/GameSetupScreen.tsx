@@ -1,25 +1,30 @@
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { TFunction } from 'i18next';
 import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BackHandler,
+  Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import type { RootStackParamList } from '../../app/navigation';
 import { useTapSound } from '../../core/audio/useAudio';
 import { BigButton } from '../../core/design/BigButton';
-import { ChoiceCard } from '../../core/design/ChoiceCard';
-import { Header } from '../../core/design/Header';
-import { Screen } from '../../core/design/Screen';
+import { Chevron } from '../../core/design/Chevron';
+import { ChoiceRow } from '../../core/design/ChoiceRow';
+import { Goti } from '../../core/design/Goti';
+import { useMotion } from '../../core/design/motion';
 import { colors, fonts, radii, sizes, spacing, typography } from '../../core/design/tokens';
+import { Toran } from '../../core/design/Toran';
 import { useSpokenLine } from '../../core/voice/useVoice';
 import { cleanName, MAX_NAME_LENGTH, type PlayMode } from '../../games/core/players';
 import type { Difficulty } from '../../games/ludo/ai/ludoBot';
@@ -31,45 +36,31 @@ import { friendAvatar, type LastSetup } from './lastSetup';
 import { launchMatch } from './launchMatch';
 import { nameCount, seatCount, setupSteps, type SetupStep } from './steps';
 import { StepTrack } from './StepTrack';
-import { useMotion } from '../../core/design/motion';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Setup'>;
 
 const BOARD_ICONS: Record<string, string> = { classic: '🐍', jungle: '🌴', temple: '🕉️' };
 const LEVEL_ICONS: Record<Difficulty, string> = { easy: '🙂', medium: '😎', hard: '🔥' };
+const PEOPLE_ICONS: Record<number, string> = { 2: '👥', 3: '👨‍👩‍👦', 4: '👨‍👩‍👧‍👦' };
 /** A tapped answer moves on by itself after this pause, long enough to see the tick. */
-const ADVANCE_MS = 320;
-const CARD_GAP = 14;
-const MAX_CARD = 184;
-
-/** A big pawn in a seat colour, for the colour question. */
-function Pawn({ color }: { color: SeatColor }) {
-  return (
-    <View
-      style={[
-        styles.pawn,
-        { backgroundColor: colors.seat[color], borderColor: colors.seatDark[color] },
-      ]}
-    >
-      <View style={styles.pawnShine} />
-    </View>
-  );
-}
+export const ADVANCE_MS = 400;
+const SHEET_MAX = 480;
 
 /**
- * FR-06 / FR-05, owner feedback 2026-12-12: setting up a game is one simple question per screen —
- * how many players, everyone's name (every game, prefilled with last time's), colour, computer
- * level, game length or board — with big picture cards and the Next/Start button always in the
- * same place at the bottom. Tapping an answer moves on by itself; Back goes one question back.
+ * FR-06 / FR-05, redesign round 2: setting up a game is a pop-up card over the dimmed Home, one
+ * question at a time — how many players, everyone's name (prefilled with last time's), colour,
+ * computer level, game length or board — with big radio rows, a round Back and the Next/Start
+ * button always in the same place. Tapping an answer moves on by itself after 400 ms.
  */
 export function GameSetupScreen({ navigation, route }: Props) {
   const { game } = route.params;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const motion = useMotion();
   const dispatch = useAppDispatch();
   const tap = useTapSound();
+  const insets = useSafeAreaInsets();
   const profile = useAppSelector(state => state.profile);
-  const { width } = useWindowDimensions();
+  const language = useAppSelector(state => state.settings.language);
 
   const [mode, setMode] = useState<PlayMode>(route.params.mode);
   const [variant, setVariant] = useState<LudoVariant>(route.params.variant ?? 'classic');
@@ -116,7 +107,14 @@ export function GameSetupScreen({ navigation, route }: Props) {
     setIndex(i => Math.max(0, i - 1));
   }, []);
 
-  // Android Back goes to the previous question first, then leaves.
+  // Light status-bar icons over the dimmed evening sky.
+  useFocusEffect(
+    useCallback(() => {
+      StatusBar.setBarStyle('light-content', true);
+      return () => StatusBar.setBarStyle('dark-content', true);
+    }, []),
+  );
+  // Android Back goes to the previous question first, then closes the pop-up.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -167,94 +165,81 @@ export function GameSetupScreen({ navigation, route }: Props) {
     navigation.replace(screen);
   };
 
-  const title =
-    game === 'snakes'
-      ? t('setup.titleSnakes')
-      : isTeam
-      ? t('setup.titleTeam')
-      : mode === 'local'
-      ? t('setup.titleLocal')
-      : t('setup.titleComputer');
-  const firstName = cleanName(names[0] ?? '') || t('setup.playerN', { number: 1 });
-  const questions: Record<SetupStep, string> = {
-    who: t('setup.q.who'),
-    players: mode === 'computer' ? t('setup.q.computers') : t('setup.q.people'),
-    names: people === 1 ? t('setup.q.myName') : t('setup.q.names'),
-    color: mode === 'local' ? t('setup.q.colorOf', { name: firstName }) : t('setup.q.color'),
-    level: t('setup.q.level'),
-    length: t('setup.q.length'),
-    board: t('setup.q.board'),
+  const close = () => {
+    cancelAdvance();
+    tap();
+    if (index > 0) {
+      stepBack();
+    } else {
+      navigation.goBack();
+    }
   };
-  const question = questions[step];
+
+  const firstName = cleanName(names[0] ?? '') || t('setup.playerN', { number: 1 });
+  const questionIn = (tt: TFunction): string => {
+    switch (step) {
+      case 'who':
+        return tt('setup.q.who');
+      case 'players':
+        return mode === 'computer' ? tt('setup.q.computers') : tt('setup.q.people');
+      case 'names':
+        return people === 1 ? tt('setup.q.myName') : tt('setup.q.names');
+      case 'color':
+        return mode === 'local' ? tt('setup.q.colorOf', { name: firstName }) : tt('setup.q.color');
+      case 'level':
+        return tt('setup.q.level');
+      case 'length':
+        return tt('setup.q.length');
+      case 'board':
+        return tt('setup.q.board');
+    }
+  };
+  const question = questionIn(t);
+  const howTo = t(step === 'names' ? 'setup.hintType' : 'setup.hintTap');
+  // In English the Hindi question is shown too, for families who read Hindi better.
+  const hint = language === 'en' ? `${questionIn(i18n.getFixedT('hi'))} · ${howTo}` : howTo;
   // The question is read out too, for players who read little.
   useSpokenLine({ text: question, delayMs: 350 }, `${at}-${step}`);
-
-  const contentWidth = Math.min(width, 640) - 2 * spacing.m;
-  const card = Math.min(MAX_CARD, Math.floor((contentWidth - CARD_GAP) / 2));
-  const grid = (cards: ReactNode) => <View style={styles.grid}>{cards}</View>;
 
   const choices = (): ReactNode => {
     switch (step) {
       case 'who':
-        return grid(
-          (['computer', 'local'] as const).map(value => (
-            <ChoiceCard
-              key={value}
-              size={card}
-              icon={value === 'computer' ? '🤖' : '👨‍👩‍👧'}
-              label={t(`setup.modes.${value}`)}
-              hint={
-                isTeam
-                  ? t(
-                      value === 'computer'
-                        ? 'setup.whoHints.teamComputer'
-                        : 'setup.whoHints.teamLocal',
-                    )
-                  : t(`setup.whoHints.${value}`)
-              }
-              selected={mode === value}
-              accent={value === 'computer' ? colors.primary : colors.secondary}
-              onPress={() => pick(setMode)(value)}
-              testID={`who-${value}`}
-            />
-          )),
-        );
+        return (['computer', 'local'] as const).map(value => (
+          <ChoiceRow
+            key={value}
+            picture={value === 'computer' ? '🤖' : '👨‍👩‍👧'}
+            label={t(`setup.modes.${value}`)}
+            hint={
+              isTeam
+                ? t(
+                    value === 'computer'
+                      ? 'setup.whoHints.teamComputer'
+                      : 'setup.whoHints.teamLocal',
+                  )
+                : t(`setup.whoHints.${value}`)
+            }
+            selected={mode === value}
+            onPress={() => pick(setMode)(value)}
+            testID={`who-${value}`}
+          />
+        ));
       case 'players':
-        return grid(
-          [2, 3, 4].map(n => (
-            <ChoiceCard
-              key={n}
-              size={card}
-              icon={
-                mode === 'computer' ? (
-                  // One robot per computer player, smaller as there are more of them.
-                  <Text style={[styles.robots, { fontSize: 50 - n * 8 }]}>
-                    {'🤖'.repeat(n - 1)}
-                  </Text>
-                ) : n === 2 ? (
-                  '👥'
-                ) : n === 3 ? (
-                  '👨‍👩‍👦'
-                ) : (
-                  '👨‍👩‍👧‍👦'
-                )
-              }
-              label={
-                mode === 'computer'
-                  ? t(`setup.computers${n - 1}`)
-                  : t('setup.peopleN', { number: n })
-              }
-              hint={mode === 'computer' ? t('setup.inAll', { number: n }) : undefined}
-              selected={players === n}
-              accent={colors.leaf}
-              onPress={() => pick(setPlayers)(n)}
-              testID={`players-${n}`}
-            />
-          )),
-        );
+        return [2, 3, 4].map(n => (
+          <ChoiceRow
+            key={n}
+            picture={mode === 'computer' ? '🤖'.repeat(n - 1) : PEOPLE_ICONS[n]}
+            label={
+              mode === 'computer' ? t(`setup.computers${n - 1}`) : t('setup.peopleN', { number: n })
+            }
+            hint={mode === 'computer' ? t('setup.inAll', { number: n }) : undefined}
+            selected={players === n}
+            onPress={() => pick(setPlayers)(n)}
+            testID={`players-${n}`}
+          />
+        ));
       case 'names':
         return (
-          <View style={styles.names}>
+          <>
             {Array.from({ length: people }, (_, i) => {
               const placeholder =
                 i === 0 && people === 1
@@ -282,184 +267,253 @@ export function GameSetupScreen({ navigation, route }: Props) {
               );
             })}
             {isTeam ? <Text style={styles.note}>{t('setup.teamNote')}</Text> : null}
-          </View>
+          </>
         );
       case 'color':
-        return grid(
-          SEAT_COLORS.map(c => (
-            <ChoiceCard
-              key={c}
-              size={card}
-              icon={<Pawn color={c} />}
-              label={t(`colors.${c}`)}
-              selected={color === c}
-              accent={colors.seat[c]}
-              onPress={() => pick(setColor)(c)}
-              testID={`color-${c}`}
-            />
-          )),
-        );
+        return SEAT_COLORS.map(c => (
+          <ChoiceRow
+            key={c}
+            picture={<Goti seat={c} size={40} />}
+            label={t(`colors.${c}`)}
+            selected={color === c}
+            onPress={() => pick(setColor)(c)}
+            testID={`color-${c}`}
+          />
+        ));
       case 'level':
-        return grid(
-          (['easy', 'medium', 'hard'] as const).map(level => (
-            <ChoiceCard
-              key={level}
-              size={card}
-              icon={LEVEL_ICONS[level]}
-              label={t(`setup.levels.${level}`)}
-              hint={t(`setup.levelHints.${level}`)}
-              selected={difficulty === level}
-              accent={colors.primary}
-              onPress={() => pick(setDifficulty)(level)}
-              testID={`level-${level}`}
-            />
-          )),
-        );
+        return (['easy', 'medium', 'hard'] as const).map(level => (
+          <ChoiceRow
+            key={level}
+            picture={LEVEL_ICONS[level]}
+            label={t(`setup.levels.${level}`)}
+            hint={t(`setup.levelHints.${level}`)}
+            selected={difficulty === level}
+            onPress={() => pick(setDifficulty)(level)}
+            testID={`level-${level}`}
+          />
+        ));
       case 'length':
-        return grid(
-          (['classic', 'quick'] as const).map(value => (
-            <ChoiceCard
-              key={value}
-              size={card}
-              icon={value === 'classic' ? '🎲' : '⚡'}
-              label={t(`setup.lengths.${value}`)}
-              hint={t(`setup.lengths.${value}Hint`)}
-              selected={variant === value}
-              accent={colors.secondary}
-              onPress={() => pick(setVariant)(value)}
-              testID={`variant-${value}`}
-            />
-          )),
-        );
+        return (['classic', 'quick'] as const).map(value => (
+          <ChoiceRow
+            key={value}
+            picture={value === 'classic' ? '🎲' : '⚡'}
+            label={t(`setup.lengths.${value}`)}
+            hint={t(`setup.lengths.${value}Hint`)}
+            selected={variant === value}
+            onPress={() => pick(setVariant)(value)}
+            testID={`variant-${value}`}
+          />
+        ));
       case 'board':
-        return grid(
-          SNAKES_BOARD_NAMES.map(b => (
-            <ChoiceCard
-              key={b}
-              size={card}
-              icon={BOARD_ICONS[b] ?? '🐍'}
-              label={t(`setup.boards.${b}`)}
-              selected={board === b}
-              accent={colors.leaf}
-              onPress={() => pick(setBoard)(b)}
-              testID={`board-${b}`}
-            />
-          )),
-        );
+        return SNAKES_BOARD_NAMES.map(b => (
+          <ChoiceRow
+            key={b}
+            picture={BOARD_ICONS[b] ?? '🐍'}
+            label={t(`setup.boards.${b}`)}
+            selected={board === b}
+            onPress={() => pick(setBoard)(b)}
+            testID={`board-${b}`}
+          />
+        ));
     }
   };
 
   return (
-    <Screen scroll={false}>
-      <View style={styles.page}>
-        <Header
-          title={title}
-          onBack={() => (index > 0 ? stepBack() : navigation.goBack())}
-          backLabel={t('common.back')}
-        />
-        <StepTrack
-          step={at}
-          total={steps.length}
-          label={t('setup.stepOf', { number: at + 1, total: steps.length })}
-        />
-        <ScrollView
-          style={styles.body}
-          contentContainerStyle={styles.bodyContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <Animated.View
-            key={`${at}-${step}`}
-            entering={motion((direction > 0 ? FadeInRight : FadeInLeft).duration(240))}
-            style={styles.stepBody}
-          >
+    <Animated.View
+      entering={motion(FadeIn.duration(180))}
+      style={[
+        styles.dim,
+        {
+          paddingTop: insets.top + spacing.m,
+          paddingBottom: insets.bottom + spacing.m,
+        },
+      ]}
+    >
+      <Animated.View
+        entering={motion(FadeInDown.duration(250))}
+        style={styles.sheet}
+        accessibilityViewIsModal
+      >
+        <View style={styles.face}>
+          <View style={styles.header}>
+            <View style={styles.toran} pointerEvents="none">
+              <Toran height={30} />
+            </View>
             <Text style={styles.question} accessibilityRole="header" testID={`setup-step-${step}`}>
               {question}
             </Text>
-            {choices()}
-          </Animated.View>
-        </ScrollView>
-        {last ? (
-          <BigButton
-            icon="🎲"
-            label={t('setup.start')}
-            onPress={start}
-            variant="leaf"
-            testID="start"
-          />
-        ) : (
-          <BigButton
-            icon="👉"
-            label={t('setup.next')}
-            onPress={() => {
-              tap();
-              forward();
-            }}
-            variant="secondary"
-            testID="setup-next"
-          />
-        )}
-      </View>
-    </Screen>
+            <Text style={styles.hint}>{hint}</Text>
+          </View>
+          <View style={styles.track}>
+            <StepTrack
+              step={at}
+              total={steps.length}
+              label={t('setup.stepOf', { number: at + 1, total: steps.length })}
+            />
+          </View>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.options}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <Animated.View
+              key={`${at}-${step}`}
+              entering={motion((direction > 0 ? FadeInRight : FadeInLeft).duration(220))}
+              style={styles.optionList}
+              accessibilityRole={step === 'names' ? undefined : 'radiogroup'}
+            >
+              {choices()}
+            </Animated.View>
+          </ScrollView>
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              onPress={close}
+              style={styles.backOuter}
+              testID="back"
+            >
+              {({ pressed }) => (
+                <>
+                  <View style={styles.backEdge} />
+                  <View style={[styles.backFace, pressed && styles.backPressed]}>
+                    <View style={styles.backArrow}>
+                      <Chevron color={colors.ink} size={26} />
+                    </View>
+                  </View>
+                </>
+              )}
+            </Pressable>
+            {last ? (
+              <BigButton
+                icon="▶️"
+                label={t('setup.start')}
+                onPress={start}
+                variant="leaf"
+                style={styles.main}
+                testID="start"
+              />
+            ) : (
+              <BigButton
+                icon="➡️"
+                label={t('setup.next')}
+                onPress={() => {
+                  tap();
+                  forward();
+                }}
+                variant="secondary"
+                style={styles.main}
+                testID="setup-next"
+              />
+            )}
+          </View>
+        </View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
+const BACK = 52;
+const DEPTH = 4;
+
 const styles = StyleSheet.create({
-  page: {
+  dim: {
     flex: 1,
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    padding: spacing.m,
-    gap: spacing.m,
+    justifyContent: 'center',
+    paddingHorizontal: '5%',
+    backgroundColor: 'rgba(43,29,20,0.7)',
   },
-  body: { flex: 1 },
-  bodyContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: spacing.s },
-  stepBody: { gap: spacing.l },
+  sheet: {
+    width: '100%',
+    maxWidth: SHEET_MAX,
+    maxHeight: '100%',
+    alignSelf: 'center',
+    borderRadius: 24,
+    borderWidth: sizes.outline,
+    borderColor: colors.border,
+    backgroundColor: colors.backgroundDeep,
+    paddingBottom: 6,
+  },
+  face: {
+    flexShrink: 1,
+    borderRadius: 21,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+  },
+  header: {
+    alignItems: 'center',
+    paddingTop: 30,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+    backgroundColor: colors.primary,
+  },
+  toran: { position: 'absolute', top: -6, left: 0, right: 0, height: 30, overflow: 'hidden' },
   question: {
-    ...typography.title,
-    fontSize: 27,
-    lineHeight: 40,
-    color: colors.ink,
+    fontFamily: fonts.extrabold,
+    fontSize: 22,
+    lineHeight: 30,
+    color: colors.background,
     textAlign: 'center',
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: CARD_GAP,
+  hint: {
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.background,
+    opacity: 0.92,
+    textAlign: 'center',
   },
-  pawn: {
-    width: 54,
-    height: 54,
-    borderRadius: radii.round,
-    borderWidth: 4,
-    elevation: 3,
-  },
-  pawnShine: {
-    position: 'absolute',
-    top: 8,
-    left: 10,
-    width: 14,
-    height: 14,
-    borderRadius: radii.round,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-  },
-  names: { gap: spacing.m },
-  robots: { lineHeight: 60, textAlign: 'center' },
+  track: { paddingTop: 12, paddingBottom: 2 },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  options: { paddingHorizontal: 14, paddingVertical: 12 },
+  optionList: { gap: 10 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  nameAvatar: { fontSize: 34, lineHeight: 44, width: 48, textAlign: 'center' },
+  nameAvatar: { fontSize: 30, lineHeight: 40, width: 44, textAlign: 'center' },
   nameInput: {
     flex: 1,
     minHeight: sizes.minTouch + 8,
     paddingHorizontal: spacing.m,
     borderRadius: radii.m,
-    borderWidth: 2.5,
+    borderWidth: sizes.outline,
     borderColor: colors.marigold,
     backgroundColor: colors.surface,
     fontFamily: fonts.semibold,
-    fontSize: 19,
+    fontSize: 18,
     color: colors.ink,
   },
   note: { ...typography.caption, color: colors.inkMuted, textAlign: 'center' },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingTop: 2,
+    paddingBottom: 14,
+  },
+  main: { flex: 1 },
+  backOuter: { width: BACK, height: BACK + DEPTH },
+  backEdge: {
+    position: 'absolute',
+    top: DEPTH,
+    left: 0,
+    width: BACK,
+    height: BACK,
+    borderRadius: BACK / 2,
+    borderWidth: sizes.outline,
+    borderColor: colors.border,
+    backgroundColor: colors.backgroundDeep,
+  },
+  backFace: {
+    width: BACK,
+    height: BACK,
+    borderRadius: BACK / 2,
+    borderWidth: sizes.outline,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backPressed: { transform: [{ translateY: DEPTH - 1 }] },
+  backArrow: { transform: [{ rotate: '180deg' }] },
 });

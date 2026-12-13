@@ -55,10 +55,11 @@ export function RootNavigator() {
     >
       <Stack.Screen name="Language" component={LanguagePickerScreen} />
       <Stack.Screen name="Home" component={HomeScreen} />
+      {/* Setup is a pop-up card over the dimmed Home (redesign round 2). */}
       <Stack.Screen
         name="Setup"
         component={GameSetupScreen}
-        options={{ animation: 'slide_from_right' }}
+        options={{ presentation: 'transparentModal', animation: 'fade' }}
       />
       <Stack.Screen name="LudoGame" component={LudoGameScreen} />
       <Stack.Screen name="SnakesGame" component={SnakesGameScreen} />
