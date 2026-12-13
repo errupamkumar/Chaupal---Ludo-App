@@ -175,7 +175,7 @@
     },
     "modes": {
       "computer": "कंप्यूटर",
-      "local": "दोस्त"
+      "local": "पास करो, खेलो"
     },
     "next": "आगे",
     "stepOf": "कदम {{number}} / {{total}}",

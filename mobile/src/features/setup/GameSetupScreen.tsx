@@ -204,7 +204,7 @@ export function GameSetupScreen({ navigation, route }: Props) {
         return (['computer', 'local'] as const).map(value => (
           <ChoiceRow
             key={value}
-            picture={value === 'computer' ? '🤖' : '👨‍👩‍👧'}
+            picture={value === 'computer' ? '🤖' : '📲👥'}
             label={t(`setup.modes.${value}`)}
             hint={
               isTeam

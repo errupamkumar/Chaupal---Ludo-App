@@ -175,7 +175,7 @@
     },
     "modes": {
       "computer": "vs Computer",
-      "local": "Friends"
+      "local": "Pass & Play"
     },
     "next": "Next",
     "stepOf": "Step {{number}} of {{total}}",
