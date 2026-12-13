@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { voice } from '../core/voice/voicePrompter';
+import { APP_DEVELOPER } from '../core/app/appInfo';
 import { isWelcomePending, WELCOME_MS } from '../features/home/welcome';
 import {
   lastSetupRemembered,
@@ -23,6 +24,7 @@ jest.mock('../features/home/DuskSky', () => ({ HeroSky: () => null, WelcomeSky: 
 jest.mock('../games/ludo/board/LudoBoard', () => ({ LudoBoard: () => null }));
 jest.mock('../games/snakes/board/SnakesBoard', () => ({ SnakesBoard: () => null }));
 jest.mock('../games/core/TableSky', () => ({ TableSky: () => null }));
+jest.mock('../core/design/MiniBoard', () => ({ MiniBoard: () => null }));
 // Fixed dice seeds: every run plays the same games, so a failure always reproduces.
 jest.mock('../games/core/seed', () => ({
   ...jest.requireActual('../games/core/seed'),
@@ -57,6 +59,8 @@ describe('Phase 2 screens: first launch and home (store build, offline)', () => 
     expect(nav.getCurrentRoute()?.name).toBe('Language');
     // No text-to-speech under Jest, so no silent "listen" buttons (B10).
     expect(screen.queryByTestId('listen-hi')).toBeNull();
+    // The maker's credit, from the one APP_DEVELOPER constant (redesign step 11).
+    expect(screen.getByText(`Made in India by ${APP_DEVELOPER}`)).toBeTruthy();
 
     await press('language-hi');
     expect(store.getState().settings.language).toBe('hi');

@@ -2,9 +2,9 @@
   "appName": "Chaupal",
   "language": {
     "title": "Choose your language",
-    "listen": "Listen",
-    "sample": "Welcome to Chaupal. Let's play!",
-    "subtitle": "You can change it any time"
+    "subtitle": "You can change it any time",
+    "emblemSub": "Ludo · Snakes & Ladders",
+    "credit": "Made in India by {{name}}"
   },
   "home": {
     "greeting": "Welcome to the chaupal!",
